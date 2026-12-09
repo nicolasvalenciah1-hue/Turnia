@@ -15,11 +15,16 @@ Deno.serve(async(req:Request)=>{
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return reply(413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
  const b=JSON.parse(raw);if(!b||!uuid(b.code))return reply(400);
  if(b.action==="config"){const cfg=await rpc("turnia_booking_guest_config",{p_code:b.code});return cfg?reply(200,cfg):reply(404);}
- if(!["slots","request"].includes(b.action)||!Number.isInteger(b.guests)||b.guests<1||b.guests>40||typeof b.captcha!=="string"||!b.captcha||b.captcha.length>2048)return reply(400);
+ if(!["slots","request","resend"].includes(b.action)||(b.action!=="resend"&&(!Number.isInteger(b.guests)||b.guests<1||b.guests>40))||typeof b.captcha!=="string"||!b.captcha||b.captcha.length>2048)return reply(400);
  const secret=env("TURNSTILE_SECRET_KEY");if(!secret)return reply(503);
  const verification=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:b.captcha}),signal:AbortSignal.timeout(8000)});
  if(!verification.ok)return reply(503);
  const verified=await verification.json();if(verified.success!==true||verified.hostname!==new URL(origin).hostname||verified.action!=="booking_"+b.action)return reply(400);
+ if(b.action==="resend"){
+ if(!uuid(b.request_id)||typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())))return reply(400);
+ await rpc("turnia_booking_guest_resend",{p_code:b.code,p_request:b.request_id,p_email:b.email});
+ return reply(202,{received:true});
+ }
  if(b.action==="slots"){
  if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return reply(400);
  const result=await rpc("turnia_booking_guest_slots",{p_code:b.code,p_date:b.date,p_guests:b.guests});return result?reply(200,result):reply(400);
