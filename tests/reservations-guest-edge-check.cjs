@@ -10,6 +10,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  if(u.pathname.endsWith('/turnia_booking_guest_config'))return Response.json({name:'Local',duration_minutes:90,advance_days:30,privacy_url:'https://turnia.test/privacy',captcha_site_key:'test'});
  if(u.pathname.endsWith('/turnia_booking_guest_slots'))return Response.json({slots:['2099-01-01T19:00'],duration_minutes:90});
  if(u.pathname.endsWith('/turnia_booking_guest_request'))return Response.json(requestOk);
+ if(u.pathname.endsWith('/turnia_booking_guest_resend'))return Response.json(true);
  throw Error('unexpected endpoint');
  };
  await import(pathToFileURL(path.join(__dirname,'../supabase/functions/turnia-booking-guest/index.ts')).href);
@@ -27,5 +28,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  const accepted=await handler(req(booking));assert.equal(accepted.status,202);assert.deepEqual(await accepted.json(),{received:true,confirmed:false});
  const sent=JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_guest_request')).at(-1).body);assert.equal(sent.p_request,request_id);assert.equal(sent.p_email,'test@example.test');assert(!('captcha' in sent));
  requestOk=false;assert.equal((await handler(req(booking))).status,409);
+ const resend={action:'resend',request_id,email:'test@example.test',captcha:'synthetic'};
+ assert.equal((await handler(req(resend))).status,400,'Wrong CAPTCHA action');
+ action='booking_resend';assert.equal((await handler(req(resend))).status,202);
+ assert.deepEqual(JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_guest_resend')).at(-1).body),{p_code:code,p_request:request_id,p_email:'test@example.test'});
+ verified=false;assert.equal((await handler(req(resend))).status,400);
  console.log('PASS reservations guest edge: disabled gate, origin, CAPTCHA, explicit privacy notice and pending-only response');
 })().catch(e=>{console.error(e);process.exitCode=1;});
