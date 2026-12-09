@@ -198,3 +198,80 @@ create function public.turnia_marketing_save(p_restaurant uuid,p_discount intege
 returns void language sql security invoker set search_path='' as $$ select propina_private.turnia_marketing_save(p_restaurant,p_discount,p_lead,p_pause) $$;
 revoke all on function public.turnia_marketing_save(uuid,integer,integer,boolean) from public,anon;
 grant execute on function public.turnia_marketing_save(uuid,integer,integer,boolean) to authenticated;
+
+-- Campaign editor: drafts and proposed dates only. No delivery job reads this table.
+create table propina_private.turnia_marketing_campaigns (
+ id uuid primary key default gen_random_uuid(),
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ title text not null check(char_length(btrim(title)) between 1 and 100),
+ subject text not null check(char_length(btrim(subject)) between 1 and 150),
+ body text not null check(char_length(btrim(body)) between 1 and 5000),
+ audience text not null check(audience in ('all','birthday_month')),
+ birthday_month integer check(birthday_month between 1 and 12),
+ cta text not null check(cta in ('none','menu')),
+ accent text not null check(accent ~ '^#[0-9a-fA-F]{6}$'),
+ discount integer check(discount between 1 and 100),
+ planned_at timestamptz,
+ status text not null default 'draft' check(status in ('draft','planned','cancelled')),
+ revision integer not null default 1 check(revision>0),
+ created_by uuid not null references auth.users(id),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ check((audience='all' and birthday_month is null) or (audience='birthday_month' and birthday_month is not null)),
+ check(status<>'planned' or planned_at is not null)
+);
+create index turnia_marketing_campaigns_restaurant on propina_private.turnia_marketing_campaigns(restaurant_id,updated_at desc);
+alter table propina_private.turnia_marketing_campaigns enable row level security;
+revoke all on propina_private.turnia_marketing_campaigns from public,anon,authenticated;
+
+create function propina_private.turnia_campaign_list(rid uuid, page integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if page is null or page not between 0 and 10000 then raise exception 'Página inválida.'; end if;
+ return jsonb_build_object('total',(select count(*) from propina_private.turnia_marketing_campaigns where restaurant_id=rid),
+ 'subscribed',(select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and status='subscribed'),
+ 'months',(select coalesce(jsonb_object_agg(birthday_month,n),'{}'::jsonb) from (select birthday_month,count(*) n from propina_private.turnia_marketing_contacts where restaurant_id=rid and status='subscribed' and birthday_month is not null group by birthday_month) m),
+ 'campaigns',(select coalesce(jsonb_agg(to_jsonb(c) order by updated_at desc,id),'[]'::jsonb) from (select id,title,subject,body,audience,birthday_month,cta,accent,discount,planned_at,status,revision,updated_at from propina_private.turnia_marketing_campaigns where restaurant_id=rid order by updated_at desc,id limit 25 offset page*25) c));
+end;
+$$;
+revoke all on function propina_private.turnia_campaign_list(uuid,integer) from public,anon;
+grant execute on function propina_private.turnia_campaign_list(uuid,integer) to authenticated;
+create function public.turnia_campaign_list(p_restaurant uuid,p_page integer)
+returns jsonb language sql stable security invoker set search_path='' as $$ select propina_private.turnia_campaign_list(p_restaurant,p_page) $$;
+revoke all on function public.turnia_campaign_list(uuid,integer) from public,anon;
+grant execute on function public.turnia_campaign_list(uuid,integer) to authenticated;
+
+create function propina_private.turnia_campaign_save(rid uuid,cid uuid,expected integer,doc jsonb,action text)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare t text:=btrim(doc->>'title'); s text:=btrim(doc->>'subject'); b text:=btrim(doc->>'body'); a text:=doc->>'audience'; m integer; d integer; c text:=doc->>'cta'; color text:=doc->>'accent'; p timestamptz; result uuid; next_status text;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if action is null or action not in ('draft','planned','cancelled') or expected is null then raise exception 'Acción inválida.'; end if;
+ if action='cancelled' then
+ update propina_private.turnia_marketing_campaigns set status='cancelled',revision=revision+1,updated_at=now() where id=cid and restaurant_id=rid and revision=expected returning id into result;
+ if result is null then raise exception 'Campaña no disponible o versión desactualizada.'; end if; return result;
+ end if;
+ if doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>30000 or t is null or length(t) not between 1 and 100 or s is null or length(s) not between 1 and 150 or b is null or length(b) not between 1 and 5000 or a is null or a not in ('all','birthday_month') or c is null or c not in ('none','menu') or color is null or color !~ '^#[0-9a-fA-F]{6}$' then raise exception 'Revisa los campos de la campaña.'; end if;
+ m:=(doc->>'birthday_month')::integer; d:=(doc->>'discount')::integer; p:=(doc->>'planned_at')::timestamptz;
+ if (a='all' and m is not null) or (a='birthday_month' and (m is null or m not between 1 and 12)) or (d is not null and d not between 1 and 100) then raise exception 'Segmento o descuento inválido.'; end if;
+ if action='planned' and (p is null or p<=now()) then raise exception 'Selecciona una fecha futura.'; end if;
+ if action='draft' then p:=null; end if;
+ if cid is null then
+ if expected<>0 then raise exception 'Versión inválida.'; end if;
+ insert into propina_private.turnia_marketing_campaigns(restaurant_id,title,subject,body,audience,birthday_month,cta,accent,discount,planned_at,status,created_by)
+ values(rid,t,s,b,a,m,c,color,d,p,action,auth.uid()) returning id into result;
+ else
+ update propina_private.turnia_marketing_campaigns set title=t,subject=s,body=b,audience=a,birthday_month=m,cta=c,accent=color,discount=d,planned_at=p,status=action,revision=revision+1,updated_at=now()
+ where id=cid and restaurant_id=rid and revision=expected returning id into result;
+ if result is null then raise exception 'Campaña no disponible o versión desactualizada.'; end if;
+ end if;
+ return result;
+end;
+$$;
+revoke all on function propina_private.turnia_campaign_save(uuid,uuid,integer,jsonb,text) from public,anon;
+grant execute on function propina_private.turnia_campaign_save(uuid,uuid,integer,jsonb,text) to authenticated;
+create function public.turnia_campaign_save(p_restaurant uuid,p_id uuid,p_revision integer,p_document jsonb,p_action text)
+returns uuid language sql security invoker set search_path='' as $$ select propina_private.turnia_campaign_save(p_restaurant,p_id,p_revision,p_document,p_action) $$;
+revoke all on function public.turnia_campaign_save(uuid,uuid,integer,jsonb,text) from public,anon;
+grant execute on function public.turnia_campaign_save(uuid,uuid,integer,jsonb,text) to authenticated;
