@@ -588,3 +588,55 @@ create function public.turnia_coupon_redeem(p_restaurant uuid,p_code text,p_subt
 create function public.turnia_coupon_revoke(p_restaurant uuid,p_id uuid) returns boolean language sql security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_revoke(p_restaurant,p_id) $fn$;
 revoke all on function public.turnia_coupon_list(uuid,integer),public.turnia_coupon_issue(uuid,uuid,jsonb),public.turnia_coupon_validate(uuid,text),public.turnia_coupon_redeem(uuid,text,integer),public.turnia_coupon_revoke(uuid,uuid) from public,anon;
 grant execute on function public.turnia_coupon_list(uuid,integer),public.turnia_coupon_issue(uuid,uuid,jsonb),public.turnia_coupon_validate(uuid,text),public.turnia_coupon_redeem(uuid,text,integer),public.turnia_coupon_revoke(uuid,uuid) to authenticated;
+
+-- Phase 7: aggregate analytics only, no personal data or tracking pixels.
+create index turnia_marketing_contacts_created on propina_private.turnia_marketing_contacts(restaurant_id,created_at);
+create index turnia_marketing_events_date on propina_private.turnia_marketing_consent_events(restaurant_id,occurred_at);
+create index turnia_marketing_coupon_redeemed on propina_private.turnia_marketing_coupons(restaurant_id,redeemed_at) where redeemed_at is not null;
+create function propina_private.turnia_marketing_stats(rid uuid,days integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare today date:=(now() at time zone 'America/Santiago')::date; first_day date; start_at timestamptz; end_at timestamptz; result jsonb;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if days is null or days not in (7,30,90) then raise exception 'Periodo inválido.'; end if;
+ first_day:=today-days+1;
+ start_at:=first_day::timestamp at time zone 'America/Santiago';
+ end_at:=(today+1)::timestamp at time zone 'America/Santiago';
+ with registrations as (
+  select (created_at at time zone 'America/Santiago')::date d,count(*) n,count(*) filter(where confirmed_at is not null) confirmed
+  from propina_private.turnia_marketing_contacts where restaurant_id=rid and created_at>=start_at and created_at<end_at group by 1
+ ), events as (
+  select (occurred_at at time zone 'America/Santiago')::date d,count(*) filter(where event_type='confirmed') confirmed,count(*) filter(where event_type='unsubscribed') optouts
+  from propina_private.turnia_marketing_consent_events where restaurant_id=rid and occurred_at>=start_at and occurred_at<end_at group by 1
+ ), issued as (
+  select (issued_at at time zone 'America/Santiago')::date d,count(*) n,count(*) filter(where redeemed_at is not null) redeemed_cohort
+  from propina_private.turnia_marketing_coupons where restaurant_id=rid and issued_at>=start_at and issued_at<end_at group by 1
+ ), redeemed as (
+  select (redeemed_at at time zone 'America/Santiago')::date d,count(*) n,sum(eligible_subtotal) gross,sum(discount_amount) discount
+  from propina_private.turnia_marketing_coupons where restaurant_id=rid and redeemed_at>=start_at and redeemed_at<end_at group by 1
+ ), daily as (
+  select first_day+i d,coalesce(r.n,0) registrations,coalesce(r.confirmed,0) confirmed_cohort,coalesce(e.confirmed,0) confirmations,coalesce(e.optouts,0) optouts,coalesce(j.n,0) issued,coalesce(j.redeemed_cohort,0) redeemed_cohort,coalesce(k.n,0) redeemed,coalesce(k.gross,0) gross_clp,coalesce(k.discount,0) discount_clp
+  from generate_series(0,days-1) i left join registrations r on r.d=first_day+i left join events e on e.d=first_day+i left join issued j on j.d=first_day+i left join redeemed k on k.d=first_day+i
+ ), offers as (
+  select offer_key,min(title) title,count(*) filter(where issued_at>=start_at and issued_at<end_at) issued,
+  count(*) filter(where redeemed_at>=start_at and redeemed_at<end_at) redeemed,
+  coalesce(sum(eligible_subtotal) filter(where redeemed_at>=start_at and redeemed_at<end_at),0) gross_clp,
+  coalesce(sum(discount_amount) filter(where redeemed_at>=start_at and redeemed_at<end_at),0) discount_clp
+  from propina_private.turnia_marketing_coupons where restaurant_id=rid and ((issued_at>=start_at and issued_at<end_at) or (redeemed_at>=start_at and redeemed_at<end_at)) group by offer_key order by redeemed desc,issued desc,offer_key limit 20
+ )
+ select jsonb_build_object('days',days,'from',first_day,'to',today,'timezone','America/Santiago',
+ 'current_subscribers',(select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and status='subscribed'),
+ 'totals',(select jsonb_build_object('registrations',sum(registrations),'confirmed_cohort',sum(confirmed_cohort),'confirmations',sum(confirmations),'optouts',sum(optouts),'issued',sum(issued),'redeemed_cohort',sum(redeemed_cohort),'redeemed',sum(redeemed),'gross_clp',sum(gross_clp),'discount_clp',sum(discount_clp)) from daily),
+ 'confirmation_attempts',(select coalesce(jsonb_object_agg(status,n),'{}'::jsonb) from (select status,count(*) n from propina_private.turnia_marketing_confirmation_queue where restaurant_id=rid and attempted_at>=start_at and attempted_at<end_at group by status) q),
+ 'daily',(select jsonb_agg(to_jsonb(d) order by d.d) from daily d),
+ 'offers',(select coalesce(jsonb_agg(to_jsonb(o) order by o.redeemed desc,o.issued desc,o.offer_key),'[]'::jsonb) from offers o),
+ 'promotional_delivery_available',false) into result;
+ return result;
+end;
+$fn$;
+revoke all on function propina_private.turnia_marketing_stats(uuid,integer) from public,anon;
+grant execute on function propina_private.turnia_marketing_stats(uuid,integer) to authenticated;
+create function public.turnia_marketing_stats(p_restaurant uuid,p_days integer)
+returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_marketing_stats(p_restaurant,p_days) $fn$;
+revoke all on function public.turnia_marketing_stats(uuid,integer) from public,anon;
+grant execute on function public.turnia_marketing_stats(uuid,integer) to authenticated;
