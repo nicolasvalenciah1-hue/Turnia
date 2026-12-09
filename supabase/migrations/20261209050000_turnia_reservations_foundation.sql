@@ -1222,3 +1222,22 @@ grant execute on function propina_private.turnia_booking_guarantee_list(uuid) to
 create function public.turnia_booking_guarantee_list(p_restaurant uuid) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_guarantee_list(p_restaurant) $fn$;
 revoke all on function public.turnia_booking_guarantee_list(uuid) from public,anon;
 grant execute on function public.turnia_booking_guarantee_list(uuid) to authenticated;
+
+-- This optional lookup requires the deployed menu module; if no menu exists, omit CTA.
+create function propina_private.turnia_booking_menu_code(rid uuid)
+returns uuid language plpgsql stable security definer set search_path='' as $fn$
+declare result uuid;
+begin
+ if to_regclass('propina_private.turnia_menus') is null then return null;end if;
+ select public_code into result from propina_private.turnia_menus where restaurant_id=rid and published is not null;
+ return result;
+end;
+$fn$;
+revoke all on function propina_private.turnia_booking_menu_code(uuid) from public,anon,authenticated;
+create or replace function turnia_reservations_public.config(code uuid)
+returns jsonb language sql stable security definer set search_path='' as $fn$
+ select jsonb_build_object('name',r.name,'privacy_url',s.privacy_url,'captcha_site_key',s.captcha_site_key,'duration_minutes',s.duration_minutes,'advance_days',s.advance_days,'menu_code',propina_private.turnia_booking_menu_code(r.id))
+ from propina_private.turnia_booking_settings s join public.propina_restaurants r on r.id=s.restaurant_id
+ where s.request_code=code and s.requests_enabled and s.hours_enabled and r.active and r.archived_at is null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
+$fn$;
