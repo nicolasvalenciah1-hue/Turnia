@@ -13,6 +13,7 @@
  async function init(){
  try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:')throw Error('privacy');await waitCaptcha();
  $('bookingName').textContent=cfg.name;$('bookingPrivacy').href=privacy.href;
+ if(typeof cfg.menu_code==='string'&&/^[0-9a-f-]{36}$/i.test(cfg.menu_code)){$('bookingMenuAnchor').href='carta.html?c='+encodeURIComponent(cfg.menu_code);$('bookingMenuLink').hidden=false;}
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  search.elements.date.min=date;search.elements.date.value=date;
  const end=new Date(date+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+cfg.advance_days);search.elements.date.max=end.toISOString().slice(0,10);
