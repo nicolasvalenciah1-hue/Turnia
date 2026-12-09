@@ -4,11 +4,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  const db=new PGlite();
  try {
  await db.exec(fs.readFileSync('tests/fixtures/production-ledger-20261208.sql','utf8'));
- await db.exec("create role service_role; create table propina_private.turnia_worker_teams(restaurant_id uuid); create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb);");
+ await db.exec("create role service_role; create table propina_private.turnia_worker_teams(restaurant_id uuid); create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb); create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $ select exists(select 1 from public.propina_restaurants where id=rid and owner_id=auth.uid() and active and archived_at is null) $;");
  await db.exec(fs.readFileSync('supabase/migrations/20261209040000_turnia_marketing_foundation.sql','utf8'));
- const owner=uuid(),r1=uuid(),r2=uuid();
+ const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  await db.query('insert into auth.users values($1,$2)',[owner,new Date().toISOString()]);
- for(const r of [r1,r2])await db.query('insert into propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,owner,'Prueba']);
+ await db.query('insert into auth.users values($1,$2)',[other,new Date().toISOString()]);
+ for(const [r,u] of [[r1,owner],[r2,other]])await db.query('insert into propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Prueba']);
  await db.query('insert into propina_private.turnia_marketing_settings(restaurant_id) values($1)',[r1]);
  assert.equal((await db.query('select enabled from propina_private.turnia_marketing_settings')).rows[0].enabled,false);
  await assert.rejects(()=>db.query('update propina_private.turnia_marketing_settings set enabled=true'),/check constraint/);
@@ -40,6 +41,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
    await assert.rejects(()=>db.query('select * from propina_private.turnia_marketing_contacts'),/permission denied/);
    await db.exec('reset role');
  }
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+ await db.exec('set role authenticated');
+ const read=(r=r1,q='',status='all',page=0)=>db.query('select turnia_marketing_admin($1,$2,$3,$4) result',[r,q,status,page]);
+ const data=(await read()).rows[0].result;
+ assert.equal(data.counts.total,2);assert.equal(data.counts.subscribed,0);
+ assert.equal((await read(r1,'new')).rows[0].result.total_filtered,1);
+ await assert.rejects(()=>read(r2),/Sin permiso/);
+ await assert.rejects(()=>db.query('select turnia_marketing_save($1,15,5,false)',[r2]),/Sin permiso/);
+ await db.query('select turnia_marketing_save($1,15,5,true)',[r1]);
+ assert.equal((await read()).rows[0].result.settings.birthday_discount_percent,15);
+ assert.equal((await read()).rows[0].result.settings.enabled,false);
+ await db.exec('reset role');
+ await db.exec('set role anon');await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
  console.log('PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
