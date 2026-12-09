@@ -1,0 +1,34 @@
+'use strict';
+(() => {
+ const $=id=>document.getElementById(id), M=window.TurniaMenu;
+ const code=new URL(location.href).searchParams.get('c');
+ let doc=null,category='',request=0,lastLoaded=0;
+ function draw(){if(doc)M.render($('publicMenuItems'),doc,{search:$('menuSearch').value,category});}
+ async function load(){
+  const version=++request; const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+  $('menuStatus').hidden=false;$('menuStatus').textContent='Actualizando la carta…';$('menuRetry').hidden=true;
+  $('menuRefresh').disabled=true;
+  try{
+   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(code||''))throw Error('invalid-code');
+   // No auth SDK or customer session is loaded on a public menu page.
+   const response=await fetch('https://kfaolqnrqlypoyzkejlt.supabase.co/rest/v1/rpc/turnia_public_menu',{
+    method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},
+    body:JSON.stringify({p_code:code}),cache:'no-store',credentials:'omit',signal:controller.signal});
+   if(!response.ok)throw Error('network');const data=await response.json();if(version!==request)return;
+   if(!data){doc=null;$('publicMenu').hidden=true;$('menuStatus').textContent='Esta carta no está disponible en este momento. Consulta al equipo del restaurante.';$('menuRetry').hidden=false;return;}
+   doc=data;lastLoaded=Date.now();document.title=doc.name+' · Carta';
+   M.header($('publicMenuHeader'),doc);$('publicMenuFooter').textContent=doc.footer||'';
+   const cats=doc.categories||[];if(!cats.some(c=>c.id===category))category='';
+   $('menuCategories').innerHTML='<button type="button" data-menu-category="">Toda la carta</button>'+cats.map(c=>`<button type="button" data-menu-category="${M.escape(c.id)}">${M.escape(c.name)}</button>`).join('');
+   setCategory(category);$('publicMenu').hidden=false;$('menuStatus').hidden=true;
+  }catch(e){if(version!==request)return;doc=null;$('publicMenu').hidden=true;
+   $('menuStatus').textContent=e.message==='invalid-code'?'El enlace de esta carta no es válido. Escanea nuevamente el QR del restaurante.':'No pudimos actualizar la carta. Revisa tu conexión y vuelve a intentarlo.';
+   $('menuRetry').hidden=e.message==='invalid-code';
+  }finally{clearTimeout(timer);if(version===request)$('menuRefresh').disabled=false;}
+ }
+ function setCategory(value){category=value;$('menuCategories').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.menuCategory===category)));draw();}
+ $('menuCategories').onclick=e=>{const b=e.target.closest('[data-menu-category]');if(b)setCategory(b.dataset.menuCategory);};
+ $('menuSearch').oninput=draw;$('menuRetry').onclick=load;$('menuRefresh').onclick=load;
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoaded>60000)void load();});
+ void load();
+})();
