@@ -67,3 +67,66 @@ revoke all on propina_private.turnia_marketing_settings,propina_private.turnia_m
 
 -- No grants to guests, no scheduled jobs, no mailing credentials.
 -- A later verified server endpoint must write consent events and contact status atomically.
+
+-- Public config is deliberately non-sensitive; only enabled, published restaurants.
+-- No guest is granted table access or permission to insert customer records.
+alter table propina_private.turnia_marketing_settings add column captcha_site_key text;
+alter table propina_private.turnia_marketing_settings add constraint marketing_captcha_required
+ check(not enabled or (captcha_site_key is not null and char_length(captcha_site_key) between 10 and 100));
+
+create schema turnia_marketing_public;
+revoke all on schema turnia_marketing_public from public;
+grant usage on schema turnia_marketing_public to anon,authenticated,service_role;
+create function turnia_marketing_public.config(code uuid)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('privacy_url',s.privacy_url,'consent_version',s.consent_version,'captcha_site_key',s.captcha_site_key)
+ from propina_private.turnia_marketing_settings s
+ join propina_private.turnia_menus m on m.restaurant_id=s.restaurant_id
+ join public.propina_restaurants r on r.id=m.restaurant_id
+ where m.public_code=code and m.published is not null and s.enabled and r.active and r.archived_at is null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id);
+$$;
+revoke all on function turnia_marketing_public.config(uuid) from public;
+grant execute on function turnia_marketing_public.config(uuid) to anon,authenticated,service_role;
+create function public.turnia_marketing_config(p_code uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$ select turnia_marketing_public.config(p_code) $$;
+revoke all on function public.turnia_marketing_config(uuid) from public;
+grant execute on function public.turnia_marketing_config(uuid) to anon,authenticated,service_role;
+
+-- Server-only boundary. The edge handler must validate CAPTCHA, origin and rate
+-- limits before invoking. Existing contacts are never overwritten by a guest.
+-- A subsequent confirmation-email worker is required before enabling any tenant.
+create function turnia_marketing_public.request_registration(code uuid, person_name text, person_email text,
+ birth_month smallint,birth_day smallint, consent boolean, version text)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare rid uuid; cid uuid; cfg jsonb; normalized text:=lower(btrim(person_email));
+begin
+ if consent is distinct from true then return false; end if;
+ cfg:=turnia_marketing_public.config(code);
+ if cfg is null or version is distinct from cfg->>'consent_version' then return false; end if;
+ if person_name is null or char_length(btrim(person_name)) not between 1 and 100
+ or normalized is null or char_length(normalized) not between 3 and 254
+ or normalized !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then return false; end if;
+ if not ((birth_month is null and birth_day is null) or
+ (birth_month is not null and birth_day is not null and birth_month between 1 and 12 and birth_day between 1 and
+ case birth_month when 2 then 29 when 4 then 30 when 6 then 30 when 9 then 30 when 11 then 30 else 31 end)) then return false; end if;
+ select m.restaurant_id into rid from propina_private.turnia_menus m where m.public_code=code;
+ if rid is null then return false; end if;
+ insert into propina_private.turnia_marketing_contacts(restaurant_id,name,email,birthday_month,birthday_day,consent_version)
+ values(rid,btrim(person_name),normalized,birth_month,birth_day,version)
+ on conflict(restaurant_id,email) do nothing returning id into cid;
+ if cid is not null then
+ insert into propina_private.turnia_marketing_consent_events(restaurant_id,contact_id,event_type,consent_version)
+ values(rid,cid,'requested',version);
+ end if;
+ return true;
+end;
+$$;
+revoke all on function turnia_marketing_public.request_registration(uuid,text,text,smallint,smallint,boolean,text) from public,anon,authenticated;
+grant execute on function turnia_marketing_public.request_registration(uuid,text,text,smallint,smallint,boolean,text) to service_role;
+create function public.turnia_marketing_request(p_code uuid,p_name text,p_email text,p_month smallint,p_day smallint,p_consent boolean,p_version text)
+returns boolean language sql security invoker set search_path='' as $$
+ select turnia_marketing_public.request_registration(p_code,p_name,p_email,p_month,p_day,p_consent,p_version)
+$$;
+revoke all on function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text) from public,anon,authenticated;
+grant execute on function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text) to service_role;
