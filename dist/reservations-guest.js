@@ -4,6 +4,7 @@
  const search=$('bookingGuestSearch'),request=$('bookingGuestRequest'),notice=$('bookingGuestNotice'),content=$('bookingGuestContent');
  const endpoint='https://kfaolqnrqlypoyzkejlt.supabase.co/functions/v1/turnia-booking-guest';
  const key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
+ const resend=$('bookingGuestResend');let resendToken='',resendWidget,lastRequest=null;
  let cfg,searchToken='',requestToken='',searchWidget,requestWidget,requestId,party=0,busy=false;
  const say=t=>notice.textContent=t;
  const api=async(action,args={})=>{const r=await fetch(endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action,code,...args}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(String(r.status));return r.json();};
@@ -31,7 +32,11 @@
  say('Elige un horario y completa tu solicitud. Aún no hay una mesa reservada.');
  }catch{say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';window.turnstile.reset(searchWidget);toggle(false);}});
  request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
- try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');request.reset();search.reset();content.hidden=true;say('Solicitud recibida. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
+ try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');lastRequest={request_id:requestId,email:request.elements.email.value};request.reset();search.reset();content.hidden=true;resend.hidden=false;
+ try{resendWidget=window.turnstile.render('#bookingResendCaptcha',{sitekey:cfg.captcha_site_key,action:'booking_resend',callback:t=>resendToken=t,'expired-callback':()=>resendToken='','error-callback':()=>resendToken=''});}catch{resend.hidden=true;}
+ say('Solicitud recibida. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
  catch{say('No pudimos registrar la solicitud. Verifica los horarios y vuelve a intentarlo; no se ha confirmado una reserva.');}finally{requestToken='';window.turnstile.reset(requestWidget);toggle(false);}});
+ resend.addEventListener('submit',async e=>{e.preventDefault();if(busy||!lastRequest||!resendToken){say('Completa la verificación de seguridad.');return;}
+ busy=true;const b=resend.querySelector('button');b.disabled=true;try{await api('resend',{...lastRequest,captcha:resendToken});say('Si tu solicitud sigue vigente y cumple el plazo de reenvío, recibirás otro correo. Revisa también spam.');}catch{say('No se pudo procesar el reenvío. Intenta nuevamente.');}finally{resendToken='';window.turnstile.reset(resendWidget);busy=false;b.disabled=false;}});
  void init();
 })();
