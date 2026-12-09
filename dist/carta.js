@@ -15,13 +15,13 @@
     method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},
     body:JSON.stringify({p_code:code}),cache:'no-store',credentials:'omit',signal:controller.signal});
    if(!response.ok)throw Error('network');const data=await response.json();if(version!==request)return;
-   if(!data){doc=null;$('publicMenu').hidden=true;$('menuStatus').textContent='Esta carta no está disponible en este momento. Consulta al equipo del restaurante.';$('menuRetry').hidden=false;return;}
-   doc=data;lastLoaded=Date.now();document.title=doc.name+' · Carta';
+   if(!data){doc=null;window.dispatchEvent(new Event('turnia:menu-unavailable'));$('publicMenu').hidden=true;$('menuStatus').textContent='Esta carta no está disponible en este momento. Consulta al equipo del restaurante.';$('menuRetry').hidden=false;return;}
+   doc=data;window.dispatchEvent(new CustomEvent('turnia:menu-ready',{detail:{name:doc.name}}));lastLoaded=Date.now();document.title=doc.name+' · Carta';
    M.header($('publicMenuHeader'),doc);$('publicMenuFooter').textContent=doc.footer||'';
    const cats=doc.categories||[];if(!cats.some(c=>c.id===category))category='';
    $('menuCategories').innerHTML='<button type="button" data-menu-category="">Toda la carta</button>'+cats.map(c=>`<button type="button" data-menu-category="${M.escape(c.id)}">${M.escape(c.name)}</button>`).join('');
    setCategory(category);$('publicMenu').hidden=false;$('menuStatus').hidden=true;
-  }catch(e){if(version!==request)return;doc=null;$('publicMenu').hidden=true;
+  }catch(e){if(version!==request)return;doc=null;window.dispatchEvent(new Event('turnia:menu-unavailable'));$('publicMenu').hidden=true;
    $('menuStatus').textContent=e.message==='invalid-code'?'El enlace de esta carta no es válido. Escanea nuevamente el QR del restaurante.':'No pudimos actualizar la carta. Revisa tu conexión y vuelve a intentarlo.';
    $('menuRetry').hidden=e.message==='invalid-code';
   }finally{clearTimeout(timer);if(version===request)$('menuRefresh').disabled=false;}
