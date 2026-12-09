@@ -1003,3 +1003,139 @@ create function public.turnia_coupon_attribution(p_restaurant uuid,p_days intege
 returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_attribution(p_restaurant,p_days) $fn$;
 revoke all on function public.turnia_coupon_attribution(uuid,integer) from public,anon;
 grant execute on function public.turnia_coupon_attribution(uuid,integer) to authenticated;
+
+-- Phase 12: versioned proposed plans, private entitlements and optional staging enforcement.
+-- No paid subscription, automatic renewal or change to existing membership tables.
+create table propina_private.turnia_marketing_plan_catalog (
+ plan_code text not null, version integer not null check(version>0),
+ label text not null, price_clp integer not null check(price_clp>=0),
+ contact_limit integer not null check(contact_limit>=0),
+ promo_limit integer not null check(promo_limit>=0),
+ recurring_rules boolean not null default false,
+ primary key(plan_code,version)
+);
+insert into propina_private.turnia_marketing_plan_catalog(plan_code,version,label,price_clp,contact_limit,promo_limit,recurring_rules) values
+ ('essential',1,'Esencial',9990,0,0,false),
+ ('growth',1,'Crecimiento',19990,500,1500,false),
+ ('pro',1,'Pro',34990,2000,6000,true),
+ ('pilot',1,'Piloto',0,250,500,true);
+create table propina_private.turnia_marketing_entitlements (
+ restaurant_id uuid primary key references public.propina_restaurants(id) on delete restrict,
+ plan_code text not null, plan_version integer not null,
+ valid_from timestamptz not null, valid_until timestamptz not null,
+ paused boolean not null default false,
+ foreign key(plan_code,plan_version) references propina_private.turnia_marketing_plan_catalog(plan_code,version),
+ check(valid_until>valid_from),
+ check(plan_code<>'pilot' or valid_until<=valid_from+interval '90 days')
+);
+alter table propina_private.turnia_marketing_plan_catalog enable row level security;
+alter table propina_private.turnia_marketing_entitlements enable row level security;
+revoke all on propina_private.turnia_marketing_plan_catalog,propina_private.turnia_marketing_entitlements from public,anon,authenticated;
+alter table propina_private.turnia_marketing_settings add column plan_enforcement boolean not null default false;
+
+create function propina_private.turnia_plan_rights(rid uuid)
+returns jsonb language sql stable security definer set search_path='' as $fn$
+ select jsonb_build_object('plan',p.plan_code,'version',p.version,'label',p.label,'price_clp',p.price_clp,'contact_limit',p.contact_limit,'promo_limit',p.promo_limit,'recurring_rules',p.recurring_rules,
+ 'valid_from',e.valid_from,'valid_until',e.valid_until,'active',not e.paused and now()>=e.valid_from and now()<e.valid_until)
+ from propina_private.turnia_marketing_entitlements e join propina_private.turnia_marketing_plan_catalog p on p.plan_code=e.plan_code and p.version=e.plan_version
+ where e.restaurant_id=rid;
+$fn$;
+revoke all on function propina_private.turnia_plan_rights(uuid) from public,anon,authenticated;
+create function propina_private.turnia_plan_required(rid uuid)
+returns boolean language sql stable security definer set search_path='' as $fn$
+ select coalesce((select plan_enforcement from propina_private.turnia_marketing_settings where restaurant_id=rid),false)
+$fn$;
+revoke all on function propina_private.turnia_plan_required(uuid) from public,anon,authenticated;
+
+-- Pending and subscribed registrations reserve capacity; old records and opt-outs remain.
+create function propina_private.turnia_plan_contact_guard()
+returns trigger language plpgsql security definer set search_path='' as $fn$
+declare rights jsonb; n bigint;
+begin
+ if not propina_private.turnia_plan_required(new.restaurant_id) then return new; end if;
+ if new.status not in ('pending','subscribed') then return new; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('plan-contacts:'||new.restaurant_id::text,0));
+ rights:=propina_private.turnia_plan_rights(new.restaurant_id);
+ if (rights->>'active')::boolean is distinct from true then return null; end if;
+ select count(*) into n from propina_private.turnia_marketing_contacts where restaurant_id=new.restaurant_id and status in ('pending','subscribed');
+ if n>=(rights->>'contact_limit')::integer then return null; end if;
+ return new;
+end;
+$fn$;
+revoke all on function propina_private.turnia_plan_contact_guard() from public,anon,authenticated;
+create trigger turnia_plan_contact_limit before insert on propina_private.turnia_marketing_contacts for each row execute function propina_private.turnia_plan_contact_guard();
+
+create function propina_private.turnia_plan_monthly_usage(rid uuid)
+returns bigint language sql stable security definer set search_path='' as $fn$
+ select count(*) from propina_private.turnia_marketing_outbox
+ where restaurant_id=rid and attempted_at >= (date_trunc('month',now() at time zone 'America/Santiago') at time zone 'America/Santiago')
+ and attempted_at < ((date_trunc('month',now() at time zone 'America/Santiago')+interval '1 month') at time zone 'America/Santiago')
+$fn$;
+revoke all on function propina_private.turnia_plan_monthly_usage(uuid) from public,anon,authenticated;
+create function propina_private.turnia_plan_promo_allowed(rid uuid,kind text,check_quota boolean)
+returns boolean language plpgsql stable security definer set search_path='' as $fn$
+declare rights jsonb;
+begin
+ if not propina_private.turnia_plan_required(rid) then return true; end if;
+ rights:=propina_private.turnia_plan_rights(rid);
+ if (rights->>'active')::boolean is distinct from true or coalesce((rights->>'promo_limit')::integer,0)=0 then return false; end if;
+ if kind in ('weekly','happy_hour') and (rights->>'recurring_rules')::boolean is distinct from true then return false; end if;
+ if check_quota and propina_private.turnia_plan_monthly_usage(rid)>=(rights->>'promo_limit')::integer then return false; end if;
+ return true;
+end;
+$fn$;
+revoke all on function propina_private.turnia_plan_promo_allowed(uuid,text,boolean) from public,anon,authenticated;
+create function propina_private.turnia_plan_status(rid uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ return jsonb_build_object('enforced',propina_private.turnia_plan_required(rid),'rights',propina_private.turnia_plan_rights(rid),
+ 'contact_usage',(select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and status in ('pending','subscribed')),
+ 'monthly_attempts',propina_private.turnia_plan_monthly_usage(rid),'billing_enabled',false);
+end;
+$fn$;
+revoke all on function propina_private.turnia_plan_status(uuid) from public,anon;
+grant execute on function propina_private.turnia_plan_status(uuid) to authenticated;
+create function public.turnia_plan_status(p_restaurant uuid)
+returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_plan_status(p_restaurant) $fn$;
+revoke all on function public.turnia_plan_status(uuid) from public,anon;
+grant execute on function public.turnia_plan_status(uuid) to authenticated;
+create or replace function turnia_marketing_public.promo_eligible(job uuid)
+returns boolean language sql stable security definer set search_path='' as $fn$
+ select exists(select 1 from propina_private.turnia_marketing_outbox o
+ join propina_private.turnia_marketing_contacts c on c.restaurant_id=o.restaurant_id and c.id=o.contact_id
+ join propina_private.turnia_marketing_settings s on s.restaurant_id=o.restaurant_id
+ join public.propina_restaurants r on r.id=o.restaurant_id
+ join propina_private.turnia_menus m on m.restaurant_id=o.restaurant_id
+ join propina_private.turnia_marketing_approvals a on a.restaurant_id=o.restaurant_id and a.source=o.source and a.source_id=o.source_id and a.revision=o.source_revision
+ where o.id=job and propina_private.turnia_plan_promo_allowed(o.restaurant_id,o.source,false) and o.expires_at>now() and o.due_at<=now() and o.due_at>=greatest(s.promotions_start_at,a.approved_at)
+ and s.enabled and s.promotions_enabled and c.status='subscribed' and c.mail_suppressed_at is null and c.consent_version=s.consent_version
+ and r.active and r.archived_at is null and m.published is not null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
+ and ((o.source='campaign' and exists(select 1 from propina_private.turnia_marketing_campaigns k where k.restaurant_id=o.restaurant_id and k.id::text=o.source_id and k.revision=o.source_revision and k.status='planned'))
+ or (o.source<>'campaign' and exists(select 1 from propina_private.turnia_marketing_rules k where k.restaurant_id=o.restaurant_id and k.kind=o.source and k.revision=o.source_revision and k.enabled))));
+$fn$;
+
+create or replace function turnia_marketing_public.promo_claim(rid uuid)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare job record; aid uuid:=gen_random_uuid();
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('promo-claim:'||rid::text,0));
+ update propina_private.turnia_marketing_outbox set status='uncertain',finished_at=now(),error_code='worker_timeout' where restaurant_id=rid and status='processing' and attempted_at<now()-interval '10 minutes';
+ update propina_private.turnia_marketing_outbox set status='skipped',finished_at=now(),error_code='expired' where restaurant_id=rid and status='queued' and expires_at<=now();
+ select o.*,c.email,c.name,r.name restaurant_name,m.public_code into job
+ from propina_private.turnia_marketing_outbox o join propina_private.turnia_marketing_contacts c on c.id=o.contact_id and c.restaurant_id=o.restaurant_id
+ join public.propina_restaurants r on r.id=o.restaurant_id join propina_private.turnia_menus m on m.restaurant_id=o.restaurant_id
+ where o.restaurant_id=rid and o.status='queued' and o.due_at<=now()
+ order by o.due_at,o.id limit 1 for update of o skip locked;
+ if not found then return null; end if;
+ if not propina_private.turnia_plan_promo_allowed(rid,job.source,true) or not turnia_marketing_public.promo_eligible(job.id) or exists(select 1 from propina_private.turnia_marketing_outbox x where x.restaurant_id=rid and x.contact_id=job.contact_id and x.status in ('processing','accepted','uncertain') and x.attempted_at>now()-interval '24 hours')
+ or (select count(*) from propina_private.turnia_marketing_outbox x where x.restaurant_id=rid and x.contact_id=job.contact_id and x.status in ('processing','accepted','uncertain') and x.attempted_at>now()-interval '7 days')>=3 then
+ update propina_private.turnia_marketing_outbox set status='skipped',finished_at=now(),error_code='ineligible_or_frequency' where id=job.id;
+ return jsonb_build_object('skipped',true);
+ end if;
+ update propina_private.turnia_marketing_outbox set status='processing',attempt_id=aid,attempted_at=now() where id=job.id;
+ return jsonb_build_object('id',job.id,'attempt_id',aid,'email',job.email,'name',job.name,'restaurant_name',job.restaurant_name,'public_code',job.public_code,'subject',job.subject,'body',job.body,'accent',job.accent,'cta',job.cta);
+end;
+$fn$;
+
