@@ -1313,3 +1313,30 @@ revoke all on function turnia_reservations_public.link_for_menu(uuid) from publi
 grant execute on function turnia_reservations_public.link_for_menu(uuid) to anon,authenticated,service_role;
 create or replace function public.turnia_booking_link_for_menu(p_code uuid)
 returns uuid language sql stable security invoker set search_path='' as $fn$ select turnia_reservations_public.link_for_menu(p_code) $fn$;
+
+-- Phase 10: limited explicit verification resend, no automatic retry of uncertain sends.
+create function turnia_reservations_public.resend(code uuid,req uuid,email_input text)
+returns boolean language plpgsql security definer set search_path='' as $fn$
+declare rid uuid;q record;last_job record;cnt integer;
+begin
+ if turnia_reservations_public.config(code) is null or req is null or email_input is null or length(email_input)>254 then return true;end if;
+ select restaurant_id into rid from propina_private.turnia_booking_settings where request_code=code;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('turnia-booking:'||rid::text,0));
+ if turnia_reservations_public.config(code) is null then return true;end if;
+ select * into q from propina_private.turnia_booking_requests where restaurant_id=rid and request_id=req and email=lower(btrim(email_input)) and status='pending' and email_verified_at is null and expires_at>now()+interval '15 minutes';
+ if not found then return true;end if;
+ select count(*) into cnt from propina_private.turnia_booking_mail_queue where restaurant_id=rid and request_id=q.id and kind='verify';
+ if cnt>=3 then return true;end if;
+ select * into last_job from propina_private.turnia_booking_mail_queue where restaurant_id=rid and request_id=q.id and kind='verify' order by generation desc limit 1 for update;
+ if not found or last_job.status not in ('accepted','failed') or last_job.finished_at is null or last_job.finished_at>now()-interval '10 minutes' then return true;end if;
+ delete from propina_private.turnia_booking_guest_tokens where restaurant_id=rid and request_id=q.id and purpose='verify';
+ insert into propina_private.turnia_booking_mail_queue(restaurant_id,request_id,kind,generation,due_at,expires_at) values(rid,q.id,'verify',last_job.generation+1,now(),q.expires_at);
+ return true;
+end;
+$fn$;
+revoke all on function turnia_reservations_public.resend(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function turnia_reservations_public.resend(uuid,uuid,text) to service_role;
+create function public.turnia_booking_guest_resend(p_code uuid,p_request uuid,p_email text)
+returns boolean language sql security invoker set search_path='' as $fn$ select turnia_reservations_public.resend(p_code,p_request,p_email) $fn$;
+revoke all on function public.turnia_booking_guest_resend(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.turnia_booking_guest_resend(uuid,uuid,text) to service_role;
