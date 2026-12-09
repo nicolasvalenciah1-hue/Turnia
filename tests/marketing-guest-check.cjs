@@ -1,0 +1,25 @@
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const flush=()=>new Promise(r=>setTimeout(r,25));
+(async()=>{
+ const code='11111111-1111-4111-8111-111111111111';
+ const dom=new JSDOM(fs.readFileSync('dist/carta.html','utf8'),{url:'https://turnia.test/carta.html?c='+code,runScripts:'outside-only'});
+ const w=dom.window,d=w.document,$=id=>d.getElementById(id);
+ let config=null,submissions=[],captchaOptions;
+ w.AbortSignal.timeout=()=>new w.AbortController().signal;
+ w.turnstile={render:(el,opts)=>{captchaOptions=opts;return 'widget';},reset:()=>{},remove:()=>{}};
+ w.fetch=async(url,args)=>{if(url.includes('turnia_marketing_config'))return {ok:true,json:async()=>config};submissions.push(JSON.parse(args.body));return {ok:true};};
+ w.eval(fs.readFileSync('dist/marketing-guest.js','utf8'));
+ const ready=()=>w.dispatchEvent(new w.CustomEvent('turnia:menu-ready',{detail:{name:'Local de prueba'}}));
+ ready();await flush();assert.equal($('marketingClub').hidden,true);
+ config={privacy_url:'https://example.test/privacy',consent_version:'v1',captcha_site_key:'site-key'};
+ ready();await flush();assert.equal($('marketingClub').hidden,false);assert.equal($('marketingConsent').checked,false);assert.equal($('marketingSubmit').disabled,true);
+ $('marketingSkip').click();assert.equal($('marketingClub').hidden,true);assert.equal($('marketingReopen').hidden,false);assert.equal(submissions.length,0);
+ $('marketingReopen').click();await flush();$('marketingName').value='Cliente';$('marketingEmail').value='test@example.test';$('marketingConsent').click();captchaOptions.callback('test-captcha');
+ assert.equal($('marketingSubmit').disabled,false);
+ $('marketingDay').value='30';$('marketingMonth').value='2';
+ $('marketingForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(submissions.length,0);
+ $('marketingDay').value='28';$('marketingForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();
+ assert.equal(submissions.length,1);assert.equal(submissions[0].code,code);assert.equal(submissions[0].consent,true);assert.equal(submissions[0].version,'v1');assert.equal($('marketingForm').hidden,true);
+ w.dispatchEvent(new w.Event('turnia:menu-unavailable'));assert.equal($('marketingClub').hidden,true);assert.equal($('marketingReopen').hidden,true);
+ w.close();console.log('PASS optional QR marketing registration: disabled state, voluntary skip, consent, birthday, submission, unpublished state');
+})().catch(e=>{console.error(e);process.exitCode=1;});
