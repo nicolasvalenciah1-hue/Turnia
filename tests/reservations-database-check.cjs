@@ -172,6 +172,22 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  assert.equal((await guaranteeList()).simulation,true);
  await assert.rejects(()=>call('select turnia_booking_guarantee_list($1) result',[r2]),/Sin permiso/);
  await db.exec('reset role');
+ // A second synthetic request exercises explicit resend limits and stale-token invalidation.
+ const resendReq=uuid(),oldResendHash='e'.repeat(64),newResendHash='f'.repeat(64);
+ const resend=(email='web@example.test')=>call('select turnia_booking_guest_resend($1,$2,$3) result',[requestCode,resendReq,email]);
+ await db.exec('set role service_role');
+ assert.equal(await guestRequest(resendReq,'12:00'),true);
+ const firstVerification=await claimMail();assert.equal(firstVerification.kind,'verify');assert.equal((await prep(firstVerification,oldResendHash)).ok,true);assert.equal(await finish(firstVerification,'mail-resend-first'),true);
+ assert.equal(await resend(),true);
+ await db.exec('reset role');
+ const resendId=await call('select id result from propina_private.turnia_booking_requests where restaurant_id=$1 and request_id=$2',[r1,resendReq]);
+ const verificationCount=()=>call("select count(*)::int result from propina_private.turnia_booking_mail_queue where request_id=$1 and kind='verify'",[resendId]);
+ assert.equal(await verificationCount(),1);
+ await db.query("update propina_private.turnia_booking_mail_queue set finished_at=now()-interval '11 minutes' where id=$1",[firstVerification.id]);
+ await db.exec('set role service_role');assert.equal(await resend('wrong@example.test'),true);await db.exec('reset role');assert.equal(await verificationCount(),1);
+ await db.exec('set role service_role');assert.equal(await resend(),true);assert.equal(await resend(),true);assert.equal(await consume(oldResendHash,'verify'),false);
+ const secondVerification=await claimMail();assert.equal(secondVerification.kind,'verify');assert.equal((await prep(secondVerification,newResendHash)).ok,true);assert.equal(await finish(secondVerification,'mail-resend-second'),true);assert.equal(await consume(newResendHash,'verify'),true);
+ await db.exec('reset role');assert.equal(await verificationCount(),2);
  await db.exec("create table propina_private.turnia_menus(restaurant_id uuid,public_code uuid,published jsonb)");
  const menuCode=uuid(),otherCode=uuid();
  await db.query("insert into propina_private.turnia_menus values($1,$2,'{}'::jsonb),($3,$4,'{}'::jsonb)",[r1,menuCode,r2,otherCode]);
