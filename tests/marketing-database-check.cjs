@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  const db=new PGlite();
  try {
  await db.exec(fs.readFileSync('tests/fixtures/production-ledger-20261208.sql','utf8'));
- await db.exec("create role service_role; create table propina_private.turnia_worker_teams(restaurant_id uuid); create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb); create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $ select exists(select 1 from public.propina_restaurants where id=rid and owner_id=auth.uid() and active and archived_at is null) $;");
+ await db.exec("create role service_role; create table propina_private.turnia_worker_teams(restaurant_id uuid); create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb); create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $fn$ select exists(select 1 from public.propina_restaurants where id=rid and owner_id=auth.uid() and active and archived_at is null) $fn$;");
  await db.exec(fs.readFileSync('supabase/migrations/20261209040000_turnia_marketing_foundation.sql','utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  await db.query('insert into auth.users values($1,$2)',[owner,new Date().toISOString()]);
@@ -64,8 +64,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await assert.rejects(()=>saveCampaign(r1,id,1,campaign,'draft'),/desactualizada/);
  await saveCampaign(r1,id,2,null,'cancelled');
  assert.equal((await listCampaigns(r1)).rows[0].result.campaigns[0].status,'cancelled');
+ const rules=r=>db.query('select turnia_rules_preview($1) result',[r]);
+ const saveRule=(r,k,rev,doc)=>db.query('select turnia_rules_save($1,$2,$3,$4)',[r,k,rev,doc]);
+ const rule={enabled:true,subject:'Happy Hour',body:'Te esperamos',weekday:4,local_time:'12:00'};
+ assert.equal((await rules(r1)).rows[0].result.mode,'simulation');
+ assert.equal((await rules(r1)).rows[0].result.upcoming.length,0);
+ await assert.rejects(()=>rules(r2),/Sin permiso/);
+ await assert.rejects(()=>saveRule(r2,'happy_hour',0,rule),/Sin permiso/);
+ await assert.rejects(()=>saveRule(r1,'happy_hour',0,{...rule,weekday:8}),/Regla inválida/);
+ await saveRule(r1,'happy_hour',0,rule);
+ assert.equal((await rules(r1)).rows[0].result.rules[0].enabled,true);
+ assert((await rules(r1)).rows[0].result.upcoming.every(x=>x.recipients===0));
+ await assert.rejects(()=>saveRule(r1,'happy_hour',0,rule),/desactualizada/);
+ await saveRule(r1,'welcome',0,{...rule,weekday:null});
+ assert((await rules(r1)).rows[0].result.upcoming.every(x=>x.kind!=='welcome'));
+ await saveRule(r1,'happy_hour',1,{...rule,enabled:false});
+ assert.equal((await rules(r1)).rows[0].result.upcoming.length,0);
  await db.exec('reset role');
- await db.exec('set role anon');await assert.rejects(()=>listCampaigns(r1),/permission denied/);await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
+ await db.exec('set role anon');await assert.rejects(()=>rules(r1),/permission denied/);await assert.rejects(()=>listCampaigns(r1),/permission denied/);await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
  console.log('PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
