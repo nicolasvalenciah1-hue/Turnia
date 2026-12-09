@@ -156,7 +156,15 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  assert.equal((await guaranteeList()).simulation,true);
  await assert.rejects(()=>call('select turnia_booking_guarantee_list($1) result',[r2]),/Sin permiso/);
  await db.exec('reset role');
- await db.exec('set role anon');await assert.rejects(()=>agenda(r1),/permission denied/);await db.exec('reset role');
+ await db.exec("create table propina_private.turnia_menus(restaurant_id uuid,public_code uuid,published jsonb)");
+ const menuCode=uuid(),otherCode=uuid();
+ await db.query("insert into propina_private.turnia_menus values($1,$2,'{}'::jsonb),($3,$4,'{}'::jsonb)",[r1,menuCode,r2,otherCode]);
+ await db.exec('set role anon');await assert.rejects(()=>agenda(r1),/permission denied/);
+ assert.equal(await call('select turnia_booking_link_for_menu($1) result',[menuCode]),requestCode);
+ assert.equal(await call('select turnia_booking_link_for_menu($1) result',[otherCode]),null);
+ await db.exec('reset role');
+ await db.query("update propina_private.turnia_menus set published=null where restaurant_id=$1",[r1]);
+ await db.exec('set role anon');assert.equal(await call('select turnia_booking_link_for_menu($1) result',[menuCode]),null);await db.exec('reset role');
  console.log('PASS reservations DB: tenant privacy, table capacity, overlap, idempotency, revision conflicts and state transitions');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
