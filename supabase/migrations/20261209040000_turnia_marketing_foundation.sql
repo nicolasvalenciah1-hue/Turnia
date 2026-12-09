@@ -478,3 +478,113 @@ grant execute on function propina_private.turnia_confirmation_summary(uuid) to a
 create function public.turnia_confirmation_summary(p_restaurant uuid) returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_confirmation_summary(p_restaurant) $fn$;
 revoke all on function public.turnia_confirmation_summary(uuid) from public,anon;
 grant execute on function public.turnia_confirmation_summary(uuid) to authenticated;
+
+-- Phase 6: individual, single-use coupons. Separate operational gate, off by default.
+alter table propina_private.turnia_marketing_settings add column coupons_enabled boolean not null default false;
+create table propina_private.turnia_marketing_coupons (
+ id uuid primary key default gen_random_uuid(),
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ contact_id uuid not null,
+ offer_key text not null check(char_length(offer_key) between 1 and 100),
+ title text not null check(char_length(btrim(title)) between 1 and 100),
+ terms text not null check(char_length(btrim(terms)) between 1 and 500),
+ code_hash text not null unique check(code_hash ~ '^[0-9a-f]{64}$'),
+ discount integer not null check(discount between 1 and 100),
+ issued_at timestamptz not null default now(),
+ expires_at timestamptz not null,
+ issued_by uuid not null references auth.users(id),
+ redeemed_at timestamptz,
+ redeemed_by uuid references auth.users(id),
+ eligible_subtotal integer,
+ discount_amount integer,
+ revoked_at timestamptz,
+ revoked_by uuid references auth.users(id),
+ foreign key(restaurant_id,contact_id) references propina_private.turnia_marketing_contacts(restaurant_id,id) on delete restrict,
+ unique(restaurant_id,contact_id,offer_key),
+ check(expires_at>issued_at),
+ check((redeemed_at is null and redeemed_by is null and eligible_subtotal is null and discount_amount is null)
+ or (redeemed_at is not null and redeemed_by is not null and eligible_subtotal between 1 and 100000000 and discount_amount between 0 and eligible_subtotal and revoked_at is null)),
+ check((revoked_at is null)=(revoked_by is null))
+);
+create index turnia_coupons_restaurant on propina_private.turnia_marketing_coupons(restaurant_id,issued_at desc);
+alter table propina_private.turnia_marketing_coupons enable row level security;
+revoke all on propina_private.turnia_marketing_coupons from public,anon,authenticated;
+
+create function propina_private.turnia_coupon_list(rid uuid,page integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if page is null or page not between 0 and 10000 then raise exception 'Página inválida.'; end if;
+ return jsonb_build_object('enabled',coalesce((select coupons_enabled from propina_private.turnia_marketing_settings where restaurant_id=rid),false),
+ 'total',(select count(*) from propina_private.turnia_marketing_coupons where restaurant_id=rid),
+ 'counts',(select jsonb_build_object('issued',count(*),'redeemed',count(*) filter(where redeemed_at is not null),'expired',count(*) filter(where redeemed_at is null and revoked_at is null and expires_at<=now()),'revoked',count(*) filter(where revoked_at is not null),'discount_clp',coalesce(sum(discount_amount),0)) from propina_private.turnia_marketing_coupons where restaurant_id=rid),
+ 'coupons',(select coalesce(jsonb_agg(to_jsonb(c) order by issued_at desc,id),'[]'::jsonb) from (select id,title,discount,issued_at,expires_at,redeemed_at,discount_amount,revoked_at from propina_private.turnia_marketing_coupons where restaurant_id=rid order by issued_at desc,id limit 50 offset page*50) c));
+end;
+$fn$;
+
+create function propina_private.turnia_coupon_issue(rid uuid,cid uuid,doc jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare title text:=btrim(doc->>'title'); terms text:=btrim(doc->>'terms'); offer text:=lower(btrim(doc->>'offer_key')); pct integer:=(doc->>'discount')::integer; days integer:=(doc->>'valid_days')::integer;
+ raw text:=replace(gen_random_uuid()::text,'-',''); expires timestamptz; new_id uuid;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if not exists(select 1 from propina_private.turnia_marketing_settings where restaurant_id=rid and enabled and coupons_enabled) then raise exception 'Emisión no habilitada.'; end if;
+ if doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>5000 or title is null or length(title) not between 1 and 100 or terms is null or length(terms) not between 1 and 500 or offer is null or length(offer) not between 1 and 100 or pct is null or pct not between 1 and 100 or days is null or days not between 1 and 90 then raise exception 'Datos del cupón inválidos.'; end if;
+ if not exists(select 1 from propina_private.turnia_marketing_contacts where restaurant_id=rid and id=cid and status='subscribed') then raise exception 'Cliente no disponible.'; end if;
+ expires:=now()+days*interval '1 day';
+ insert into propina_private.turnia_marketing_coupons(restaurant_id,contact_id,offer_key,title,terms,code_hash,discount,expires_at,issued_by)
+ values(rid,cid,offer,title,terms,encode(sha256(convert_to(raw,'UTF8')),'hex'),pct,expires,auth.uid())
+ on conflict(restaurant_id,contact_id,offer_key) do nothing returning id into new_id;
+ if new_id is null then raise exception 'Ya existe un cupón para este cliente y promoción.'; end if;
+ return jsonb_build_object('id',new_id,'code',raw,'expires_at',expires);
+end;
+$fn$;
+
+-- Code is a bearer credential; never reveal client email/name to redemption personnel.
+-- For now only existing restaurant editors can inspect or redeem; a separate
+-- staff redemption permission must be implemented and audited before delegating.
+create function propina_private.turnia_coupon_validate(rid uuid,raw text)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare c record; normalized text:=lower(regexp_replace(coalesce(raw,''),'[-[:space:]]','','g'));
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if normalized !~ '^[0-9a-f]{32}$' then return jsonb_build_object('status','invalid'); end if;
+ select title,terms,discount,expires_at,redeemed_at,revoked_at into c from propina_private.turnia_marketing_coupons where restaurant_id=rid and code_hash=encode(sha256(convert_to(normalized,'UTF8')),'hex');
+ if not found then return jsonb_build_object('status','invalid'); end if;
+ return jsonb_build_object('status',case when c.redeemed_at is not null then 'redeemed' when c.revoked_at is not null then 'revoked' when c.expires_at<=now() then 'expired' else 'valid' end,'title',c.title,'terms',c.terms,'discount',c.discount,'expires_at',c.expires_at);
+end;
+$fn$;
+
+create function propina_private.turnia_coupon_redeem(rid uuid,raw text,subtotal integer)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare normalized text:=lower(regexp_replace(coalesce(raw,''),'[-[:space:]]','','g')); result record;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if normalized !~ '^[0-9a-f]{32}$' or subtotal is null or subtotal not between 1 and 100000000 then return jsonb_build_object('status','invalid'); end if;
+ -- Atomic conditional UPDATE: only one concurrent attempt can redeem.
+ update propina_private.turnia_marketing_coupons set redeemed_at=now(),redeemed_by=auth.uid(),eligible_subtotal=subtotal,discount_amount=round(subtotal::numeric*discount/100)::integer
+ where restaurant_id=rid and code_hash=encode(sha256(convert_to(normalized,'UTF8')),'hex') and redeemed_at is null and revoked_at is null and expires_at>now()
+ returning id,discount_amount,redeemed_at into result;
+ if not found then return jsonb_build_object('status','unavailable'); end if;
+ return jsonb_build_object('status','redeemed','id',result.id,'discount_amount',result.discount_amount,'redeemed_at',result.redeemed_at);
+end;
+$fn$;
+create function propina_private.turnia_coupon_revoke(rid uuid,cid uuid)
+returns boolean language plpgsql security definer set search_path='' as $fn$
+declare n integer;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ update propina_private.turnia_marketing_coupons set revoked_at=now(),revoked_by=auth.uid() where restaurant_id=rid and id=cid and redeemed_at is null and revoked_at is null;
+ get diagnostics n=row_count;return n=1;
+end;
+$fn$;
+
+revoke all on function propina_private.turnia_coupon_list(uuid,integer),propina_private.turnia_coupon_issue(uuid,uuid,jsonb),propina_private.turnia_coupon_validate(uuid,text),propina_private.turnia_coupon_redeem(uuid,text,integer),propina_private.turnia_coupon_revoke(uuid,uuid) from public,anon;
+grant execute on function propina_private.turnia_coupon_list(uuid,integer),propina_private.turnia_coupon_issue(uuid,uuid,jsonb),propina_private.turnia_coupon_validate(uuid,text),propina_private.turnia_coupon_redeem(uuid,text,integer),propina_private.turnia_coupon_revoke(uuid,uuid) to authenticated;
+create function public.turnia_coupon_list(p_restaurant uuid,p_page integer) returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_list(p_restaurant,p_page) $fn$;
+create function public.turnia_coupon_issue(p_restaurant uuid,p_contact uuid,p_document jsonb) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_issue(p_restaurant,p_contact,p_document) $fn$;
+create function public.turnia_coupon_validate(p_restaurant uuid,p_code text) returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_validate(p_restaurant,p_code) $fn$;
+create function public.turnia_coupon_redeem(p_restaurant uuid,p_code text,p_subtotal integer) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_redeem(p_restaurant,p_code,p_subtotal) $fn$;
+create function public.turnia_coupon_revoke(p_restaurant uuid,p_id uuid) returns boolean language sql security invoker set search_path='' as $fn$ select propina_private.turnia_coupon_revoke(p_restaurant,p_id) $fn$;
+revoke all on function public.turnia_coupon_list(uuid,integer),public.turnia_coupon_issue(uuid,uuid,jsonb),public.turnia_coupon_validate(uuid,text),public.turnia_coupon_redeem(uuid,text,integer),public.turnia_coupon_revoke(uuid,uuid) from public,anon;
+grant execute on function public.turnia_coupon_list(uuid,integer),public.turnia_coupon_issue(uuid,uuid,jsonb),public.turnia_coupon_validate(uuid,text),public.turnia_coupon_redeem(uuid,text,integer),public.turnia_coupon_revoke(uuid,uuid) to authenticated;
