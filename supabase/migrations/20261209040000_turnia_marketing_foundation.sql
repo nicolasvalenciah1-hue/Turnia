@@ -1139,3 +1139,120 @@ begin
 end;
 $fn$;
 
+
+-- Hardening: enforce commercial rights on write RPCs, not only worker claims.
+create function propina_private.turnia_plan_registration_available(rid uuid)
+returns boolean language sql stable security definer set search_path='' as $fn$
+ select not propina_private.turnia_plan_required(rid) or coalesce(
+ ((propina_private.turnia_plan_rights(rid)->>'active')::boolean is true and
+ (select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and status in ('pending','subscribed')) <
+ (propina_private.turnia_plan_rights(rid)->>'contact_limit')::integer),false)
+$fn$;
+revoke all on function propina_private.turnia_plan_registration_available(uuid) from public,anon,authenticated;
+create or replace function turnia_marketing_public.config(code uuid)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('privacy_url',s.privacy_url,'consent_version',s.consent_version,'captcha_site_key',s.captcha_site_key)
+ from propina_private.turnia_marketing_settings s
+ join propina_private.turnia_menus m on m.restaurant_id=s.restaurant_id
+ join public.propina_restaurants r on r.id=m.restaurant_id
+ where m.public_code=code and m.published is not null and s.enabled and r.active and r.archived_at is null and propina_private.turnia_plan_registration_available(r.id)
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id);
+$$;
+create or replace function turnia_marketing_public.request_registration(code uuid, person_name text, person_email text,
+ birth_month smallint,birth_day smallint, consent boolean, version text)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare rid uuid; cid uuid; cfg jsonb; normalized text:=lower(btrim(person_email));
+begin
+ if consent is distinct from true then return false; end if;
+ cfg:=turnia_marketing_public.config(code);
+ if cfg is null or version is distinct from cfg->>'consent_version' then return false; end if;
+ if person_name is null or char_length(btrim(person_name)) not between 1 and 100
+ or normalized is null or char_length(normalized) not between 3 and 254
+ or normalized !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then return false; end if;
+ if not ((birth_month is null and birth_day is null) or
+ (birth_month is not null and birth_day is not null and birth_month between 1 and 12 and birth_day between 1 and
+ case birth_month when 2 then 29 when 4 then 30 when 6 then 30 when 9 then 30 when 11 then 30 else 31 end)) then return false; end if;
+ select m.restaurant_id into rid from propina_private.turnia_menus m where m.public_code=code;
+ if rid is null then return false; end if;
+ -- Bound new requests per tenant; serialize the check to avoid races.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(rid::text, 0));
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('plan-contacts:'||rid::text,0));
+ if not propina_private.turnia_plan_registration_available(rid) then return false; end if;
+ if (select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and created_at>now()-interval '10 minutes')>=50 then return false; end if;
+ insert into propina_private.turnia_marketing_contacts(restaurant_id,name,email,birthday_month,birthday_day,consent_version)
+ values(rid,btrim(person_name),normalized,birth_month,birth_day,version)
+ on conflict(restaurant_id,email) do nothing returning id into cid;
+ if cid is not null then
+ insert into propina_private.turnia_marketing_consent_events(restaurant_id,contact_id,event_type,consent_version)
+ values(rid,cid,'requested',version);
+ insert into propina_private.turnia_marketing_confirmation_queue(restaurant_id,contact_id) values(rid,cid);
+ end if;
+ return true;
+end;
+$$;
+create or replace function propina_private.turnia_campaign_save(rid uuid,cid uuid,expected integer,doc jsonb,action text)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare t text:=btrim(doc->>'title'); s text:=btrim(doc->>'subject'); b text:=btrim(doc->>'body'); a text:=doc->>'audience'; m integer; d integer; c text:=doc->>'cta'; color text:=doc->>'accent'; p timestamptz; result uuid; next_status text;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if action is distinct from 'cancelled' and not propina_private.turnia_plan_promo_allowed(rid,'campaign',false) then raise exception 'Plan no habilitado para campañas.'; end if;
+ if action is null or action not in ('draft','planned','cancelled') or expected is null then raise exception 'Acción inválida.'; end if;
+ if action='cancelled' then
+ update propina_private.turnia_marketing_campaigns set status='cancelled',revision=revision+1,updated_at=now() where id=cid and restaurant_id=rid and revision=expected returning id into result;
+ if result is null then raise exception 'Campaña no disponible o versión desactualizada.'; end if; return result;
+ end if;
+ if doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>30000 or t is null or length(t) not between 1 and 100 or s is null or length(s) not between 1 and 150 or b is null or length(b) not between 1 and 5000 or a is null or a not in ('all','birthday_month') or c is null or c not in ('none','menu') or color is null or color !~ '^#[0-9a-fA-F]{6}$' then raise exception 'Revisa los campos de la campaña.'; end if;
+ m:=(doc->>'birthday_month')::integer; d:=(doc->>'discount')::integer; p:=(doc->>'planned_at')::timestamptz;
+ if (a='all' and m is not null) or (a='birthday_month' and (m is null or m not between 1 and 12)) or (d is not null and d not between 1 and 100) then raise exception 'Segmento o descuento inválido.'; end if;
+ if action='planned' and (p is null or p<=now()) then raise exception 'Selecciona una fecha futura.'; end if;
+ if action='draft' then p:=null; end if;
+ if cid is null then
+ if expected<>0 then raise exception 'Versión inválida.'; end if;
+ insert into propina_private.turnia_marketing_campaigns(restaurant_id,title,subject,body,audience,birthday_month,cta,accent,discount,planned_at,status,created_by)
+ values(rid,t,s,b,a,m,c,color,d,p,action,auth.uid()) returning id into result;
+ else
+ update propina_private.turnia_marketing_campaigns set title=t,subject=s,body=b,audience=a,birthday_month=m,cta=c,accent=color,discount=d,planned_at=p,status=action,revision=revision+1,updated_at=now()
+ where id=cid and restaurant_id=rid and revision=expected returning id into result;
+ if result is null then raise exception 'Campaña no disponible o versión desactualizada.'; end if;
+ end if;
+ return result;
+end;
+$$;
+create or replace function propina_private.turnia_rules_save(rid uuid,k text,expected integer,doc jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare changed integer; sub text:=btrim(doc->>'subject'); msg text:=btrim(doc->>'body'); day integer:=(doc->>'weekday')::integer; at_time time:=(doc->>'local_time')::time; on_state boolean:=(doc->>'enabled')::boolean;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if on_state is true and not propina_private.turnia_plan_promo_allowed(rid,k,false) then raise exception 'Plan no habilitado para esta automatización.'; end if;
+ if k is null or k not in ('birthday','welcome','happy_hour','weekly') or expected is null or expected<0 or sub is null or length(sub) not between 1 and 150 or msg is null or length(msg) not between 1 and 5000 or at_time is null or at_time >= '24:00'::time or on_state is null or (k in ('birthday','welcome') and day is not null) or (k in ('happy_hour','weekly') and (day is null or day not between 1 and 7)) then raise exception 'Regla inválida.'; end if;
+ if expected=0 then
+ insert into propina_private.turnia_marketing_rules(restaurant_id,kind,enabled,subject,body,weekday,local_time) values(rid,k,on_state,sub,msg,day,at_time) on conflict do nothing;
+ else
+ update propina_private.turnia_marketing_rules set enabled=on_state,subject=sub,body=msg,weekday=day,local_time=at_time,revision=revision+1,updated_at=now() where restaurant_id=rid and kind=k and revision=expected;
+ end if;
+ get diagnostics changed=row_count;
+ if changed<>1 then raise exception 'Regla desactualizada. Recarga.'; end if;
+end;
+$$;
+create or replace function propina_private.turnia_coupon_issue(rid uuid,cid uuid,doc jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare title text:=btrim(doc->>'title'); terms text:=btrim(doc->>'terms'); offer text:=lower(btrim(doc->>'offer_key')); pct integer:=(doc->>'discount')::integer; days integer:=(doc->>'valid_days')::integer;
+ raw text:=replace(gen_random_uuid()::text,'-',''); expires timestamptz; new_id uuid;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if not propina_private.turnia_plan_promo_allowed(rid,'campaign',false) then raise exception 'Plan no habilitado para emitir cupones.'; end if;
+ if not exists(select 1 from propina_private.turnia_marketing_settings where restaurant_id=rid and enabled and coupons_enabled) then raise exception 'Emisión no habilitada.'; end if;
+ if doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>5000 or title is null or length(title) not between 1 and 100 or terms is null or length(terms) not between 1 and 500 or offer is null or length(offer) not between 1 and 100 or offer like 'auto:%' or pct is null or pct not between 1 and 100 or days is null or days not between 1 and 90 then raise exception 'Datos del cupón inválidos.'; end if;
+ if not exists(select 1 from propina_private.turnia_marketing_contacts where restaurant_id=rid and id=cid and status='subscribed' and consent_version=(select consent_version from propina_private.turnia_marketing_settings where restaurant_id=rid)) then raise exception 'Cliente no disponible.'; end if;
+ expires:=now()+days*interval '1 day';
+ insert into propina_private.turnia_marketing_coupons(restaurant_id,contact_id,offer_key,title,terms,code_hash,discount,expires_at,issued_by)
+ values(rid,cid,offer,title,terms,encode(sha256(convert_to(raw,'UTF8')),'hex'),pct,expires,auth.uid())
+ on conflict(restaurant_id,contact_id,offer_key) do nothing returning id into new_id;
+ if new_id is null then raise exception 'Ya existe un cupón para este cliente y promoción.'; end if;
+ return jsonb_build_object('id',new_id,'code',raw,'expires_at',expires);
+end;
+$fn$;
+
+-- Old preparation wrapper must not bypass coupon approval. Internal helper stays private.
+revoke all on function public.turnia_promo_prepare(uuid,uuid,text) from public,anon,authenticated,service_role;
+revoke all on function turnia_marketing_public.promo_prepare(uuid,uuid,text) from public,anon,authenticated,service_role;
