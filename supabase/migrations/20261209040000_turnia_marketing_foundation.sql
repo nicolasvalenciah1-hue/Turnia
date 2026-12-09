@@ -33,6 +33,7 @@ create table propina_private.turnia_marketing_contacts (
  (status='subscribed' and confirmed_at is not null and unsubscribed_at is null) or
  (status='unsubscribed' and unsubscribed_at is not null))
 );
+alter table propina_private.turnia_marketing_contacts add column mail_suppressed_at timestamptz;
 create index turnia_marketing_birthdays on propina_private.turnia_marketing_contacts(restaurant_id,birthday_month,birthday_day) where status='subscribed';
 
 create table propina_private.turnia_marketing_tokens (
@@ -378,7 +379,7 @@ begin
  join propina_private.turnia_marketing_settings s on s.restaurant_id=q.restaurant_id
  join public.propina_restaurants r on r.id=q.restaurant_id
  join propina_private.turnia_menus m on m.restaurant_id=q.restaurant_id
- where q.status='queued' and c.status='pending' and c.consent_version=s.consent_version
+ where q.status='queued' and c.status='pending' and c.mail_suppressed_at is null and c.consent_version=s.consent_version
  and s.enabled and r.active and r.archived_at is null and m.published is not null
  and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
  order by q.created_at,q.contact_id limit 1 for update of q skip locked;
@@ -399,7 +400,7 @@ begin
  join public.propina_restaurants r on r.id=q.restaurant_id
  join propina_private.turnia_menus m on m.restaurant_id=q.restaurant_id
  where q.contact_id=cid and q.attempt_id=aid and q.status='processing'
- and q.attempted_at>now()-interval '10 minutes' and c.status='pending'
+ and q.attempted_at>now()-interval '10 minutes' and c.status='pending' and c.mail_suppressed_at is null
  and s.enabled and s.consent_version=c.consent_version and r.active and r.archived_at is null and m.published is not null
  and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id) for update of q;
  if not found then return false; end if;
@@ -702,7 +703,7 @@ begin
  if not found then return 0; end if;
  with people as (
  select c.* from propina_private.turnia_marketing_contacts c join propina_private.turnia_marketing_settings s on s.restaurant_id=c.restaurant_id
- where c.restaurant_id=rid and c.status='subscribed' and c.consent_version=s.consent_version and c.confirmed_at is not null
+ where c.restaurant_id=rid and c.status='subscribed' and c.mail_suppressed_at is null and c.consent_version=s.consent_version and c.confirmed_at is not null
  ), candidates as (
  select c.id contact_id,'campaign'::text source,k.id::text source_id,k.revision,'once'::text occurrence,k.subject,k.body,k.accent,k.cta,k.planned_at due_at
  from propina_private.turnia_marketing_campaigns k join propina_private.turnia_marketing_approvals a on a.restaurant_id=k.restaurant_id and a.source='campaign' and a.source_id=k.id::text and a.revision=k.revision
@@ -743,7 +744,7 @@ returns boolean language sql stable security definer set search_path='' as $fn$
  join propina_private.turnia_menus m on m.restaurant_id=o.restaurant_id
  join propina_private.turnia_marketing_approvals a on a.restaurant_id=o.restaurant_id and a.source=o.source and a.source_id=o.source_id and a.revision=o.source_revision
  where o.id=job and o.expires_at>now() and o.due_at<=now() and o.due_at>=greatest(s.promotions_start_at,a.approved_at)
- and s.enabled and s.promotions_enabled and c.status='subscribed' and c.consent_version=s.consent_version
+ and s.enabled and s.promotions_enabled and c.status='subscribed' and c.mail_suppressed_at is null and c.consent_version=s.consent_version
  and r.active and r.archived_at is null and m.published is not null
  and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
  and ((o.source='campaign' and exists(select 1 from propina_private.turnia_marketing_campaigns k where k.restaurant_id=o.restaurant_id and k.id::text=o.source_id and k.revision=o.source_revision and k.status='planned'))
@@ -802,3 +803,87 @@ create function public.turnia_promo_prepare(p_job uuid,p_attempt uuid,p_hash tex
 create function public.turnia_promo_finish(p_job uuid,p_attempt uuid,p_outcome text,p_provider_id text,p_reason text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.promo_finish(p_job,p_attempt,p_outcome,p_provider_id,p_reason) $fn$;
 revoke all on function public.turnia_promo_plan(uuid),public.turnia_promo_claim(uuid),public.turnia_promo_prepare(uuid,uuid,text),public.turnia_promo_finish(uuid,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.turnia_promo_plan(uuid),public.turnia_promo_claim(uuid),public.turnia_promo_prepare(uuid,uuid,text),public.turnia_promo_finish(uuid,uuid,text,text,text) to service_role;
+
+-- Phase 9: signed provider receipts, deduplication and suppression. No tracking pixels.
+create index turnia_promo_provider_id on propina_private.turnia_marketing_outbox(provider_id) where provider_id is not null;
+create index turnia_confirm_provider_id on propina_private.turnia_marketing_confirmation_queue(provider_id) where provider_id is not null;
+create table propina_private.turnia_marketing_delivery_events (
+ event_id text primary key check(length(event_id) between 1 and 200),
+ provider_id text not null check(length(provider_id) between 1 and 200),
+ kind text not null check(kind in ('delivered','delivery_delayed','bounced','complained','failed','suppressed')),
+ occurred_at timestamptz not null,
+ recorded_at timestamptz not null default now(),
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ contact_id uuid not null,
+ promo_id uuid references propina_private.turnia_marketing_outbox(id) on delete cascade,
+ foreign key(restaurant_id,contact_id) references propina_private.turnia_marketing_contacts(restaurant_id,id) on delete cascade
+);
+create index turnia_delivery_promo on propina_private.turnia_marketing_delivery_events(promo_id,kind);
+alter table propina_private.turnia_marketing_delivery_events enable row level security;
+revoke all on propina_private.turnia_marketing_delivery_events from public,anon,authenticated;
+
+create function turnia_marketing_public.record_delivery(eid text,pid text,k text,occurred timestamptz)
+returns text language plpgsql security definer set search_path='' as $fn$
+declare match record; matches integer; n integer;
+begin
+ if eid is null or length(eid) not between 1 and 200 or pid is null or length(pid) not between 1 and 200 or k is null or k not in ('delivered','delivery_delayed','bounced','complained','failed','suppressed') or occurred is null or occurred>now()+interval '10 minutes' then return 'invalid'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('delivery:'||pid,0));
+ if exists(select 1 from propina_private.turnia_marketing_delivery_events where event_id=eid) then return 'duplicate'; end if;
+ select count(*) into matches from (
+ select id from propina_private.turnia_marketing_outbox where provider_id=pid
+ union all select contact_id from propina_private.turnia_marketing_confirmation_queue where provider_id=pid
+ ) q;
+ if matches<>1 then return 'unmatched'; end if;
+ select o.restaurant_id,o.contact_id,o.id promo_id into match from propina_private.turnia_marketing_outbox o where o.provider_id=pid;
+ if not found then select q.restaurant_id,q.contact_id,null::uuid promo_id into match from propina_private.turnia_marketing_confirmation_queue q where q.provider_id=pid; end if;
+ insert into propina_private.turnia_marketing_delivery_events(event_id,provider_id,kind,occurred_at,restaurant_id,contact_id,promo_id)
+ values(eid,pid,k,occurred,match.restaurant_id,match.contact_id,match.promo_id) on conflict do nothing;
+ get diagnostics n=row_count;
+ if n=0 then return 'duplicate'; end if;
+ -- Suppression is separate from a voluntary unsubscribe; do not invent consent events.
+ if k in ('bounced','complained','suppressed') then
+ update propina_private.turnia_marketing_contacts set mail_suppressed_at=coalesce(mail_suppressed_at,now()) where restaurant_id=match.restaurant_id and id=match.contact_id;
+ end if;
+ return 'recorded';
+end;
+$fn$;
+revoke all on function turnia_marketing_public.record_delivery(text,text,text,timestamptz) from public,anon,authenticated;
+grant execute on function turnia_marketing_public.record_delivery(text,text,text,timestamptz) to service_role;
+create function public.turnia_delivery_record(p_event_id text,p_provider_id text,p_kind text,p_occurred_at timestamptz)
+returns text language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.record_delivery(p_event_id,p_provider_id,p_kind,p_occurred_at) $fn$;
+revoke all on function public.turnia_delivery_record(text,text,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.turnia_delivery_record(text,text,text,timestamptz) to service_role;
+
+create function propina_private.turnia_delivery_stats(rid uuid,days integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare local_day date:=(now() at time zone 'America/Santiago')::date; start_at timestamptz; end_at timestamptz;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if days is null or days not in (7,30,90) then raise exception 'Periodo inválido.'; end if;
+ start_at:=(local_day-days+1)::timestamp at time zone 'America/Santiago';end_at:=(local_day+1)::timestamp at time zone 'America/Santiago';
+ return (with messages as (
+ select o.id,o.source,o.source_id,o.source_revision,o.subject,o.status,
+ exists(select 1 from propina_private.turnia_marketing_delivery_events e where e.promo_id=o.id and e.kind='delivered') delivered,
+ exists(select 1 from propina_private.turnia_marketing_delivery_events e where e.promo_id=o.id and e.kind='bounced') bounced,
+ exists(select 1 from propina_private.turnia_marketing_delivery_events e where e.promo_id=o.id and e.kind='complained') complained,
+ exists(select 1 from propina_private.turnia_marketing_delivery_events e where e.promo_id=o.id and e.kind in ('failed','suppressed')) rejected
+ from propina_private.turnia_marketing_outbox o where o.restaurant_id=rid and o.due_at>=start_at and o.due_at<end_at
+ ), groups as (
+ select source,source_id,source_revision,min(subject) subject,count(*) queued_total,count(*) filter(where status='accepted') accepted,
+ count(*) filter(where delivered) delivered,count(*) filter(where bounced) bounced,count(*) filter(where complained) complained,
+ count(*) filter(where rejected or status='failed') failed,count(*) filter(where status='uncertain') uncertain,count(*) filter(where status='skipped') skipped
+ from messages group by source,source_id,source_revision order by count(*) desc,source,source_id,source_revision limit 50
+ )
+ select jsonb_build_object('messages',(select count(*) from messages),'accepted',(select count(*) from messages where status='accepted'),
+ 'delivered',(select count(*) from messages where delivered),'bounced',(select count(*) from messages where bounced),'complained',(select count(*) from messages where complained),
+ 'suppressed_contacts',(select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and mail_suppressed_at is not null),
+ 'groups',coalesce((select jsonb_agg(to_jsonb(g) order by queued_total desc,source,source_id,source_revision) from groups g),'[]'::jsonb),
+ 'attribution_available',false));
+end;
+$fn$;
+revoke all on function propina_private.turnia_delivery_stats(uuid,integer) from public,anon;
+grant execute on function propina_private.turnia_delivery_stats(uuid,integer) to authenticated;
+create function public.turnia_delivery_stats(p_restaurant uuid,p_days integer)
+returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_delivery_stats(p_restaurant,p_days) $fn$;
+revoke all on function public.turnia_delivery_stats(uuid,integer) from public,anon;
+grant execute on function public.turnia_delivery_stats(uuid,integer) to authenticated;
