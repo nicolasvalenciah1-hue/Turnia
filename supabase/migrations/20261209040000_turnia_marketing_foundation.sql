@@ -149,7 +149,7 @@ create function propina_private.turnia_marketing_admin(rid uuid, search text, st
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare result jsonb; needle text:=lower(btrim(coalesce(search,''))); today date:=(now() at time zone 'America/Santiago')::date;
 begin
- if not propina_private.turnia_can_manage_menu(rid) then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
  if length(needle)>100 or state is null or state not in ('all','pending','subscribed','unsubscribed') or page is null or page not between 0 and 10000 then raise exception 'Filtro inválido.'; end if;
  with contacts as (
  select c.*, (select min(candidate) from (
@@ -185,7 +185,7 @@ grant execute on function public.turnia_marketing_admin(uuid,text,text,integer) 
 create function propina_private.turnia_marketing_save(rid uuid, discount integer, lead integer, pause boolean)
 returns void language plpgsql security definer set search_path='' as $$
 begin
- if not propina_private.turnia_can_manage_menu(rid) then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
  if discount is null or discount not between 1 and 100 or lead is null or lead not between 0 and 30 or pause is null then raise exception 'Beneficio inválido.'; end if;
  insert into propina_private.turnia_marketing_settings(restaurant_id,birthday_discount_percent,birthday_lead_days)
  values(rid,discount,lead)
