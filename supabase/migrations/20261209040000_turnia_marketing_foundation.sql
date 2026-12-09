@@ -93,6 +93,15 @@ returns jsonb language sql stable security invoker set search_path='' as $$ sele
 revoke all on function public.turnia_marketing_config(uuid) from public;
 grant execute on function public.turnia_marketing_config(uuid) to anon,authenticated,service_role;
 
+-- Durable queue: one initial verification job per contact; no marketing sends.
+create table propina_private.turnia_marketing_confirmation_queue (
+ restaurant_id uuid not null,
+ contact_id uuid primary key,
+ created_at timestamptz not null default now(),
+ foreign key(restaurant_id,contact_id) references propina_private.turnia_marketing_contacts(restaurant_id,id) on delete cascade
+);
+alter table propina_private.turnia_marketing_confirmation_queue enable row level security;
+revoke all on propina_private.turnia_marketing_confirmation_queue from public,anon,authenticated;
 -- Server-only boundary. The edge handler must validate CAPTCHA, origin and rate
 -- limits before invoking. Existing contacts are never overwritten by a guest.
 -- A subsequent confirmation-email worker is required before enabling any tenant.
@@ -112,12 +121,16 @@ begin
  case birth_month when 2 then 29 when 4 then 30 when 6 then 30 when 9 then 30 when 11 then 30 else 31 end)) then return false; end if;
  select m.restaurant_id into rid from propina_private.turnia_menus m where m.public_code=code;
  if rid is null then return false; end if;
+ -- Bound new requests per tenant; serialize the check to avoid races.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(rid::text, 0));
+ if (select count(*) from propina_private.turnia_marketing_contacts where restaurant_id=rid and created_at>now()-interval '10 minutes')>=50 then return false; end if;
  insert into propina_private.turnia_marketing_contacts(restaurant_id,name,email,birthday_month,birthday_day,consent_version)
  values(rid,btrim(person_name),normalized,birth_month,birth_day,version)
  on conflict(restaurant_id,email) do nothing returning id into cid;
  if cid is not null then
  insert into propina_private.turnia_marketing_consent_events(restaurant_id,contact_id,event_type,consent_version)
  values(rid,cid,'requested',version);
+ insert into propina_private.turnia_marketing_confirmation_queue(restaurant_id,contact_id) values(rid,cid);
  end if;
  return true;
 end;
