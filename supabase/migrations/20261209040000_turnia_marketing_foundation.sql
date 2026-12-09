@@ -275,3 +275,77 @@ create function public.turnia_campaign_save(p_restaurant uuid,p_id uuid,p_revisi
 returns uuid language sql security invoker set search_path='' as $$ select propina_private.turnia_campaign_save(p_restaurant,p_id,p_revision,p_document,p_action) $$;
 revoke all on function public.turnia_campaign_save(uuid,uuid,integer,jsonb,text) from public,anon;
 grant execute on function public.turnia_campaign_save(uuid,uuid,integer,jsonb,text) to authenticated;
+
+-- Automation rules and read-only simulation; no scheduled execution or delivery.
+create table propina_private.turnia_marketing_rules (
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ kind text not null check(kind in ('birthday','welcome','happy_hour','weekly')),
+ enabled boolean not null default false,
+ subject text not null check(char_length(btrim(subject)) between 1 and 150),
+ body text not null check(char_length(btrim(body)) between 1 and 5000),
+ weekday integer check(weekday between 1 and 7),
+ local_time time not null default '12:00',
+ revision integer not null default 1,
+ updated_at timestamptz not null default now(),
+ primary key(restaurant_id,kind),
+ check((kind in ('happy_hour','weekly') and weekday is not null) or (kind in ('birthday','welcome') and weekday is null))
+);
+alter table propina_private.turnia_marketing_rules enable row level security;
+revoke all on propina_private.turnia_marketing_rules from public,anon,authenticated;
+
+create function propina_private.turnia_rules_save(rid uuid,k text,expected integer,doc jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare changed integer; sub text:=btrim(doc->>'subject'); msg text:=btrim(doc->>'body'); day integer:=(doc->>'weekday')::integer; at_time time:=(doc->>'local_time')::time; on_state boolean:=(doc->>'enabled')::boolean;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ if k is null or k not in ('birthday','welcome','happy_hour','weekly') or expected is null or expected<0 or sub is null or length(sub) not between 1 and 150 or msg is null or length(msg) not between 1 and 5000 or at_time is null or at_time >= '24:00'::time or on_state is null or (k in ('birthday','welcome') and day is not null) or (k in ('happy_hour','weekly') and (day is null or day not between 1 and 7)) then raise exception 'Regla inválida.'; end if;
+ if expected=0 then
+ insert into propina_private.turnia_marketing_rules(restaurant_id,kind,enabled,subject,body,weekday,local_time) values(rid,k,on_state,sub,msg,day,at_time) on conflict do nothing;
+ else
+ update propina_private.turnia_marketing_rules set enabled=on_state,subject=sub,body=msg,weekday=day,local_time=at_time,revision=revision+1,updated_at=now() where restaurant_id=rid and kind=k and revision=expected;
+ end if;
+ get diagnostics changed=row_count;
+ if changed<>1 then raise exception 'Regla desactualizada. Recarga.'; end if;
+end;
+$$;
+revoke all on function propina_private.turnia_rules_save(uuid,text,integer,jsonb) from public,anon;
+grant execute on function propina_private.turnia_rules_save(uuid,text,integer,jsonb) to authenticated;
+create function public.turnia_rules_save(p_restaurant uuid,p_kind text,p_revision integer,p_document jsonb)
+returns void language sql security invoker set search_path='' as $$ select propina_private.turnia_rules_save(p_restaurant,p_kind,p_revision,p_document) $$;
+revoke all on function public.turnia_rules_save(uuid,text,integer,jsonb) from public,anon;
+grant execute on function public.turnia_rules_save(uuid,text,integer,jsonb) to authenticated;
+
+-- Preview seven local calendar days; only currently confirmed subscribers.
+-- Feb 29 birthdays use Feb 28 in non-leap years. Welcome is event-driven,
+-- so future confirmations are unknown and not included in the projection.
+create function propina_private.turnia_rules_preview(rid uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare today date:=(now() at time zone 'America/Santiago')::date; lead integer; result jsonb;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ select coalesce((select birthday_lead_days from propina_private.turnia_marketing_settings where restaurant_id=rid),7) into lead;
+ with days as (select today+i as d from generate_series(0,6) i),
+ contacts as (select birthday_month,birthday_day from propina_private.turnia_marketing_contacts where restaurant_id=rid and status='subscribed'),
+ counts as (
+ select r.kind,d.d,r.local_time,case when r.kind='birthday' then
+ (select count(*) from contacts c where c.birthday_month=extract(month from d.d+lead) and
+ (c.birthday_day=extract(day from d.d+lead) or (c.birthday_month=2 and c.birthday_day=29 and extract(day from d.d+lead)=28 and extract(month from d.d+lead+1)=3)))
+ else (select count(*) from contacts) end as recipients
+ from propina_private.turnia_marketing_rules r cross join days d
+ where r.restaurant_id=rid and r.enabled and (r.kind='birthday' or (r.kind in ('happy_hour','weekly') and r.weekday=extract(isodow from d.d)))
+ and (d.d+r.local_time) >= (now() at time zone 'America/Santiago')
+ )
+ select jsonb_build_object('mode','simulation','timezone','America/Santiago','birthday_lead_days',lead,
+ 'birthday_discount_percent',coalesce((select birthday_discount_percent from propina_private.turnia_marketing_settings where restaurant_id=rid),10),
+ 'rules',coalesce((select jsonb_agg(to_jsonb(r)-'restaurant_id' order by kind) from propina_private.turnia_marketing_rules r where restaurant_id=rid),'[]'::jsonb),
+ 'upcoming',coalesce((select jsonb_agg(jsonb_build_object('kind',kind,'date',d,'time',local_time,'recipients',recipients) order by d,local_time,kind) from counts),'[]'::jsonb))
+ into result;
+ return result;
+end;
+$$;
+revoke all on function propina_private.turnia_rules_preview(uuid) from public,anon;
+grant execute on function propina_private.turnia_rules_preview(uuid) to authenticated;
+create function public.turnia_rules_preview(p_restaurant uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$ select propina_private.turnia_rules_preview(p_restaurant) $$;
+revoke all on function public.turnia_rules_preview(uuid) from public,anon;
+grant execute on function public.turnia_rules_preview(uuid) to authenticated;
