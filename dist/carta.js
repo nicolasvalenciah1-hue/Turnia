@@ -3,6 +3,15 @@
  const $=id=>document.getElementById(id), M=window.TurniaMenu;
  const code=new URL(location.href).searchParams.get('c');
  let doc=null,category='',request=0,lastLoaded=0;
+ let bookingVersion=0;
+ function hideBooking(){bookingVersion++;if($('menuBookingLink'))$('menuBookingLink').hidden=true;}
+ async function loadBooking(){hideBooking();const v=bookingVersion;if(!$('menuBookingLink')||!$('menuBookingAnchor'))return;
+ try{const r=await fetch('https://kfaolqnrqlypoyzkejlt.supabase.co/rest/v1/rpc/turnia_booking_link_for_menu',{method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},body:JSON.stringify({p_code:code}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)});
+ const b=await r.json();if(v!==bookingVersion||!r.ok||typeof b!=='string'||!/^[0-9a-f-]{36}$/i.test(b))return;
+ $('menuBookingAnchor').href='reservar.html?c='+encodeURIComponent(b);$('menuBookingLink').hidden=false;
+ }catch{/* Booking remains unavailable. */}}
+ window.addEventListener('turnia:menu-ready',()=>void loadBooking());window.addEventListener('turnia:menu-unavailable',hideBooking);
+
  function draw(){if(doc)M.render($('publicMenuItems'),doc,{search:$('menuSearch').value,category});}
  async function load(){
   const version=++request; const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
