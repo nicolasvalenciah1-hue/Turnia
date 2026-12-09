@@ -90,7 +90,8 @@ const roleLabel = role => ({owner:'Propietario del local',admin:'Administrador d
 const menuEditor = window.TurniaMenuAdmin?.create({root:$('menu'),rpc:call,storage:sb.storage,errorText,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const marketingEditor = window.TurniaMarketingAdmin?.create({root:$('marketing'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const campaignEditor = window.TurniaCampaigns?.create({root:$('campaigns'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
-const titles = {campaigns:'Campañas',marketing:'Marketing',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
+const rulesEditor = window.TurniaMarketingRules?.create({root:$('marketingRules'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+const titles = {marketingRules:'Automatizaciones',campaigns:'Campañas',marketing:'Marketing',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
     : !$('restaurantSetup').classList.contains('hide') ? $('setupMessage')
@@ -138,7 +139,7 @@ function closeDrawer(restoreFocus = false) {
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
-  if (['menu','marketing','campaigns'].includes(name) && (!canEdit() || teamSpace)) name='home';
+  if (['menu','marketing','campaigns','marketingRules'].includes(name) && (!canEdit() || teamSpace)) name='home';
   if (personalOnly() && !['mytips','access','support'].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
   tab = name;
@@ -159,6 +160,7 @@ function setTab(name) {
   if (name === 'menu') void menuEditor?.open();
   if (name === 'marketing') void marketingEditor?.open();
   if (name === 'campaigns') void campaignEditor?.open();
+  if (name === 'marketingRules') void rulesEditor?.open();
   renderTour();
 }
 function updatePermissions() {
@@ -169,6 +171,8 @@ function updatePermissions() {
   marketingEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   $('campaignsNav')?.classList.toggle('hide',!canEdit()||teamSpace);
   campaignEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
+  $('marketingRulesNav')?.classList.toggle('hide',!canEdit()||teamSpace);
+  rulesEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
   ['saveDay','addArea','addWorker','amount','shiftHours'].forEach(id => $(id).disabled = !editing);
@@ -276,6 +280,7 @@ function resetData() {
   menuEditor?.reset();
   marketingEditor?.reset();
   campaignEditor?.reset();
+  rulesEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;
   supportVersion++; supportTickets=[]; selectedSupportTicket=null;
