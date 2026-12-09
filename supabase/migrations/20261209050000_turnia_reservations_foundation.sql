@@ -888,13 +888,13 @@ begin
 end;
 $fn$;
 create function turnia_reservations_public.mail_prepare(job uuid,aid uuid,h text)
-returns boolean language plpgsql security definer set search_path='' as $fn$
-declare m record;q record;b record;
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare m record;q record;b record;can_cancel boolean:=false;
 begin
  select * into m from propina_private.turnia_booking_mail_queue where id=job and attempt_id=aid and status='processing' and prepared_at is null and attempted_at>now()-interval '10 minutes' for update;
- if not found or not turnia_reservations_public.mail_eligible(job) then return false;end if;
+ if not found or not turnia_reservations_public.mail_eligible(job) then return null;end if;
  select * into q from propina_private.turnia_booking_requests where restaurant_id=m.restaurant_id and id=m.request_id;
- if m.kind in ('verify','accepted') and (h is null or h !~ '^[0-9a-f]{64}$') then return false;end if;
+ if m.kind in ('verify','accepted') and (h is null or h !~ '^[0-9a-f]{64}$') then return null;end if;
  if m.kind='verify' then
  insert into propina_private.turnia_booking_guest_tokens(token_hash,restaurant_id,request_id,purpose,expires_at) values(h,m.restaurant_id,m.request_id,'verify',q.expires_at);
  elsif m.kind='accepted' then
@@ -902,10 +902,11 @@ begin
  -- No self-service cancellation after the 2-hour cutoff, and no payment handling yet.
  if b.starts_at>now()+interval '2 hours' then
  insert into propina_private.turnia_booking_guest_tokens(token_hash,restaurant_id,request_id,purpose,expires_at) values(h,m.restaurant_id,m.request_id,'cancel',b.starts_at-interval '2 hours');
+ can_cancel:=true;
  end if;
  end if;
  update propina_private.turnia_booking_mail_queue set prepared_at=now() where id=job;
- return true;
+ return jsonb_build_object('ok',true,'cancel_link',can_cancel);
 end;
 $fn$;
 create function turnia_reservations_public.mail_finish(job uuid,aid uuid,outcome text,pid text)
@@ -947,7 +948,7 @@ grant execute on function turnia_reservations_public.mail_claim(uuid),turnia_res
 create function public.turnia_booking_mail_claim(p_restaurant uuid) returns jsonb language sql security invoker set search_path='' as $fn$ select turnia_reservations_public.mail_claim(p_restaurant) $fn$;
 revoke all on function public.turnia_booking_mail_claim(uuid) from public,anon,authenticated;
 grant execute on function public.turnia_booking_mail_claim(uuid) to service_role;
-create function public.turnia_booking_mail_prepare(p_job uuid,p_attempt uuid,p_hash text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_reservations_public.mail_prepare(p_job,p_attempt,p_hash) $fn$;
+create function public.turnia_booking_mail_prepare(p_job uuid,p_attempt uuid,p_hash text) returns jsonb language sql security invoker set search_path='' as $fn$ select turnia_reservations_public.mail_prepare(p_job,p_attempt,p_hash) $fn$;
 revoke all on function public.turnia_booking_mail_prepare(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.turnia_booking_mail_prepare(uuid,uuid,text) to service_role;
 create function public.turnia_booking_mail_finish(p_job uuid,p_attempt uuid,p_outcome text,p_provider_id text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_reservations_public.mail_finish(p_job,p_attempt,p_outcome,p_provider_id) $fn$;
