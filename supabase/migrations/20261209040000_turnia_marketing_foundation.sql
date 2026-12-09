@@ -671,6 +671,7 @@ create table propina_private.turnia_marketing_outbox (
  status text not null default 'queued' check(status in ('queued','processing','accepted','failed','uncertain','skipped')),
  attempt_id uuid,
  attempted_at timestamptz,
+ prepared_at timestamptz,
  finished_at timestamptz,
  provider_id text,
  error_code text,
@@ -717,7 +718,7 @@ begin
  from propina_private.turnia_marketing_rules k join propina_private.turnia_marketing_approvals a on a.restaurant_id=k.restaurant_id and a.source=k.kind and a.source_id=k.kind and a.revision=k.revision
  cross join people c
  where k.restaurant_id=rid and k.enabled and (
- (k.kind='welcome' and c.confirmed_at>=greatest(started,a.approved_at) and c.confirmed_at>now()-interval '24 hours')
+ (k.kind='welcome' and c.confirmed_at>=greatest(started,a.approved_at) and c.confirmed_at>now()-interval '24 hours' and c.confirmed_at<=now())
  or (k.kind<>'welcome' and ((local_day+k.local_time) at time zone 'America/Santiago') between greatest(started,a.approved_at,c.confirmed_at) and now()
  and ((k.kind in ('happy_hour','weekly') and k.weekday=extract(isodow from local_day)) or
  (k.kind='birthday' and c.birthday_month=extract(month from local_day+lead) and (c.birthday_day=extract(day from local_day+lead) or (c.birthday_month=2 and c.birthday_day=29 and extract(day from local_day+lead)=28 and extract(month from local_day+lead+1)=3)))))
@@ -777,9 +778,10 @@ returns boolean language plpgsql security definer set search_path='' as $fn$
 declare row_data record;
 begin
  if token_hash is null or token_hash !~ '^[0-9a-f]{64}$' then return false; end if;
- select o.restaurant_id,o.contact_id into row_data from propina_private.turnia_marketing_outbox o where o.id=job and o.attempt_id=aid and o.status='processing' and o.attempted_at>now()-interval '10 minutes' for update;
+ select o.restaurant_id,o.contact_id into row_data from propina_private.turnia_marketing_outbox o where o.id=job and o.attempt_id=aid and o.status='processing' and o.prepared_at is null and o.attempted_at>now()-interval '10 minutes' for update;
  if not found or not turnia_marketing_public.promo_eligible(job) then return false; end if;
  insert into propina_private.turnia_marketing_tokens(token_hash,restaurant_id,contact_id,purpose,expires_at) values(token_hash,row_data.restaurant_id,row_data.contact_id,'unsubscribe','infinity'::timestamptz);
+ update propina_private.turnia_marketing_outbox set prepared_at=now() where id=job;
  return true;
 end;
 $fn$;
