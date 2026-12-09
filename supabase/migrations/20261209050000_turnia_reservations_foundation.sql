@@ -1303,3 +1303,13 @@ begin
  return jsonb_build_object('id',m.id,'attempt_id',aid,'kind',m.kind,'name',m.guest_name,'email',m.email,'party_size',m.party_size,'local_start',to_char(m.local_start,'YYYY-MM-DD HH24:MI'),'restaurant_name',m.restaurant_name);
 end;
 $fn$;
+
+-- Keep the administrative schema unexposed to anonymous callers.
+revoke execute on function propina_private.turnia_booking_link_for_menu(uuid) from anon,authenticated,service_role;
+grant usage on schema turnia_reservations_public to anon,authenticated;
+create function turnia_reservations_public.link_for_menu(code uuid)
+returns uuid language sql stable security definer set search_path='' as $fn$ select propina_private.turnia_booking_link_for_menu(code) $fn$;
+revoke all on function turnia_reservations_public.link_for_menu(uuid) from public;
+grant execute on function turnia_reservations_public.link_for_menu(uuid) to anon,authenticated,service_role;
+create or replace function public.turnia_booking_link_for_menu(p_code uuid)
+returns uuid language sql stable security invoker set search_path='' as $fn$ select turnia_reservations_public.link_for_menu(p_code) $fn$;
