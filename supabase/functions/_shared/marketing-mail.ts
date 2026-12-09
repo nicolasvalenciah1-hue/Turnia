@@ -9,7 +9,8 @@ export async function rpc(name:string,args:Record<string,unknown>={}){
  const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:role,Authorization:"Bearer "+role,"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw Error("database");return await r.json();
 }
-export const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
+const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+export const escape=(s:string)=>s.replace(/[&<>"']/g,c=>entities[c]||c);
 export function confirmationTemplate(name:string,restaurant:string,confirm:string,unsubscribe:string){
  const subject="Confirma tu suscripción a "+restaurant.replace(/[\r\n]/g," ").slice(0,80);
  const text="Hola "+name+",\n\nConfirma que deseas recibir novedades y promociones de "+restaurant+". El enlace de confirmación vence en 48 horas.\n"+confirm+"\n\nSi no solicitaste este registro, ignora este correo o cancélalo aquí: "+unsubscribe;
