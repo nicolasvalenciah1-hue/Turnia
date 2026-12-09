@@ -30,7 +30,7 @@
  say('Elige un horario y completa tu solicitud. Aún no hay una mesa reservada.');
  }catch{say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';window.turnstile.reset(searchWidget);toggle(false);}});
  request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
- try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');request.reset();search.reset();content.hidden=true;say('Solicitud recibida. Todavía no está confirmada; espera la respuesta del restaurante antes de asistir.');}
+ try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');request.reset();search.reset();content.hidden=true;say('Solicitud recibida. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
  catch{say('No pudimos registrar la solicitud. Verifica los horarios y vuelve a intentarlo; no se ha confirmado una reserva.');}finally{requestToken='';window.turnstile.reset(requestWidget);toggle(false);}});
  void init();
 })();
