@@ -108,7 +108,7 @@ end;
 $fn$;
 create function propina_private.turnia_booking_save(rid uuid,bid uuid,expected integer,req uuid,doc jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
-declare t uuid; person text; contact text; memo text; guests integer; st timestamptz; en timestamptz; src text; state text; prior record; result record;
+declare t uuid; person text; contact text; memo text; guests integer; st timestamptz; en timestamptz; local_st timestamp; minutes integer; src text; state text; prior record; result record;
 begin
  perform propina_private.turnia_booking_lock(rid);
  if doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>6000 or expected is null or req is null then raise exception 'Reserva inválida.';end if;
@@ -121,11 +121,13 @@ begin
  if not found or prior.status not in ('pending','confirmed') then raise exception 'Reserva desactualizada o no editable.';end if;
  end if;
  t:=(doc->>'table_id')::uuid;person:=btrim(doc->>'guest_name');contact:=btrim(coalesce(doc->>'guest_contact',''));memo:=btrim(coalesce(doc->>'note',''));
- guests:=(doc->>'party_size')::integer;st:=(doc->>'starts_at')::timestamptz;en:=(doc->>'ends_at')::timestamptz;
+ guests:=(doc->>'party_size')::integer;local_st:=(doc->>'local_start')::timestamp; minutes:=(doc->>'duration_minutes')::integer;
+ st:=local_st at time zone 'America/Santiago';en:=st+minutes*interval '1 minute';
+ if local_st is null or minutes is null or minutes not between 15 and 360 or (st at time zone 'America/Santiago') is distinct from local_st then raise exception 'Horario local inválido.';end if;
  src:=coalesce(doc->>'source','manual');state:=coalesce(doc->>'status','confirmed');
  if person is null or length(person) not between 1 and 100 or length(contact)>200 or length(memo)>300 or guests is null or guests not between 1 and 40 or st is null or en is null or st<now()-interval '15 minutes' or st>now()+interval '365 days' or en<st+interval '15 minutes' or en>st+interval '6 hours' or src not in ('manual','walk_in') or state not in ('pending','confirmed') then raise exception 'Revisa nombre, fecha, duración y cantidad de personas.';end if;
  if not exists(select 1 from propina_private.turnia_booking_tables a join propina_private.turnia_booking_rooms r on r.restaurant_id=a.restaurant_id and r.id=a.room_id where a.restaurant_id=rid and a.id=t and a.active and r.active and a.capacity>=guests) then raise exception 'Mesa no disponible o capacidad insuficiente.';end if;
- if exists(select 1 from propina_private.turnia_bookings b where b.restaurant_id=rid and b.table_id=t and b.id is distinct from bid and b.status in ('pending','confirmed','seated') and b.starts_at<en and st<b.ends_at) then raise exception 'La mesa ya tiene una reserva en ese horario.';end if;
+ if exists(select 1 from propina_private.turnia_bookings b where b.restaurant_id=rid and b.table_id=t and b.id is distinct from bid and b.status in ('pending','confirmed','seated') and b.starts_at<en and (st<b.ends_at or (b.status='seated' and st<=now()+interval '15 minutes'))) then raise exception 'La mesa ya tiene una reserva en ese horario.';end if;
  if bid is null then
  insert into propina_private.turnia_bookings(restaurant_id,table_id,request_id,guest_name,guest_contact,party_size,starts_at,ends_at,status,source,note,created_by) values(rid,t,req,person,contact,guests,st,en,state,src,memo,auth.uid()) returning id,revision into result;
  insert into propina_private.turnia_booking_events(restaurant_id,booking_id,actor,action,to_status) values(rid,result.id,auth.uid(),'created',state);
