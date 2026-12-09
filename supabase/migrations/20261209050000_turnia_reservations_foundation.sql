@@ -1087,3 +1087,23 @@ begin
  return jsonb_build_object('status','accepted','booking_id',saved->>'id');
 end;
 $fn$;
+
+-- Return only a public booking code for an active published menu of the same tenant.
+create function propina_private.turnia_booking_link_for_menu(code uuid)
+returns uuid language plpgsql stable security definer set search_path='' as $fn$
+declare result uuid;
+begin
+ select s.request_code into result from propina_private.turnia_menus m
+ join propina_private.turnia_booking_settings s on s.restaurant_id=m.restaurant_id
+ join public.propina_restaurants r on r.id=m.restaurant_id
+ where m.public_code=code and m.published is not null and s.requests_enabled and s.hours_enabled and s.transactional_mail_enabled and r.active and r.archived_at is null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id);
+ return result;
+end;
+$fn$;
+revoke all on function propina_private.turnia_booking_link_for_menu(uuid) from public;
+grant execute on function propina_private.turnia_booking_link_for_menu(uuid) to anon,authenticated,service_role;
+create function public.turnia_booking_link_for_menu(p_code uuid)
+returns uuid language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_booking_link_for_menu(p_code) $fn$;
+revoke all on function public.turnia_booking_link_for_menu(uuid) from public;
+grant execute on function public.turnia_booking_link_for_menu(uuid) to anon,authenticated,service_role;
