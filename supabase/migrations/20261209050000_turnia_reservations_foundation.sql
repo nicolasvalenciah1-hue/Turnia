@@ -1241,3 +1241,65 @@ returns jsonb language sql stable security definer set search_path='' as $fn$
  where s.request_code=code and s.requests_enabled and s.hours_enabled and r.active and r.archived_at is null
  and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
 $fn$;
+
+-- Phase 9: supersede obsolete transactional messages when the booking changes.
+alter table propina_private.turnia_booking_mail_queue drop constraint turnia_booking_mail_queue_restaurant_id_request_id_kind_key;
+alter table propina_private.turnia_booking_mail_queue add column generation integer not null default 1 check(generation>0);
+alter table propina_private.turnia_booking_mail_queue add constraint turnia_booking_mail_generation unique(restaurant_id,request_id,kind,generation);
+alter table propina_private.turnia_booking_mail_queue drop constraint turnia_booking_mail_queue_kind_check;
+alter table propina_private.turnia_booking_mail_queue add constraint turnia_booking_mail_kind check(kind in ('verify','accepted','declined','reminder','cancelled'));
+create function propina_private.turnia_booking_reschedule_mail()
+returns trigger language plpgsql security definer set search_path='' as $fn$
+declare q record;due timestamptz;g integer;
+begin
+ if new.revision=old.revision then return new;end if;
+ select * into q from propina_private.turnia_booking_requests where restaurant_id=new.restaurant_id and booking_id=new.id and status='accepted' and email_verified_at is not null;
+ if not found then return new;end if;
+ if new.status='cancelled' or (new.status='confirmed' and old.status='confirmed') then
+ update propina_private.turnia_booking_mail_queue set status='skipped',finished_at=now() where restaurant_id=new.restaurant_id and request_id=q.id and kind in ('accepted','reminder') and status='queued';
+ -- Revoke links from prior booking versions, except the cancellation token being consumed.
+ if new.status='confirmed' then delete from propina_private.turnia_booking_guest_tokens where restaurant_id=new.restaurant_id and request_id=q.id and purpose='cancel';end if;
+ select coalesce(max(generation),0)+1 into g from propina_private.turnia_booking_mail_queue where restaurant_id=new.restaurant_id and request_id=q.id;
+ if new.status='cancelled' then
+ insert into propina_private.turnia_booking_mail_queue(restaurant_id,request_id,kind,generation,due_at,expires_at,booking_revision) values(new.restaurant_id,q.id,'cancelled',g,now(),now()+interval '24 hours',new.revision);
+ elsif new.starts_at>now() then
+ insert into propina_private.turnia_booking_mail_queue(restaurant_id,request_id,kind,generation,due_at,expires_at,booking_revision) values(new.restaurant_id,q.id,'accepted',g,now(),new.starts_at,new.revision);
+ due:=greatest(now()+interval '2 hours',new.starts_at-interval '24 hours');
+ if due<new.starts_at-interval '2 hours' then insert into propina_private.turnia_booking_mail_queue(restaurant_id,request_id,kind,generation,due_at,expires_at,booking_revision) values(new.restaurant_id,q.id,'reminder',g,due,new.starts_at-interval '2 hours',new.revision);end if;
+ end if;
+ end if;
+ return new;
+end;
+$fn$;
+create trigger turnia_booking_revision_mail after update of revision on propina_private.turnia_bookings for each row execute function propina_private.turnia_booking_reschedule_mail();
+revoke all on function propina_private.turnia_booking_reschedule_mail() from public,anon,authenticated;
+create or replace function turnia_reservations_public.mail_eligible(job uuid)
+returns boolean language sql stable security definer set search_path='' as $fn$
+ select exists(select 1 from propina_private.turnia_booking_mail_queue m
+ join propina_private.turnia_booking_requests q on q.restaurant_id=m.restaurant_id and q.id=m.request_id
+ join propina_private.turnia_booking_settings s on s.restaurant_id=m.restaurant_id
+ join public.propina_restaurants r on r.id=m.restaurant_id
+ left join propina_private.turnia_bookings b on b.restaurant_id=q.restaurant_id and b.id=q.booking_id
+ where m.id=job and m.due_at<=now() and m.expires_at>now() and s.transactional_mail_enabled and r.active and r.archived_at is null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
+ and ((m.kind='verify' and q.status='pending' and q.email_verified_at is null and s.requests_enabled and q.expires_at>now())
+ or (m.kind='declined' and q.status='declined' and q.email_verified_at is not null)
+ or (m.kind='cancelled' and q.status='accepted' and q.email_verified_at is not null and b.status='cancelled' and b.revision=m.booking_revision)
+ or (m.kind in ('accepted','reminder') and q.status='accepted' and q.email_verified_at is not null and b.status='confirmed' and b.revision=m.booking_revision and b.starts_at>now())))
+$fn$;
+create or replace function turnia_reservations_public.mail_claim(rid uuid)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare m record;aid uuid:=gen_random_uuid();
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('booking-mail:'||rid::text,0));
+ update propina_private.turnia_booking_mail_queue set status='uncertain',finished_at=now() where restaurant_id=rid and status='processing' and attempted_at<now()-interval '10 minutes';
+ update propina_private.turnia_booking_mail_queue set status='skipped',finished_at=now() where restaurant_id=rid and status='queued' and expires_at<=now();
+ select a.*,coalesce(b.guest_name,q.guest_name) guest_name,q.email,coalesce(b.party_size,q.party_size) party_size,coalesce(b.starts_at at time zone 'America/Santiago',q.local_start) local_start,q.expires_at request_expiry,r.name restaurant_name into m
+ from propina_private.turnia_booking_mail_queue a join propina_private.turnia_booking_requests q on q.restaurant_id=a.restaurant_id and q.id=a.request_id join public.propina_restaurants r on r.id=a.restaurant_id left join propina_private.turnia_bookings b on b.restaurant_id=q.restaurant_id and b.id=q.booking_id
+ where a.restaurant_id=rid and a.status='queued' and a.due_at<=now() order by a.due_at,a.id limit 1 for update of a skip locked;
+ if not found then return null;end if;
+ if not turnia_reservations_public.mail_eligible(m.id) then update propina_private.turnia_booking_mail_queue set status='skipped',finished_at=now() where id=m.id;return jsonb_build_object('skipped',true);end if;
+ update propina_private.turnia_booking_mail_queue set status='processing',attempt_id=aid,attempted_at=now() where id=m.id;
+ return jsonb_build_object('id',m.id,'attempt_id',aid,'kind',m.kind,'name',m.guest_name,'email',m.email,'party_size',m.party_size,'local_start',to_char(m.local_start,'YYYY-MM-DD HH24:MI'),'restaurant_name',m.restaurant_name);
+end;
+$fn$;
