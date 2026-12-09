@@ -680,3 +680,100 @@ create function public.turnia_booking_request_list(p_restaurant uuid) returns js
 create function public.turnia_booking_request_review(p_restaurant uuid,p_id uuid,p_accept boolean,p_tables jsonb) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_request_review(p_restaurant,p_id,p_accept,p_tables) $fn$;
 revoke all on function public.turnia_booking_request_list(uuid),public.turnia_booking_request_review(uuid,uuid,boolean,jsonb) from public,anon;
 grant execute on function public.turnia_booking_request_list(uuid),public.turnia_booking_request_review(uuid,uuid,boolean,jsonb) to authenticated;
+
+-- Phase 5: internal waitlist, atomic conversion and non-causal operational metrics.
+create table propina_private.turnia_booking_waitlist (
+ id uuid primary key default gen_random_uuid(),
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ request_id uuid not null,
+ guest_name text not null check(length(btrim(guest_name)) between 1 and 100),
+ guest_contact text not null default '' check(length(guest_contact)<=200),
+ party_size integer not null check(party_size between 1 and 40),
+ earliest_local timestamp not null,
+ latest_local timestamp not null,
+ duration_minutes integer not null check(duration_minutes between 15 and 360),
+ status text not null default 'waiting' check(status in ('waiting','contacted','booked','left')),
+ booking_id uuid,
+ revision integer not null default 1,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ created_by uuid not null references auth.users(id),
+ updated_by uuid not null references auth.users(id),
+ unique(restaurant_id,request_id),
+ foreign key(restaurant_id,booking_id) references propina_private.turnia_bookings(restaurant_id,id) on delete restrict,
+ check(latest_local>=earliest_local and latest_local<=earliest_local+interval '6 hours'),
+ check((status='booked')=(booking_id is not null))
+);
+create index turnia_booking_waitlist_open on propina_private.turnia_booking_waitlist(restaurant_id,earliest_local,created_at) where status in ('waiting','contacted');
+alter table propina_private.turnia_booking_waitlist enable row level security;
+revoke all on propina_private.turnia_booking_waitlist from public,anon,authenticated;
+create function propina_private.turnia_booking_waitlist_add(rid uuid,req uuid,doc jsonb)
+returns uuid language plpgsql security definer set search_path='' as $fn$
+declare person text:=btrim(doc->>'guest_name');contact text:=btrim(coalesce(doc->>'guest_contact',''));guests integer:=(doc->>'party_size')::integer;lo timestamp:=(doc->>'earliest_local')::timestamp;hi timestamp:=(doc->>'latest_local')::timestamp;minutes integer:=(doc->>'duration_minutes')::integer;result uuid;
+begin
+ perform propina_private.turnia_booking_lock(rid);
+ if req is null or doc is null or jsonb_typeof(doc)<>'object' or octet_length(doc::text)>4000 then raise exception 'Solicitud inválida.';end if;
+ select id into result from propina_private.turnia_booking_waitlist where restaurant_id=rid and request_id=req;
+ if found then return result;end if;
+ if person is null or length(person) not between 1 and 100 or length(contact)>200 or guests is null or guests not between 1 and 40 or lo is null or hi is null or hi<lo or hi>lo+interval '6 hours' or lo<(now() at time zone 'America/Santiago')-interval '15 minutes' or lo>(now() at time zone 'America/Santiago')+interval '60 days' or minutes is null or minutes not between 15 and 360 then raise exception 'Revisa los datos de la lista de espera.';end if;
+ insert into propina_private.turnia_booking_waitlist(restaurant_id,request_id,guest_name,guest_contact,party_size,earliest_local,latest_local,duration_minutes,created_by,updated_by) values(rid,req,person,contact,guests,lo,hi,minutes,auth.uid(),auth.uid()) returning id into result;
+ return result;
+end;
+$fn$;
+create function propina_private.turnia_booking_waitlist_list(rid uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501';end if;
+ return coalesce((select jsonb_agg(to_jsonb(q)-'request_id'-'created_by'-'updated_by' order by earliest_local,created_at) from (select * from propina_private.turnia_booking_waitlist where restaurant_id=rid and status in ('waiting','contacted') and latest_local>=(now() at time zone 'America/Santiago')-interval '15 minutes' order by earliest_local,created_at limit 100) q),'[]'::jsonb);
+end;
+$fn$;
+create function propina_private.turnia_booking_waitlist_action(rid uuid,wid uuid,expected integer,action text,local_st timestamp,tids jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare w record;saved jsonb;
+begin
+ perform propina_private.turnia_booking_lock(rid);
+ select * into w from propina_private.turnia_booking_waitlist where restaurant_id=rid and id=wid and revision=expected and status in ('waiting','contacted');
+ if not found then raise exception 'Lista de espera desactualizada.';end if;
+ if action in ('contacted','left') then
+ update propina_private.turnia_booking_waitlist set status=action,revision=revision+1,updated_at=now(),updated_by=auth.uid() where id=wid;
+ return jsonb_build_object('status',action);
+ end if;
+ if action is distinct from 'book' or local_st is null or local_st<w.earliest_local or local_st>w.latest_local then raise exception 'Horario fuera de la solicitud.';end if;
+ saved:=propina_private.turnia_booking_save(rid,null,0,w.id,jsonb_build_object('table_ids',tids,'guest_name',w.guest_name,'guest_contact',w.guest_contact,'party_size',w.party_size,'local_start',local_st,'duration_minutes',w.duration_minutes,'source','manual','status','confirmed','note','Desde lista de espera'));
+ update propina_private.turnia_booking_waitlist set status='booked',booking_id=(saved->>'id')::uuid,revision=revision+1,updated_at=now(),updated_by=auth.uid() where id=wid;
+ return jsonb_build_object('status','booked','booking_id',saved->>'id');
+end;
+$fn$;
+create function propina_private.turnia_booking_metrics(rid uuid,days integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+declare lo timestamptz;hi timestamptz;today date:=(now() at time zone 'America/Santiago')::date;
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501';end if;
+ if days is null or days not in (7,30,90) then raise exception 'Periodo inválido.';end if;
+ lo:=(today-days+1)::timestamp at time zone 'America/Santiago';hi:=least(now(),(today+1)::timestamp at time zone 'America/Santiago');
+ return (with b as (select * from propina_private.turnia_bookings where restaurant_id=rid and starts_at>=lo and starts_at<hi),
+ q as (select * from propina_private.turnia_booking_requests where restaurant_id=rid and received_at>=lo and received_at<hi),
+ w as (select * from propina_private.turnia_booking_waitlist where restaurant_id=rid and created_at>=lo and created_at<hi)
+ select jsonb_build_object('bookings',(select count(*) from b),'arrived',(select count(*) from b where status in ('seated','completed')),'no_show',(select count(*) from b where status='no_show'),'cancelled',(select count(*) from b where status='cancelled'),'unresolved',(select count(*) from b where status in ('pending','confirmed')),'arrived_guests',(select coalesce(sum(party_size),0) from b where status in ('seated','completed')),'scheduled_table_minutes',(select coalesce(sum(extract(epoch from (b.ends_at-b.starts_at))/60),0)::bigint from b join propina_private.turnia_booking_assignments a on a.restaurant_id=b.restaurant_id and a.booking_id=b.id where b.status not in ('cancelled','no_show')),'web_received',(select count(*) from q),'web_accepted',(select count(*) from q where status='accepted'),'waitlist_received',(select count(*) from w),'waitlist_booked',(select count(*) from w where status='booked'),'real_occupancy_available',false));
+end;
+$fn$;
+revoke all on function propina_private.turnia_booking_waitlist_add(uuid,uuid,jsonb) from public,anon;
+grant execute on function propina_private.turnia_booking_waitlist_add(uuid,uuid,jsonb) to authenticated;
+create function public.turnia_booking_waitlist_add(p_restaurant uuid,p_request uuid,p_document jsonb) returns uuid language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_waitlist_add(p_restaurant,p_request,p_document) $fn$;
+revoke all on function public.turnia_booking_waitlist_add(uuid,uuid,jsonb) from public,anon;
+grant execute on function public.turnia_booking_waitlist_add(uuid,uuid,jsonb) to authenticated;
+revoke all on function propina_private.turnia_booking_waitlist_list(uuid) from public,anon;
+grant execute on function propina_private.turnia_booking_waitlist_list(uuid) to authenticated;
+create function public.turnia_booking_waitlist_list(p_restaurant uuid) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_waitlist_list(p_restaurant) $fn$;
+revoke all on function public.turnia_booking_waitlist_list(uuid) from public,anon;
+grant execute on function public.turnia_booking_waitlist_list(uuid) to authenticated;
+revoke all on function propina_private.turnia_booking_waitlist_action(uuid,uuid,integer,text,timestamp,jsonb) from public,anon;
+grant execute on function propina_private.turnia_booking_waitlist_action(uuid,uuid,integer,text,timestamp,jsonb) to authenticated;
+create function public.turnia_booking_waitlist_action(p_restaurant uuid,p_id uuid,p_revision integer,p_action text,p_start timestamp,p_tables jsonb) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_waitlist_action(p_restaurant,p_id,p_revision,p_action,p_start,p_tables) $fn$;
+revoke all on function public.turnia_booking_waitlist_action(uuid,uuid,integer,text,timestamp,jsonb) from public,anon;
+grant execute on function public.turnia_booking_waitlist_action(uuid,uuid,integer,text,timestamp,jsonb) to authenticated;
+revoke all on function propina_private.turnia_booking_metrics(uuid,integer) from public,anon;
+grant execute on function propina_private.turnia_booking_metrics(uuid,integer) to authenticated;
+create function public.turnia_booking_metrics(p_restaurant uuid,p_days integer) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_metrics(p_restaurant,p_days) $fn$;
+revoke all on function public.turnia_booking_metrics(uuid,integer) from public,anon;
+grant execute on function public.turnia_booking_metrics(uuid,integer) to authenticated;
