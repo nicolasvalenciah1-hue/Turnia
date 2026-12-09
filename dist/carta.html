@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ef"><meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow"><title>Carta digital · Turnia</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=2">
 </head>
 <body class="public-menu">
 <div class="menu-topline"><span>BUENOS MOMENTOS, BUENA MESA.</span><span class="menu-powered">carta con <b>turnia</b></span></div>
@@ -13,6 +13,23 @@
 <button id="menuRetry" type="button" class="menu-retry" hidden>Volver a cargar</button>
 <div id="publicMenu" hidden>
 <header id="publicMenuHeader" class="menu-hero"></header>
+<section id="marketingClub" class="marketing-club" hidden aria-labelledby="marketingTitle">
+ <p class="menu-eyebrow">CLUB DE BENEFICIOS</p>
+ <h2 id="marketingTitle">Únete a nuestro club</h2>
+ <p>Recibe novedades, promociones y beneficios de cumpleaños de este restaurante.</p>
+ <form id="marketingForm">
+  <label>Nombre<input id="marketingName" name="name" autocomplete="given-name" maxlength="100" required></label>
+  <label>Correo electrónico<input id="marketingEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+  <fieldset><legend>Cumpleaños (opcional)</legend><div class="marketing-birthday"><label>Día<input id="marketingDay" type="number" min="1" max="31" inputmode="numeric"></label><label>Mes<select id="marketingMonth"><option value="">Mes</option></select></label></div></fieldset>
+  <label class="marketing-consent"><input id="marketingConsent" type="checkbox" required><span id="marketingConsentText"></span></label>
+  <p><a id="marketingPrivacy" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
+  <div id="marketingCaptcha"></div>
+  <button id="marketingSubmit" type="submit" disabled>Unirme al club</button>
+ </form>
+ <p id="marketingStatus" role="status" aria-live="polite"></p>
+ <button id="marketingSkip" type="button" class="menu-retry">Continuar sin registrarme</button>
+</section>
+<button id="marketingReopen" type="button" class="menu-retry" hidden>Unirme al club de beneficios</button>
 <div class="menu-filter-bar"><label class="menu-search-label" for="menuSearch">Buscar en la carta<input id="menuSearch" type="search" placeholder="¿Qué te gustaría probar?" maxlength="100"></label><button id="menuRefresh" type="button" class="menu-retry">Actualizar</button></div>
 <nav id="menuCategories" class="menu-pills" aria-label="Categorías de la carta"></nav>
 <div id="publicMenuItems" class="menu-items" aria-live="polite"></div>
@@ -22,5 +39,5 @@
 <footer class="menu-footer">Una buena elección empieza aquí. <a href="./">Turnia · Cada turno cuenta</a></footer>
 </main>
 <noscript>Activa JavaScript para consultar los productos y precios de esta carta.</noscript>
-<script src="menu-common.js?v=1"></script><script src="carta.js?v=1"></script>
+<script src="menu-common.js?v=1"></script><script src="carta.js?v=2"></script><script src="marketing-guest.js?v=1"></script>
 </body></html>
