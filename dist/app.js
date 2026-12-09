@@ -138,6 +138,11 @@ function closeDrawer(restoreFocus = false) {
   $('menuToggle').setAttribute('aria-expanded','false');
   if (restoreFocus) $('menuToggle').focus();
 }
+const marketingTabs = new Set(['marketing','campaigns','marketingRules','marketingCoupons','marketingStats']);
+function syncMarketingHub(name) {
+  const show=marketingTabs.has(name)&&canEdit()&&!teamSpace&&!personalOnly();
+  $('marketingHub')?.classList.toggle('hide',!show);
+}
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
@@ -145,9 +150,10 @@ function setTab(name) {
   if (personalOnly() && !['mytips','access','support'].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
   tab = name;
+  syncMarketingHub(name);
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('hide', el.id !== name));
   document.querySelectorAll('[data-tab]').forEach(el => {
-    const active = el.dataset.tab === name;
+    const active = el.id==='marketingNav' ? marketingTabs.has(name) : el.dataset.tab === name;
     el.classList.toggle('active', active);
     if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
@@ -171,15 +177,12 @@ function updatePermissions() {
   const editing = canEdit() && !loadingData;
   $('menuNav').classList.toggle('hide',!canEdit()||teamSpace);
   menuEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('marketingNav')?.classList.toggle('hide',!canEdit()||teamSpace);
+  $('marketingNav')?.classList.toggle('hide',!canEdit()||teamSpace||personalOnly());
+  syncMarketingHub(tab);
   marketingEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('campaignsNav')?.classList.toggle('hide',!canEdit()||teamSpace);
   campaignEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('marketingRulesNav')?.classList.toggle('hide',!canEdit()||teamSpace);
   rulesEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('marketingCouponsNav')?.classList.toggle('hide',!canEdit()||teamSpace);
   couponEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('marketingStatsNav')?.classList.toggle('hide',!canEdit()||teamSpace);
   statsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
@@ -285,6 +288,7 @@ function setSettingsStatus(text, kind = 'success') {
   target.className = 'notice '+kind;
 }
 function resetData() {
+  $('marketingHub')?.classList.add('hide');
   menuEditor?.reset();
   marketingEditor?.reset();
   campaignEditor?.reset();
@@ -1943,6 +1947,7 @@ async function openSupportTicket(id){
   if(selectedSupportTicket?.id!==id)return;
   // Always switch to the support tab so owner can answer tickets for any restaurant.
   tab='support';
+  syncMarketingHub('support');
   document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('hide',el.id!=='support'));
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab==='support'));
   $('currentSection').textContent='Ayuda y soporte';
