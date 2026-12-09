@@ -1,0 +1,14 @@
+/* Shared marketing navigation. Keep global Turnia styles untouched. */
+.marketing-hub{margin:0 0 20px;padding:18px;border:1px solid #d8e0e7;border-radius:16px;background:#fff;color:#14283f}
+.marketing-hub-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.marketing-hub-heading strong{font-size:1.2rem}.marketing-hub-heading p{margin:0 0 4px}
+.marketing-hub-status{font-size:.78rem;color:#536276;background:#eef2f5;padding:5px 10px;border-radius:12px}
+.marketing-hub-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.marketing-hub-nav button{border:1px solid #d8e0e7;border-radius:9px;padding:10px 8px;min-height:44px;font-size:.85rem;white-space:normal;overflow-wrap:anywhere;background:#f5f7fa;color:#14283f;box-shadow:none}
+.marketing-hub-nav button.active{background:#14283f;color:#fff;border-color:#14283f;font-weight:700}
+.marketing-hub-nav button:focus-visible{outline:3px solid #167566;outline-offset:2px}
+.marketing-hub-note{margin:12px 0 0;font-size:.85rem}
+#marketing,#campaigns,#marketingRules,#marketingCoupons,#marketingStats{min-width:0;overflow-wrap:anywhere}
+#marketing fieldset,#campaigns fieldset,#marketingRules fieldset,#marketingCoupons fieldset{min-width:0;border:0;padding:0;margin:0}
+#marketing input,#campaigns input,#marketingRules input,#marketingCoupons input,#marketing select,#campaigns select,#marketingRules select,#marketingCoupons select{max-width:100%;min-width:0}
+@media(max-width:680px){.marketing-hub{padding:12px}.marketing-hub-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing-hub-nav button:last-child{grid-column:1/-1}#marketing .grid.two,#campaigns .grid.two,#marketingRules .grid.two,#marketingCoupons .grid.two,#marketingStats .grid.two{grid-template-columns:minmax(0,1fr)}}
