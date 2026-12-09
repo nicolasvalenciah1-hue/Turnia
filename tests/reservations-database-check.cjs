@@ -4,7 +4,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  try{
  await db.exec(fs.readFileSync('tests/fixtures/production-ledger-20261208.sql','utf8'));
  await db.exec("create table propina_private.turnia_worker_teams(restaurant_id uuid); create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $fn$ select exists(select 1 from public.propina_restaurants r join auth.users u on u.id=auth.uid() where r.id=rid and r.owner_id=u.id and u.email_confirmed_at is not null and r.active and r.archived_at is null) $fn$;");
- await db.exec("do $ begin if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role;end if;end $;grant usage on schema public to service_role;");
+ await db.exec("do $role$ begin if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role;end if;end $role$;grant usage on schema public to service_role;");
  await db.exec(fs.readFileSync('supabase/migrations/20261209050000_turnia_reservations_foundation.sql','utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);}
@@ -102,6 +102,21 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  assert.equal((await inbox()).requests.length,0);assert((await agenda(r1)).bookings.some(b=>b.guest_name==='Cliente web'));
  await assert.rejects(()=>review(r1,[table1]),/Solicitud no disponible/);
  await assert.rejects(()=>guestConfig(),/permission denied/);
+ const waitingDoc={guest_name:'Espera prueba',guest_contact:'',party_size:4,earliest_local:day+'T14:30',latest_local:day+'T15:00',duration_minutes:60};
+ const waitReq=uuid();const waitAdd=()=>call('select turnia_booking_waitlist_add($1,$2,$3) result',[r1,waitReq,waitingDoc]);
+ const wid=await waitAdd();assert.equal(await waitAdd(),wid);
+ const waitList=(r=r1)=>call('select turnia_booking_waitlist_list($1) result',[r]);
+ assert.equal((await waitList()).length,1);await assert.rejects(()=>waitList(r2),/Sin permiso/);
+ const waitAction=(rev,action,start,tids)=>call('select turnia_booking_waitlist_action($1,$2,$3,$4,$5,$6) result',[r1,wid,rev,action,start,tids===null?null:JSON.stringify(tids)]);
+ assert.equal((await waitAction(1,'contacted',null,null)).status,'contacted');
+ await assert.rejects(()=>waitAction(1,'left',null,null),/desactualizada/);
+ await assert.rejects(()=>waitAction(2,'book',day+'T14:30',[table1]),/ya tiene una reserva/);
+ await assert.rejects(()=>waitAction(2,'book',day+'T16:00',[table3]),/fuera de la solicitud/);
+ assert.equal((await waitAction(2,'book',day+'T14:30',[table3])).status,'booked');
+ assert.equal((await waitList()).length,0);
+ const metrics=await call('select turnia_booking_metrics($1,30) result',[r1]);
+ assert.equal(metrics.web_received,1);assert.equal(metrics.web_accepted,1);assert.equal(metrics.waitlist_received,1);assert.equal(metrics.waitlist_booked,1);assert.equal(metrics.real_occupancy_available,false);
+ await assert.rejects(()=>call('select turnia_booking_metrics($1,30) result',[r2]),/Sin permiso/);
  await db.exec('reset role');
  await db.exec('set role anon');await assert.rejects(()=>agenda(r1),/permission denied/);await db.exec('reset role');
  console.log('PASS reservations DB: tenant privacy, table capacity, overlap, idempotency, revision conflicts and state transitions');
