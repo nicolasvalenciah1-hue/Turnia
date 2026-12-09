@@ -349,3 +349,131 @@ create function public.turnia_rules_preview(p_restaurant uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$ select propina_private.turnia_rules_preview(p_restaurant) $$;
 revoke all on function public.turnia_rules_preview(uuid) from public,anon;
 grant execute on function public.turnia_rules_preview(uuid) to authenticated;
+
+-- Phase 5: confirmation delivery, hashed tokens and explicit consent transitions.
+-- No scheduler is installed. Uncertain deliveries are never retried automatically.
+alter table propina_private.turnia_marketing_confirmation_queue
+ add column status text not null default 'queued' check(status in ('queued','processing','accepted','failed','uncertain','skipped')),
+ add column attempt_id uuid,
+ add column attempted_at timestamptz,
+ add column finished_at timestamptz,
+ add column provider_id text,
+ add column error_code text;
+create index turnia_confirmation_pending on propina_private.turnia_marketing_confirmation_queue(created_at) where status='queued';
+create unique index turnia_marketing_one_token_purpose on propina_private.turnia_marketing_tokens(contact_id,purpose);
+
+create function turnia_marketing_public.claim_confirmation()
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare job record; aid uuid:=gen_random_uuid();
+begin
+ -- A crashed worker may have sent mail; require review rather than duplicate.
+ update propina_private.turnia_marketing_confirmation_queue set status='uncertain',finished_at=now(),error_code='worker_timeout'
+ where status='processing' and attempted_at<now()-interval '10 minutes';
+ update propina_private.turnia_marketing_confirmation_queue set status='skipped',finished_at=now(),error_code='request_expired'
+ where status='queued' and created_at<now()-interval '24 hours';
+ select q.contact_id,q.restaurant_id,c.name,c.email,r.name as restaurant_name
+ into job from propina_private.turnia_marketing_confirmation_queue q
+ join propina_private.turnia_marketing_contacts c on c.id=q.contact_id and c.restaurant_id=q.restaurant_id
+ join propina_private.turnia_marketing_settings s on s.restaurant_id=q.restaurant_id
+ join public.propina_restaurants r on r.id=q.restaurant_id
+ join propina_private.turnia_menus m on m.restaurant_id=q.restaurant_id
+ where q.status='queued' and c.status='pending' and c.consent_version=s.consent_version
+ and s.enabled and r.active and r.archived_at is null and m.published is not null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
+ order by q.created_at,q.contact_id limit 1 for update of q skip locked;
+ if not found then return null; end if;
+ update propina_private.turnia_marketing_confirmation_queue set status='processing',attempt_id=aid,attempted_at=now() where contact_id=job.contact_id;
+ return to_jsonb(job)||jsonb_build_object('attempt_id',aid);
+end;
+$fn$;
+
+create function turnia_marketing_public.prepare_confirmation(cid uuid,aid uuid,confirm_hash text,unsubscribe_hash text)
+returns boolean language plpgsql security definer set search_path='' as $fn$
+declare rid uuid;
+begin
+ if confirm_hash is null or unsubscribe_hash is null or confirm_hash !~ '^[0-9a-f]{64}$' or unsubscribe_hash !~ '^[0-9a-f]{64}$' or confirm_hash=unsubscribe_hash then return false; end if;
+ select q.restaurant_id into rid from propina_private.turnia_marketing_confirmation_queue q
+ join propina_private.turnia_marketing_contacts c on c.id=q.contact_id and c.restaurant_id=q.restaurant_id
+ join propina_private.turnia_marketing_settings s on s.restaurant_id=q.restaurant_id
+ join public.propina_restaurants r on r.id=q.restaurant_id
+ join propina_private.turnia_menus m on m.restaurant_id=q.restaurant_id
+ where q.contact_id=cid and q.attempt_id=aid and q.status='processing'
+ and q.attempted_at>now()-interval '10 minutes' and c.status='pending'
+ and s.enabled and s.consent_version=c.consent_version and r.active and r.archived_at is null and m.published is not null
+ and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id) for update of q;
+ if not found then return false; end if;
+ if exists(select 1 from propina_private.turnia_marketing_tokens where contact_id=cid) then return false; end if;
+ insert into propina_private.turnia_marketing_tokens(token_hash,restaurant_id,contact_id,purpose,expires_at)
+ values(confirm_hash,rid,cid,'confirm',now()+interval '48 hours'),(unsubscribe_hash,rid,cid,'unsubscribe','infinity'::timestamptz);
+ return true;
+end;
+$fn$;
+
+create function turnia_marketing_public.finish_confirmation(cid uuid,aid uuid,outcome text,remote_id text,reason text)
+returns boolean language plpgsql security definer set search_path='' as $fn$
+declare n integer;
+begin
+ if outcome is null or outcome not in ('accepted','failed','uncertain','skipped') or
+ (outcome='accepted' and (remote_id is null or length(remote_id) not between 1 and 200)) or length(coalesce(reason,''))>100 then return false; end if;
+ update propina_private.turnia_marketing_confirmation_queue set status=outcome,finished_at=now(),provider_id=case when outcome='accepted' then remote_id else null end,error_code=reason
+ where contact_id=cid and attempt_id=aid and status='processing';
+ get diagnostics n=row_count;return n=1;
+end;
+$fn$;
+
+create function turnia_marketing_public.consume_token(hash text,action text)
+returns boolean language plpgsql security definer set search_path='' as $fn$
+declare tok record; person record;
+begin
+ if hash is null or hash !~ '^[0-9a-f]{64}$' or action is null or action not in ('confirm','unsubscribe') then return false; end if;
+ -- Lock the contact before token to serialize confirmations and opt-outs.
+ select t.contact_id,t.restaurant_id into tok from propina_private.turnia_marketing_tokens t where t.token_hash=hash and t.purpose=action and t.expires_at>now();
+ if not found then return false; end if;
+ select * into person from propina_private.turnia_marketing_contacts c where c.id=tok.contact_id and c.restaurant_id=tok.restaurant_id for update;
+ if not found then return false; end if;
+ select * into tok from propina_private.turnia_marketing_tokens t where t.token_hash=hash and t.purpose=action and t.expires_at>now() for update;
+ if not found then return false; end if;
+ if action='unsubscribe' then
+  if person.status='unsubscribed' then return true; end if;
+  update propina_private.turnia_marketing_contacts set status='unsubscribed',unsubscribed_at=now() where id=person.id;
+  insert into propina_private.turnia_marketing_consent_events(restaurant_id,contact_id,event_type,consent_version)
+  values(person.restaurant_id,person.id,'unsubscribed',person.consent_version);
+ else
+  if person.status='subscribed' and tok.used_at is not null then return true; end if;
+  if person.status<>'pending' or tok.used_at is not null or not exists(
+   select 1 from propina_private.turnia_marketing_settings s join public.propina_restaurants r on r.id=s.restaurant_id
+   join propina_private.turnia_menus m on m.restaurant_id=s.restaurant_id
+   where s.restaurant_id=person.restaurant_id and s.enabled and s.consent_version=person.consent_version and r.active and r.archived_at is null and m.published is not null
+   and not exists(select 1 from propina_private.turnia_worker_teams t where t.restaurant_id=r.id)
+  ) then return false; end if;
+  update propina_private.turnia_marketing_contacts set status='subscribed',confirmed_at=now() where id=person.id;
+  insert into propina_private.turnia_marketing_consent_events(restaurant_id,contact_id,event_type,consent_version)
+  values(person.restaurant_id,person.id,'confirmed',person.consent_version);
+ end if;
+ update propina_private.turnia_marketing_tokens set used_at=now() where token_hash=hash;
+ return true;
+end;
+$fn$;
+
+-- Service-only invoker wrappers; anonymous callers never touch the token table.
+revoke all on function turnia_marketing_public.claim_confirmation(),turnia_marketing_public.prepare_confirmation(uuid,uuid,text,text),turnia_marketing_public.finish_confirmation(uuid,uuid,text,text,text),turnia_marketing_public.consume_token(text,text) from public,anon,authenticated;
+grant execute on function turnia_marketing_public.claim_confirmation(),turnia_marketing_public.prepare_confirmation(uuid,uuid,text,text),turnia_marketing_public.finish_confirmation(uuid,uuid,text,text,text),turnia_marketing_public.consume_token(text,text) to service_role;
+create function public.turnia_confirmation_claim() returns jsonb language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.claim_confirmation() $fn$;
+create function public.turnia_confirmation_prepare(p_contact uuid,p_attempt uuid,p_confirm_hash text,p_unsubscribe_hash text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.prepare_confirmation(p_contact,p_attempt,p_confirm_hash,p_unsubscribe_hash) $fn$;
+create function public.turnia_confirmation_finish(p_contact uuid,p_attempt uuid,p_outcome text,p_provider_id text,p_reason text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.finish_confirmation(p_contact,p_attempt,p_outcome,p_provider_id,p_reason) $fn$;
+create function public.turnia_marketing_consume(p_hash text,p_action text) returns boolean language sql security invoker set search_path='' as $fn$ select turnia_marketing_public.consume_token(p_hash,p_action) $fn$;
+revoke all on function public.turnia_confirmation_claim(),public.turnia_confirmation_prepare(uuid,uuid,text,text),public.turnia_confirmation_finish(uuid,uuid,text,text,text),public.turnia_marketing_consume(text,text) from public,anon,authenticated;
+grant execute on function public.turnia_confirmation_claim(),public.turnia_confirmation_prepare(uuid,uuid,text,text),public.turnia_confirmation_finish(uuid,uuid,text,text,text),public.turnia_marketing_consume(text,text) to service_role;
+
+create function propina_private.turnia_confirmation_summary(rid uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501'; end if;
+ return (select coalesce(jsonb_object_agg(status,n),'{}'::jsonb) from (select status,count(*) n from propina_private.turnia_marketing_confirmation_queue where restaurant_id=rid group by status) totals);
+end;
+$fn$;
+revoke all on function propina_private.turnia_confirmation_summary(uuid) from public,anon;
+grant execute on function propina_private.turnia_confirmation_summary(uuid) to authenticated;
+create function public.turnia_confirmation_summary(p_restaurant uuid) returns jsonb language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_confirmation_summary(p_restaurant) $fn$;
+revoke all on function public.turnia_confirmation_summary(uuid) from public,anon;
+grant execute on function public.turnia_confirmation_summary(uuid) to authenticated;
