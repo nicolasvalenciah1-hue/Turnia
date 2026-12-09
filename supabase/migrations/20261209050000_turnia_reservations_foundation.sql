@@ -1107,3 +1107,118 @@ create function public.turnia_booking_link_for_menu(p_code uuid)
 returns uuid language sql stable security invoker set search_path='' as $fn$ select propina_private.turnia_booking_link_for_menu(p_code) $fn$;
 revoke all on function public.turnia_booking_link_for_menu(uuid) from public;
 grant execute on function public.turnia_booking_link_for_menu(uuid) to anon,authenticated,service_role;
+
+-- Phase 8: deposit policy and sandbox-only payment ledger.
+-- Intentionally cannot activate real deposits or make a booking depend on payment.
+create table propina_private.turnia_booking_guarantee_policy (
+ restaurant_id uuid primary key references public.propina_restaurants(id) on delete restrict,
+ mode text not null default 'free' check(mode in ('free','fixed','per_person')),
+ amount_clp integer not null default 0 check(amount_clp between 0 and 1000000),
+ cancellation_hours integer not null default 2 check(cancellation_hours between 2 and 72),
+ terms text not null default '' check(length(terms)<=1000),
+ revision integer not null default 1,
+ live_enabled boolean not null default false check(not live_enabled),
+ check((mode='free' and amount_clp=0) or (mode<>'free' and amount_clp>0 and length(btrim(terms))>=10))
+);
+create table propina_private.turnia_booking_payment_trials (
+ id uuid primary key default gen_random_uuid(),
+ restaurant_id uuid not null references public.propina_restaurants(id) on delete restrict,
+ request_id uuid not null, policy_revision integer not null, party_size integer not null check(party_size between 1 and 40),
+ amount_clp integer not null check(amount_clp between 1 and 4000000),currency text not null default 'CLP' check(currency='CLP'),
+ mode text not null check(mode in ('fixed','per_person')),terms text not null,
+ state text not null default 'quoted' check(state in ('quoted','pending','approved','rejected','expired','refund_pending','refunded','review')),
+ expires_at timestamptz not null, revision integer not null default 1,created_at timestamptz not null default now(),
+ created_by uuid not null references auth.users(id),
+ unique(restaurant_id,request_id),unique(restaurant_id,id)
+);
+create table propina_private.turnia_booking_payment_trial_events (
+ restaurant_id uuid not null,trial_id uuid not null,event_id uuid not null,outcome text not null,
+ occurred_at timestamptz not null default now(), actor uuid not null references auth.users(id),
+ primary key(restaurant_id,event_id),
+ foreign key(restaurant_id,trial_id) references propina_private.turnia_booking_payment_trials(restaurant_id,id) on delete restrict
+);
+alter table propina_private.turnia_booking_guarantee_policy enable row level security;
+alter table propina_private.turnia_booking_payment_trials enable row level security;
+alter table propina_private.turnia_booking_payment_trial_events enable row level security;
+revoke all on propina_private.turnia_booking_guarantee_policy,propina_private.turnia_booking_payment_trials,propina_private.turnia_booking_payment_trial_events from public,anon,authenticated;
+create function propina_private.turnia_booking_guarantee_save(rid uuid,expected integer,doc jsonb)
+returns integer language plpgsql security definer set search_path='' as $fn$
+declare m text:=doc->>'mode';a integer:=(doc->>'amount_clp')::integer;h integer:=(doc->>'cancellation_hours')::integer;t text:=btrim(coalesce(doc->>'terms',''));rev integer;
+begin
+ perform propina_private.turnia_booking_lock(rid);
+ if doc is null or jsonb_typeof(doc)<>'object' or expected is null or expected<0 or m is null or m not in ('free','fixed','per_person') or a is null or a not between 0 and 1000000 or h is null or h not between 2 and 72 or length(t)>1000 or (m='free' and a<>0) or (m<>'free' and (a<=0 or length(t)<10)) then raise exception 'Política de garantía inválida.';end if;
+ if expected=0 then insert into propina_private.turnia_booking_guarantee_policy(restaurant_id,mode,amount_clp,cancellation_hours,terms) values(rid,m,a,h,t) on conflict do nothing returning revision into rev;
+ else update propina_private.turnia_booking_guarantee_policy set mode=m,amount_clp=a,cancellation_hours=h,terms=t,revision=revision+1 where restaurant_id=rid and revision=expected returning revision into rev;
+ end if;
+ if rev is null then raise exception 'Política desactualizada.';end if;return rev;
+end;
+$fn$;
+create function propina_private.turnia_booking_guarantee_quote(rid uuid,req uuid,guests integer)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare p record;v record;amount bigint;
+begin
+ perform propina_private.turnia_booking_lock(rid);
+ if req is null or guests is null or guests not between 1 and 40 then raise exception 'Cotización inválida.';end if;
+ select * into v from propina_private.turnia_booking_payment_trials where restaurant_id=rid and request_id=req;
+ if found then return to_jsonb(v)-'created_by'-'request_id';end if;
+ select * into p from propina_private.turnia_booking_guarantee_policy where restaurant_id=rid;
+ if not found or p.mode='free' then return jsonb_build_object('mode','free','amount_clp',0,'state','free','simulation',true);end if;
+ amount:=p.amount_clp::bigint*case when p.mode='per_person' then guests else 1 end;
+ if amount>4000000 then raise exception 'Importe de prueba fuera de rango.';end if;
+ insert into propina_private.turnia_booking_payment_trials(restaurant_id,request_id,policy_revision,party_size,amount_clp,mode,terms,expires_at,created_by)
+ values(rid,req,p.revision,guests,amount,p.mode,p.terms,now()+interval '15 minutes',auth.uid()) returning * into v;
+ return to_jsonb(v)-'created_by'-'request_id';
+end;
+$fn$;
+create function propina_private.turnia_booking_guarantee_simulate(rid uuid,trial uuid,expected integer,eid uuid,outcome text,reported_amount integer,reported_currency text)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare v record;next_state text;prior record;
+begin
+ perform propina_private.turnia_booking_lock(rid);
+ if eid is null or outcome is null or outcome not in ('pending','approved','rejected','expire','refund','refund_complete') then raise exception 'Evento de prueba inválido.';end if;
+ select * into prior from propina_private.turnia_booking_payment_trial_events where restaurant_id=rid and event_id=eid;
+ if found then
+ if prior.trial_id<>trial then raise exception 'Evento de prueba duplicado.';end if;
+ select * into v from propina_private.turnia_booking_payment_trials where restaurant_id=rid and id=trial;
+ return to_jsonb(v)-'created_by'-'request_id';
+ end if;
+ select * into v from propina_private.turnia_booking_payment_trials where restaurant_id=rid and id=trial and revision=expected;
+ if not found then raise exception 'Prueba desactualizada.';end if;
+ if outcome='approved' and (reported_amount is distinct from v.amount_clp or reported_currency is distinct from 'CLP' or v.expires_at<=now() or v.state='expired') then next_state:='review';
+ elsif v.state in ('quoted','pending') and outcome in ('pending','approved','rejected') and v.expires_at>now() then next_state:=outcome;
+ elsif v.state in ('quoted','pending') and outcome='expire' then next_state:='expired';
+ elsif v.state='approved' and outcome='refund' then next_state:='refund_pending';
+ elsif v.state='refund_pending' and outcome='refund_complete' then next_state:='refunded';
+ else raise exception 'Transición de prueba inválida.';end if;
+ update propina_private.turnia_booking_payment_trials set state=next_state,revision=revision+1 where restaurant_id=rid and id=trial returning * into v;
+ insert into propina_private.turnia_booking_payment_trial_events(restaurant_id,trial_id,event_id,outcome,actor) values(rid,trial,eid,outcome,auth.uid());
+ return to_jsonb(v)-'created_by'-'request_id';
+end;
+$fn$;
+create function propina_private.turnia_booking_guarantee_list(rid uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if propina_private.turnia_can_manage_menu(rid) is distinct from true then raise exception 'Sin permiso.' using errcode='42501';end if;
+ return jsonb_build_object('live_enabled',false,'simulation',true,'policy',coalesce((select to_jsonb(p)-'restaurant_id' from propina_private.turnia_booking_guarantee_policy p where restaurant_id=rid),jsonb_build_object('mode','free','amount_clp',0,'cancellation_hours',2,'terms','','revision',0)),'trials',coalesce((select jsonb_agg(to_jsonb(v)-'created_by'-'request_id' order by created_at desc) from (select * from propina_private.turnia_booking_payment_trials where restaurant_id=rid order by created_at desc limit 25) v),'[]'::jsonb));
+end;
+$fn$;
+revoke all on function propina_private.turnia_booking_guarantee_save(uuid,integer,jsonb) from public,anon;
+grant execute on function propina_private.turnia_booking_guarantee_save(uuid,integer,jsonb) to authenticated;
+create function public.turnia_booking_guarantee_save(p_restaurant uuid,p_revision integer,p_document jsonb) returns integer language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_guarantee_save(p_restaurant,p_revision,p_document) $fn$;
+revoke all on function public.turnia_booking_guarantee_save(uuid,integer,jsonb) from public,anon;
+grant execute on function public.turnia_booking_guarantee_save(uuid,integer,jsonb) to authenticated;
+revoke all on function propina_private.turnia_booking_guarantee_quote(uuid,uuid,integer) from public,anon;
+grant execute on function propina_private.turnia_booking_guarantee_quote(uuid,uuid,integer) to authenticated;
+create function public.turnia_booking_guarantee_quote(p_restaurant uuid,p_request uuid,p_guests integer) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_guarantee_quote(p_restaurant,p_request,p_guests) $fn$;
+revoke all on function public.turnia_booking_guarantee_quote(uuid,uuid,integer) from public,anon;
+grant execute on function public.turnia_booking_guarantee_quote(uuid,uuid,integer) to authenticated;
+revoke all on function propina_private.turnia_booking_guarantee_simulate(uuid,uuid,integer,uuid,text,integer,text) from public,anon;
+grant execute on function propina_private.turnia_booking_guarantee_simulate(uuid,uuid,integer,uuid,text,integer,text) to authenticated;
+create function public.turnia_booking_guarantee_simulate(p_restaurant uuid,p_id uuid,p_revision integer,p_event uuid,p_outcome text,p_amount integer,p_currency text) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_guarantee_simulate(p_restaurant,p_id,p_revision,p_event,p_outcome,p_amount,p_currency) $fn$;
+revoke all on function public.turnia_booking_guarantee_simulate(uuid,uuid,integer,uuid,text,integer,text) from public,anon;
+grant execute on function public.turnia_booking_guarantee_simulate(uuid,uuid,integer,uuid,text,integer,text) to authenticated;
+revoke all on function propina_private.turnia_booking_guarantee_list(uuid) from public,anon;
+grant execute on function propina_private.turnia_booking_guarantee_list(uuid) to authenticated;
+create function public.turnia_booking_guarantee_list(p_restaurant uuid) returns jsonb language sql security invoker set search_path='' as $fn$ select propina_private.turnia_booking_guarantee_list(p_restaurant) $fn$;
+revoke all on function public.turnia_booking_guarantee_list(uuid) from public,anon;
+grant execute on function public.turnia_booking_guarantee_list(uuid) to authenticated;
