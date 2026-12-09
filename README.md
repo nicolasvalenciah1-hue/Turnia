@@ -79,3 +79,8 @@ hasta una acción expresa; no hay asociaciones automáticas por nombre o correo.
 y datos temporales revertidos. La migración `20261012164057_worker_account_links.sql` depende
 del esquema existente y debe aplicarse antes de publicar el frontend. Se aplicó al proyecto existente el 12 de octubre de 2026 y las pruebas de base se repitieron
 con ROLLBACK para los datos de prueba. El acceso compartido incluye el botón **Ver reparto global** desde Mis propinas.
+
+
+## Carta digital
+
+Editor privado de categorías, productos, precios y fotografías; borradores, publicación/pausa y QR permanente. Requiere únicamente la migración `20261127230632_turnia_digital_menu.sql` sobre el esquema actual. [Uso, permisos y publicación](docs/carta-digital-20261127.md).

@@ -1,0 +1,31 @@
+'use strict';
+(() => {
+ const imageBase='https://kfaolqnrqlypoyzkejlt.supabase.co/storage/v1/object/public/turnia-menu-images/';
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const imageURL=value=>typeof value==='string'&&value.startsWith(imageBase)&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(value.slice(imageBase.length))?value:'';
+ const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
+ const blank=name=>({name:name||'',intro:'',footer:'',accent:'#167566',logo:'',categories:[]});
+ function render(root,doc,{search='',category=''}={}){
+  const color=/^#[a-f0-9]{6}$/i.test(doc.accent)?doc.accent:'#167566';root.style.setProperty('--menu-accent',color);
+  const normalized=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+  const term=normalized(search.trim());
+  const cats=(doc.categories||[]).filter(c=>c.visible!==false&&(!category||c.id===category));
+  const blocks=cats.map(c=>{
+   const items=(c.items||[]).filter(i=>i.visible!==false&&(!term||normalized(i.name+' '+i.description).includes(term)));
+   if(!items.length)return '';
+   return `<section class="menu-category"><div class="menu-category-heading"><h2>${escape(c.name)}</h2><span>${items.length} ${items.length===1?'opción':'opciones'}</span></div><div class="menu-dishes">`+items.map(i=>{
+    const img=imageURL(i.image);
+    return `<article class="menu-dish ${i.available?'':'menu-sold-out'}"><div class="menu-dish-copy"><div class="menu-dish-heading"><h3>${escape(i.name)}</h3><strong>${escape(money(i.price))}</strong></div>${i.description?`<p>${escape(i.description)}</p>`:''}${!i.available?'<span class="menu-unavailable">Agotado por hoy</span>':''}</div>${img?`<img src="${escape(img)}" alt="${escape(i.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</article>`;
+   }).join('')+'</div></section>';
+  }).join('');
+  root.innerHTML=blocks||'<p class="menu-empty">'+(search||category?'No encontramos productos con ese filtro.':'La carta aún no tiene productos para mostrar.')+'</p>';
+  root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.remove(),{once:true}));
+ }
+ function header(root,doc){
+  root.style.setProperty('--menu-accent',/^#[a-f0-9]{6}$/i.test(doc.accent)?doc.accent:'#167566');
+  const logo=imageURL(doc.logo);
+  root.innerHTML=`<div class="menu-brand-mark">${logo?`<img src="${escape(logo)}" alt="Logo de ${escape(doc.name)}" referrerpolicy="no-referrer">`:'<span aria-hidden="true">✦</span>'}</div><p class="menu-eyebrow">A LA MESA</p><h1>${escape(doc.name)}</h1>${doc.intro?`<p class="menu-intro">${escape(doc.intro)}</p>`:''}<span class="menu-currency">Precios en pesos chilenos</span>`;
+  root.querySelector('img')?.addEventListener('error',e=>e.target.remove(),{once:true});
+ }
+ window.TurniaMenu={escape,imageURL,imageBase,money,blank,render,header};
+})();

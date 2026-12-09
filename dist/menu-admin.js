@@ -1,0 +1,124 @@
+'use strict';
+(() => {
+ const M=window.TurniaMenu, esc=M.escape;
+ function create({root,rpc,storage,errorText=e=>e.message,onSessionError=()=>{}}){
+  let context={allowed:false},generation=0,loaded=false,busy=false,dirty=false,doc=null,state=null,status='',tone='';
+  const key=c=>[c.rid,c.userId,c.allowed].join('|');
+  const current=(version,rid)=>generation===version&&context.allowed&&context.rid===rid;
+  const publicURL=()=>{if(!state?.public_code)return '';const u=new URL('carta.html',location.href);u.searchParams.set('c',state.public_code);return u.href;};
+  function reset(){generation++;loaded=false;busy=false;dirty=false;doc=null;state=null;status='';root.innerHTML='';}
+  function setContext(next){if(key(next)!==key(context)){reset();context=next;if(!root.classList.contains('hide'))void open();}else context=next;}
+  function message(text,kind='info'){status=text;tone=kind;const el=root.querySelector('#menuAdminStatus');if(el){el.textContent=text;el.className='notice '+kind+' menu-form-status';}}
+  function flags(){root.querySelectorAll('fieldset').forEach(f=>f.disabled=busy||!context.allowed);
+   const chip=root.querySelector('#menuEditorState');if(chip)chip.textContent=dirty?'Cambios sin guardar':state?.published?(state.has_draft_changes?'Publicado · hay un borrador nuevo':'Carta publicada'):'Borrador privado';
+  }
+  function changed(){dirty=true;message('Tienes cambios sin guardar. Guarda el borrador o publica cuando esté listo.');flags();}
+  function imageControl(value,cat='',item='',logo=false){return `${value?`<img class="menu-photo-preview" src="${esc(M.imageURL(value))}" alt="${logo?'Logo':'Foto del producto'}"><button type="button" class="ghost small" data-menu-action="remove-image" data-cat="${cat}" data-item="${item}" data-logo="${logo}">Quitar imagen</button>`:''}<label class="menu-file">${logo?'Subir logo':'Subir fotografía'}<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${logo?'logo':'item'}" data-cat="${cat}" data-item="${item}"></label>`;}
+  function paint(){
+   if(!context.allowed){root.innerHTML='';return;}
+   if(!doc){root.innerHTML='<div class="panel"><h1>Carta digital</h1><p id="menuAdminStatus" class="notice" role="status"></p><button type="button" data-menu-action="reload" class="secondary">Volver a cargar</button></div>';message(status||'Cargando tu carta…',tone);return;}
+   root.classList.add('menu-admin');
+   root.innerHTML=`<div class="page-heading"><div><p class="eyebrow">TU RESTAURANTE, A LA VISTA</p><h1>Carta digital</h1><p class="muted">Prepara tu carta y compártela con un solo QR.</p></div><span id="menuEditorState" class="menu-status-chip"></span></div>
+   <p id="menuAdminStatus" class="notice menu-form-status" role="status" aria-live="polite"></p>
+   <div class="menu-editor-layout"><div><fieldset><div class="panel"><h2>La identidad de tu carta</h2>
+   <label for="menuName">Nombre público del restaurante</label><input id="menuName" data-menu-field="name" value="${esc(doc.name)}" maxlength="80" required>
+   <label for="menuIntro" class="spaced">Mensaje de bienvenida</label><textarea id="menuIntro" data-menu-field="intro" maxlength="500" rows="2" placeholder="Unas palabras para recibir a tus clientes">${esc(doc.intro)}</textarea>
+   <div class="grid two spaced"><div><label for="menuAccent">Color de la carta</label><input id="menuAccent" class="menu-color-input" type="color" data-menu-field="accent" value="${esc(doc.accent)}"></div><div>${imageControl(doc.logo,'','',true)}</div></div>
+   <p class="state-text">Sube JPG, PNG o WebP de hasta 5 MB. Las imágenes de la carta son públicas; utiliza solo fotos y logos que puedas compartir.</p>
+   <label for="menuFooter">Nota al pie</label><textarea id="menuFooter" data-menu-field="footer" maxlength="300" rows="2" placeholder="Por ejemplo, información del servicio">${esc(doc.footer)}</textarea></div>
+   <div class="panel"><div class="panel-heading"><div><h2>Categorías y productos</h2><p class="muted">Organiza el orden en que tus clientes verán la carta.</p></div><button type="button" class="secondary small" data-menu-action="add-category">+ Categoría</button></div>
+   ${doc.categories.length?'':'<p class="empty">Comienza con una categoría, como Entradas, Fondos o Bebidas.</p>'}
+   ${doc.categories.map((c,ci)=>`<section class="menu-category-editor" data-category-editor="${c.id}"><div class="menu-editor-top"><input aria-label="Nombre de categoría ${ci+1}" data-menu-field="name" data-cat="${c.id}" value="${esc(c.name)}" maxlength="70"><div class="menu-actions-small"><button type="button" class="ghost" data-menu-action="category-up" data-cat="${c.id}" aria-label="Subir categoría" ${ci===0?'disabled':''}>↑</button><button type="button" class="ghost" data-menu-action="category-down" data-cat="${c.id}" aria-label="Bajar categoría" ${ci===doc.categories.length-1?'disabled':''}>↓</button><button type="button" class="danger small" data-menu-action="remove-category" data-cat="${c.id}">Eliminar</button></div></div>
+   <label class="menu-checkline"><input type="checkbox" data-menu-field="visible" data-cat="${c.id}" ${c.visible?'checked':''}> Mostrar esta categoría</label>
+   ${c.items.map((i,ii)=>`<article class="menu-product-editor"><div class="menu-product-fields"><div><label for="name-${i.id}">Nombre del producto</label><input id="name-${i.id}" data-menu-field="name" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.name)}" maxlength="100"></div><div><label for="price-${i.id}">Precio final (CLP)</label><input id="price-${i.id}" type="number" min="0" max="100000000" step="1" inputmode="numeric" data-menu-field="price" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.price)}"></div><div class="full"><label for="description-${i.id}">Descripción</label><textarea id="description-${i.id}" rows="2" maxlength="500" data-menu-field="description" data-cat="${c.id}" data-item="${i.id}">${esc(i.description)}</textarea></div></div>
+   <div class="grid two"><div><label class="menu-checkline"><input type="checkbox" data-menu-field="available" data-cat="${c.id}" data-item="${i.id}" ${i.available?'checked':''}> Disponible hoy</label><label class="menu-checkline"><input type="checkbox" data-menu-field="visible" data-cat="${c.id}" data-item="${i.id}" ${i.visible?'checked':''}> Visible en la carta</label></div><div>${imageControl(i.image,c.id,i.id)}</div></div><div class="menu-actions-small spaced"><button type="button" class="ghost small" data-menu-action="item-up" data-cat="${c.id}" data-item="${i.id}" aria-label="Subir producto" ${ii===0?'disabled':''}>↑</button><button type="button" class="ghost small" data-menu-action="item-down" data-cat="${c.id}" data-item="${i.id}" aria-label="Bajar producto" ${ii===c.items.length-1?'disabled':''}>↓</button><button type="button" class="danger small" data-menu-action="remove-item" data-cat="${c.id}" data-item="${i.id}">Eliminar producto</button></div></article>`).join('')}
+   <button type="button" class="secondary small spaced" data-menu-action="add-item" data-cat="${c.id}">+ Producto</button></section>`).join('')}</div></fieldset></div>
+   <aside class="panel menu-share"><h2>Tu carta, lista para compartir</h2><p class="menu-publish-note">Guardar borrador conserva tus cambios en privado. Publicar actualiza lo que ven los clientes, incluidos precios y productos agotados.</p><fieldset><div class="menu-admin-actions"><button type="button" data-menu-action="save">Guardar borrador</button><button type="button" class="secondary" data-menu-action="preview">Vista previa</button><button type="button" data-menu-action="publish">Publicar carta</button></div>
+   ${state?.published?'<button type="button" class="danger small spaced" data-menu-action="unpublish">Pausar carta pública</button>':''}
+   <button type="button" class="ghost small spaced" data-menu-action="reload">Recargar versión guardada</button></fieldset>
+   <div id="menuQR"></div>${publicURL()?`<a id="menuPublicLink" class="menu-link" href="${esc(publicURL())}" target="_blank" rel="noopener">${esc(publicURL())}</a><p class="state-text">${state.published?'Este enlace muestra la versión publicada.':'El enlace estará disponible para tus clientes cuando publiques la carta.'}</p><fieldset><div class="menu-admin-actions"><button type="button" class="secondary small" data-menu-action="copy">Copiar enlace</button><button type="button" class="secondary small" data-menu-action="download">Descargar QR</button></div></fieldset>`:'<p class="state-text">Guarda el primer borrador para obtener tu enlace y QR permanentes.</p>'}
+   <p class="menu-publish-note">El mismo QR sigue funcionando al cambiar productos, precios o el nombre de la carta.</p></aside></div>
+   <section id="menuDraftPreview" class="menu-preview spaced" hidden aria-label="Vista previa privada"><p class="menu-eyebrow">VISTA PREVIA DEL BORRADOR</p><header id="menuPreviewHeader" class="menu-hero"></header><div id="menuPreviewItems"></div></section>`;
+   if(publicURL()&&window.qrcode){const qr=window.qrcode(0,'M');qr.addData(publicURL());qr.make();root.querySelector('#menuQR').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'QR de tu carta digital'});}
+   message(status,tone);flags();
+  }
+  async function open(){if(!context.allowed||loaded||busy)return;const version=generation,rid=context.rid;busy=true;status='Cargando tu carta…';paint();
+   try{const result=await rpc('turnia_menu_admin',{p_restaurant:rid});if(!current(version,rid))return;
+    if(!result||typeof result.revision!=='number')throw Error('La carta digital aún no está habilitada para este local.');
+    state=result;doc=result.draft||M.blank(context.name);loaded=true;dirty=false;status='';
+   }catch(e){if(!current(version,rid))return;onSessionError(e);status=/PGRST202|function.*not.*exist/i.test((e.code||'')+' '+e.message)?'La carta digital aún no está habilitada. Puedes seguir utilizando las demás funciones de Turnia.':errorText(e);tone='error';}
+   finally{if(current(version,rid)){busy=false;paint();}}
+  }
+  function validate(){
+   if(doc.name.trim().length<2)throw Error('Escribe el nombre del restaurante (mínimo 2 caracteres).');
+   for(const c of doc.categories){if(!c.name.trim())throw Error('Escribe el nombre de cada categoría.');for(const i of c.items){if(!i.name.trim()||!Number.isSafeInteger(i.price)||i.price<0||i.price>100000000)throw Error('Revisa los nombres y precios enteros de todos los productos.');}}
+  }
+  async function save(action){
+   if(!context.allowed||!loaded||busy)return;if(action!=='unpublish')validate();
+   if(action==='publish'&&!window.confirm('¿Publicar esta versión? Los clientes verán estos productos, precios y disponibilidad.'))return;
+   if(action==='unpublish'&&!window.confirm('¿Pausar la carta? El QR mostrará que no está disponible hasta que la publiques nuevamente.'))return;
+   if(action==='unpublish'&&dirty)throw Error('Guarda primero el borrador para conservar tus cambios antes de pausar la carta.');
+   const version=generation,rid=context.rid;busy=true;flags();message('Guardando…');
+   try{const result=await rpc('turnia_menu_save',{p_restaurant:rid,p_document:doc,p_revision:state.revision,p_action:action});if(!current(version,rid))return;
+    state=result;doc=result.draft;dirty=false;status=action==='publish'?'Carta publicada. El QR ya muestra esta versión.':action==='unpublish'?'Carta pausada. El borrador y el QR se conservan.':'Borrador guardado. La carta pública no cambió.';tone='success';
+   }catch(e){if(current(version,rid)){onSessionError(e);message(errorText(e),'error');}}
+   finally{if(current(version,rid)){busy=false;paint();}}
+  }
+  async function upload(input){
+   const file=input.files?.[0];if(!file||busy||!context.allowed||!loaded)return;
+   const version=generation,rid=context.rid;
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Elige una imagen JPG, PNG o WebP de hasta 5 MB.');
+   if(!storage)throw Error('No pudimos conectar con las fotografías. Recarga Turnia.');
+   busy=true;flags();message('Preparando fotografía…');
+   try{
+    const bitmap=await createImageBitmap(file);
+    if(bitmap.width*bitmap.height>40000000){bitmap.close();throw Error('La imagen es demasiado grande. Usa una foto de menor resolución.');}
+    const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const drawing=canvas.getContext('2d');drawing.fillStyle='#ffffff';drawing.fillRect(0,0,canvas.width,canvas.height);drawing.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));if(!blob)throw Error('No pudimos preparar esa fotografía.');
+    if(!current(version,rid))return;
+    const path=rid+'/'+crypto.randomUUID()+'.jpg';const bucket=storage.from('turnia-menu-images');
+    const response=await bucket.upload(path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'31536000'});if(response.error)throw response.error;
+    if(!current(version,rid))return;const url=bucket.getPublicUrl(path).data.publicUrl;
+    if(input.dataset.upload==='logo')doc.logo=url;
+    else{const c=doc.categories.find(c=>c.id===input.dataset.cat);const i=c?.items.find(i=>i.id===input.dataset.item);if(i)i.image=url;}
+    changed();status='Fotografía lista. Guarda el borrador o publica para incorporarla a la carta.';
+   }catch(e){if(current(version,rid))throw e;}
+   finally{if(current(version,rid)){busy=false;paint();}}
+  }
+  root.addEventListener('input',e=>{
+   const el=e.target;if(!el.dataset.menuField||busy||!loaded||!context.allowed)return;
+   const c=doc.categories.find(c=>c.id===el.dataset.cat),i=c?.items.find(i=>i.id===el.dataset.item);
+   const target=el.dataset.item?i:el.dataset.cat?c:doc;if(!target)return;
+   target[el.dataset.menuField]=el.type==='checkbox'?el.checked:el.dataset.menuField==='price'?(el.value===''?null:Number(el.value)):el.value;changed();
+  });
+  root.addEventListener('change',e=>{if(e.target.dataset.upload)void upload(e.target).catch(e=>{onSessionError(e);message(errorText(e),'error');});});
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-menu-action]');if(!b||b.disabled||busy||!context.allowed)return;
+   void (async()=>{
+    const action=b.dataset.menuAction;
+    if(action==='reload'){if(dirty&&!window.confirm('¿Descartar los cambios sin guardar y cargar la versión guardada?'))return;reset();await open();return;}
+    if(!loaded)return;
+    if(['save','publish','unpublish'].includes(action)){await save(action==='save'?'draft':action);return;}
+    if(action==='copy'){try{await navigator.clipboard.writeText(publicURL());message('Enlace copiado.','success');}catch{message('Puedes mantener pulsado el enlace para copiarlo.');}return;}
+    if(action==='download'){const svg=root.querySelector('#menuQR svg');if(!svg)throw Error('No se pudo generar el QR. Recarga Turnia.');const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='carta-turnia-qr.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);return;}
+    if(action==='preview'){const preview=root.querySelector('#menuDraftPreview');preview.hidden=!preview.hidden;M.header(root.querySelector('#menuPreviewHeader'),doc);M.render(root.querySelector('#menuPreviewItems'),doc);if(!preview.hidden)preview.scrollIntoView?.({behavior:'smooth',block:'start'});return;}
+    const ci=doc.categories.findIndex(c=>c.id===b.dataset.cat),c=doc.categories[ci],ii=c?.items.findIndex(i=>i.id===b.dataset.item),i=c?.items[ii];
+    if(action==='add-category'){if(doc.categories.length>=30)throw Error('Puedes agregar hasta 30 categorías.');doc.categories.push({id:crypto.randomUUID(),name:'Nueva categoría',visible:true,items:[]});}
+    else if(action==='add-item'&&c){if(doc.categories.reduce((n,c)=>n+c.items.length,0)>=300)throw Error('Puedes agregar hasta 300 productos.');c.items.push({id:crypto.randomUUID(),name:'Nuevo producto',description:'',price:0,available:true,visible:true,image:''});}
+    else if(action==='remove-category'&&c){if(!window.confirm('¿Eliminar esta categoría y sus productos del borrador?'))return;doc.categories.splice(ci,1);}
+    else if(action==='remove-item'&&i){if(!window.confirm('¿Eliminar este producto del borrador?'))return;c.items.splice(ii,1);}
+    else if(action==='remove-image'){if(b.dataset.logo==='true')doc.logo='';else if(i)i.image='';}
+    else if(action==='category-up'&&ci>0)[doc.categories[ci-1],doc.categories[ci]]=[doc.categories[ci],doc.categories[ci-1]];
+    else if(action==='category-down'&&ci<doc.categories.length-1)[doc.categories[ci+1],doc.categories[ci]]=[doc.categories[ci],doc.categories[ci+1]];
+    else if(action==='item-up'&&ii>0)[c.items[ii-1],c.items[ii]]=[c.items[ii],c.items[ii-1]];
+    else if(action==='item-down'&&ii<c.items.length-1)[c.items[ii+1],c.items[ii]]=[c.items[ii],c.items[ii+1]];
+    else return;
+    changed();paint();
+   })().catch(e=>message(errorText(e),'error'));
+  });
+  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+  return {setContext,open,reset,isDirty:()=>dirty};
+ }
+ window.TurniaMenuAdmin={create};
+})();
