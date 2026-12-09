@@ -52,8 +52,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await db.query('select turnia_marketing_save($1,15,5,true)',[r1]);
  assert.equal((await read()).rows[0].result.settings.birthday_discount_percent,15);
  assert.equal((await read()).rows[0].result.settings.enabled,false);
+ const campaign={title:'Happy hour',subject:'Una promoción',body:'Visítanos',audience:'all',birthday_month:null,cta:'menu',accent:'#167566',discount:10,planned_at:null};
+ const saveCampaign=(r,id,rev,doc,action)=>db.query('select turnia_campaign_save($1,$2,$3,$4,$5) id',[r,id,rev,doc,action]);
+ const listCampaigns=r=>db.query('select turnia_campaign_list($1,0) result',[r]);
+ const id=(await saveCampaign(r1,null,0,campaign,'draft')).rows[0].id;
+ assert.equal((await listCampaigns(r1)).rows[0].result.campaigns[0].status,'draft');
+ await assert.rejects(()=>listCampaigns(r2),/Sin permiso/);
+ await assert.rejects(()=>saveCampaign(r2,id,1,campaign,'draft'),/Sin permiso/);
+ await assert.rejects(()=>saveCampaign(r1,id,1,{...campaign,planned_at:'2000-01-01T00:00:00Z'},'planned'),/fecha futura/);
+ await saveCampaign(r1,id,1,{...campaign,planned_at:'2099-01-01T00:00:00Z'},'planned');
+ await assert.rejects(()=>saveCampaign(r1,id,1,campaign,'draft'),/desactualizada/);
+ await saveCampaign(r1,id,2,null,'cancelled');
+ assert.equal((await listCampaigns(r1)).rows[0].result.campaigns[0].status,'cancelled');
  await db.exec('reset role');
- await db.exec('set role anon');await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
+ await db.exec('set role anon');await assert.rejects(()=>listCampaigns(r1),/permission denied/);await assert.rejects(()=>read(),/permission denied/);await db.exec('reset role');
  console.log('PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
