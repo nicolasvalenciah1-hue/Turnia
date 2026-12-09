@@ -23,6 +23,9 @@ Deno.serve(async(req:Request)=>{
  try{
  const token=randomToken(),unsubscribe=new URL("/marketing-preferencias.html",origin);
  unsubscribe.hash=new URLSearchParams({action:"unsubscribe",token}).toString();
+ const oneClick=new URL("/functions/v1/turnia-marketing-one-click",env("SUPABASE_URL"));
+ if(oneClick.protocol!=="https:")throw Error("config");
+ oneClick.searchParams.set("token",token);
  const menu=new URL("/carta.html",origin);menu.searchParams.set("c",job.public_code);
  const subject=String(job.subject).replace(/[\r\n]/g," ").slice(0,150),restaurant=String(job.restaurant_name),name=String(job.name),body=String(job.body);
  const accent=/^#[a-f0-9]{6}$/i.test(job.accent)?job.accent:"#167566";
@@ -40,7 +43,7 @@ Deno.serve(async(req:Request)=>{
   text+="\n\n"+offer;
   html=html.replace("<hr>",()=>'<div style="border:1px solid #c7d4c9;border-radius:10px;padding:16px;margin:20px 0"><h2>'+escape(String(coupon.discount))+'% de descuento</h2><p>Código individual: <strong style="overflow-wrap:anywhere">'+escape(formatted)+'</strong></p><p>Válido hasta '+escape(expires)+' (Chile continental). Un solo uso.</p><p>'+escape(String(coupon.terms))+'</p></div><hr>');
  }
- const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+providerKey,"Content-Type":"application/json","Idempotency-Key":"turnia-promo-"+job.id},body:JSON.stringify({from,to:[job.email],subject,text,html}),signal:AbortSignal.timeout(15000)});
+ const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+providerKey,"Content-Type":"application/json","Idempotency-Key":"turnia-promo-"+job.id},body:JSON.stringify({from,to:[job.email],subject,text,html,headers:{"List-Unsubscribe":"<"+oneClick.href+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}}),signal:AbortSignal.timeout(15000)});
  if(r.ok){const b=await r.json();if(typeof b.id==="string"&&b.id.length<=200){outcome="accepted";remote=b.id;reason=null;}}
  else if([400,401,403,422,429].includes(r.status)){outcome="failed";reason="provider_"+r.status;}
  }
