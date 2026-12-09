@@ -1,0 +1,25 @@
+# Manuales operativos — versión de desarrollo
+
+Las pantallas nuevas del PR no están publicadas. Las funciones de preparación o simulación no envían correos ni procesan dinero por guardar un formulario.
+
+## Propietario / administrador de restaurante
+
+1. Iniciar sesión y verificar el restaurante seleccionado. No compartir cuentas; invitar trabajadores con su alcance necesario.
+2. Registrar jornada y propinas; conciliar importes antes de cerrar. Consultar historial semanal y Excel. Los cierres históricos protegidos se consultan; no forzar edición con SQL.
+3. Carta digital: crear categorías y productos, precios enteros CLP, fotos y disponibilidad. Guardar borrador, revisar, publicar y descargar QR. Cambiar precio o agotado requiere republicar; pausar conserva el enlace. Las fotografías subidas son públicas, incluso en borradores.
+4. Marketing: revisar registros pendientes y confirmados; el visitante puede omitir el registro. Guardar campaña/fecha no acredita envío. Revisar destinatarios, consentimiento, condiciones y aprobación antes de cualquier activación. Aceptado por proveedor no significa entregado ni leído.
+5. Cupones: definir descuento, vigencia y condiciones; un código se canjea una vez. Registrar subtotal elegible real. Los canjes no son ventas atribuibles sin más evidencia.
+6. Reservas: configurar salones, mesas, horarios, fechas especiales y bloqueos. Definir solo combinaciones físicamente posibles. Consultar disponibilidad y guardar: la confirmación se decide en servidor, no por una consulta previa. Registrar llegada/finalización, cancelación o no-show. Las solicitudes web no retienen mesa; comprobar comunicación de la decisión al cliente.
+7. En errores de red, actualizar y comprobar el resultado antes de repetir acciones. No sustituir un registro fallido con una segunda reserva sin revisar la agenda.
+
+## Trabajadores
+
+Entrar con cuenta individual. El alcance personal limita la consulta a sus datos. El propietario debe conceder explícitamente el permiso de canje; este no permite consultar la base de contactos. Validar el cupón del restaurante correcto, registrar el subtotal elegible y confirmar una vez. Si ya está canjeado, vencido o revocado, no prometer el descuento. Utilizar soporte ante discrepancias; nunca pedir contraseñas de otros usuarios.
+
+Los permisos específicos de recepción de reservas requieren terminar el desarrollo y pruebas; no conceder rol administrador general como atajo.
+
+## Administración MUTAVIA GROUP
+
+Mantener acceso de plataforma restringido y revisable. Revisar tickets sin exportar innecesariamente datos de clientes. Registrar restaurante, versión, hora y resultado en incidencias, sin claves ni tokens. No activar correo por restaurar una base; revisar interruptores, secretos, identidad remitente y presupuesto.
+
+Vigilar colas fallidas e inciertas: conciliar con el proveedor antes de reintentar. Procesar bajas inmediatamente y separar avisos transaccionales. Atender solicitudes de derechos verificando identidad proporcionalmente. No interpretar métricas de canjes como ingresos cobrados. Cobros, renovaciones y garantías reales permanecen desactivados. El panel integral de negocio aún está pendiente; no se anuncian capacidades inexistentes.

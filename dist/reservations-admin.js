@@ -6,6 +6,7 @@
  const localDate=d=>{const p=localParts(d);return p.year+'-'+p.month+'-'+p.day;};
  const localTime=d=>{const p=localParts(d);return p.hour+':'+p.minute;};
  const newId=()=>crypto.randomUUID();
+ const idsFor=b=>Array.isArray(b.table_ids)&&b.table_ids.length?b.table_ids:[b.table_id];
  function create({root,rpc,onSessionError=()=>{}}){
  let ctx={allowed:false},version=0,busy=false,data=null,day=localDate(new Date()),notice='',draft=null,roomDraft=null,tableDraft=null,requests=null;
  const valid=v=>version===v&&ctx.allowed;
@@ -17,7 +18,6 @@
  function paint(){
  if(!ctx.allowed){root.replaceChildren();return;}
  const rows=data?.bookings||[],live=rows.filter(b=>['pending','confirmed','seated'].includes(b.status)),rooms=data?.rooms||[],tables=data?.tables||[];
- const idsFor=b=>Array.isArray(b.table_ids)&&b.table_ids.length?b.table_ids:[b.table_id];
  const labelTable=id=>{const t=tables.find(x=>x.id===id);return t?(rooms.find(r=>r.id===t.room_id)?.name||'')+' · '+t.name:'Mesa';};
  root.innerHTML='<div class="page-heading"><div><p class="eyebrow">TURNIA RESERVAS</p><h1>Reservas y gestión de mesas</h1><p class="muted">'+esc(ctx.name||'Tu restaurante')+' · Agenda interna. '+(requests?.requests_enabled?'Solicitudes web habilitadas.':'Solicitudes web desactivadas.')+'</p></div></div><p role="status" class="notice" aria-live="polite">'+esc(notice)+'</p>'+
  '<div class="panel"><label>Fecha de servicio<input type="date" id="bookingDay" value="'+esc(day)+'" '+(busy?'disabled':'')+'></label><button type="button" class="secondary" data-booking="reload" '+(busy?'disabled':'')+'>Actualizar</button> <button type="button" class="secondary" data-booking="today" '+(busy?'disabled':'')+'>Hoy</button> <button type="button" data-booking="new" '+(busy||!data||!active().length?'disabled':'')+'>Nueva reserva</button></div>'+
