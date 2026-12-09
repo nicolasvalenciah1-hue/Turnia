@@ -93,6 +93,7 @@ const campaignEditor = window.TurniaCampaigns?.create({root:$('campaigns'),rpc:c
 const rulesEditor = window.TurniaMarketingRules?.create({root:$('marketingRules'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const couponEditor = window.TurniaCoupons?.create({root:$('marketingCoupons'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const statsEditor = window.TurniaMarketingStats?.create({root:$('marketingStats'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+const staffCouponEditor=window.TurniaCouponStaff?.create({root:$('couponStaffPanel'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const titles = {marketingStats:'Estadísticas comerciales',marketingCoupons:'Cupones digitales',marketingRules:'Automatizaciones',campaigns:'Campañas',marketing:'Marketing',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
@@ -161,7 +162,7 @@ function setTab(name) {
   closeDrawer();
   if (name === 'guide') renderGuide();
   if (name === 'distribution') renderPayouts();
-  if (name === 'access') void loadTeam();
+  if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); }
   if (name === 'owner') { void loadPlatform(); void loadOwnerSupport(); }
   if (name === 'notifications') void loadOwnerNotifications();
   if (name === 'support') void loadSupport();
@@ -184,6 +185,7 @@ function updatePermissions() {
   rulesEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   couponEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   statsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
+  staffCouponEditor?.setContext({rid,userId:user?.id,mode:!rid||!user||teamSpace?null:canManageTeam()?'owner':currentRestaurant()?.role==='viewer'&&hasWorkerLink()?'staff':null});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
   ['saveDay','addArea','addWorker','amount','shiftHours'].forEach(id => $(id).disabled = !editing);
@@ -295,6 +297,7 @@ function resetData() {
   rulesEditor?.reset();
   couponEditor?.reset();
   statsEditor?.reset();
+  staffCouponEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;
   supportVersion++; supportTickets=[]; selectedSupportTicket=null;
