@@ -26,11 +26,20 @@ Deno.serve(async(req:Request)=>{
  const menu=new URL("/carta.html",origin);menu.searchParams.set("c",job.public_code);
  const subject=String(job.subject).replace(/[\r\n]/g," ").slice(0,150),restaurant=String(job.restaurant_name),name=String(job.name),body=String(job.body);
  const accent=/^#[a-f0-9]{6}$/i.test(job.accent)?job.accent:"#167566";
- const text="Hola "+name+",\n\n"+body+"\n\n"+(job.cta==="menu"?"Consulta la carta: "+menu.href+"\n\n":"")+"Enviado por Turnia en nombre de "+restaurant+".\nCancelar suscripción: "+unsubscribe.href;
- const html='<div style="max-width:560px;margin:auto;padding:24px;font-family:Arial,sans-serif;color:#22382d"><p>CLUB DE BENEFICIOS</p><h1>'+escape(restaurant)+'</h1><p>Hola '+escape(name)+',</p><p>'+escape(body).replace(/\n/g,"<br>")+'</p>'+(job.cta==="menu"?'<p><a style="display:inline-block;padding:12px 20px;color:white;background:'+accent+'" href="'+escape(menu.href)+'">Ver carta digital</a></p>':"")+'<hr><small>Enviado por Turnia en nombre del restaurante. <a href="'+escape(unsubscribe.href)+'">Cancelar suscripción</a></small></div>';
+ let text="Hola "+name+",\n\n"+body+"\n\n"+(job.cta==="menu"?"Consulta la carta: "+menu.href+"\n\n":"")+"Enviado por Turnia en nombre de "+restaurant+".\nCancelar suscripción: "+unsubscribe.href;
+ let html='<div style="max-width:560px;margin:auto;padding:24px;font-family:Arial,sans-serif;color:#22382d"><p>CLUB DE BENEFICIOS</p><h1>'+escape(restaurant)+'</h1><p>Hola '+escape(name)+',</p><p>'+escape(body).replace(/\n/g,"<br>")+'</p>'+(job.cta==="menu"?'<p><a style="display:inline-block;padding:12px 20px;color:white;background:'+accent+'" href="'+escape(menu.href)+'">Ver carta digital</a></p>':"")+'<hr><small>Enviado por Turnia en nombre del restaurante. <a href="'+escape(unsubscribe.href)+'">Cancelar suscripción</a></small></div>';
  // Revalidate as late as possible. A remote send already in flight cannot be recalled.
- if(!await rpc("turnia_promo_prepare",{...ids,p_hash:await hash(token)})){outcome="skipped";reason="no_longer_eligible";}
+ const prepared=await rpc("turnia_promo_prepare_coupon",{...ids,p_hash:await hash(token)});
+ if(prepared?.ok!==true){outcome="skipped";reason="no_longer_eligible_or_coupon_not_approved";}
  else{
+ if(prepared.coupon){
+  const coupon=prepared.coupon;
+  const expires=new Intl.DateTimeFormat("es-CL",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Santiago"}).format(new Date(coupon.expires_at));
+  const formatted=String(coupon.code).match(/.{1,4}/g)?.join("-")||String(coupon.code);
+  const offer=String(coupon.discount)+"% de descuento. Código individual: "+formatted+". Válido hasta "+expires+" (Chile continental). Un solo uso. "+String(coupon.terms);
+  text+="\n\n"+offer;
+  html=html.replace("<hr>",()=>'<div style="border:1px solid #c7d4c9;border-radius:10px;padding:16px;margin:20px 0"><h2>'+escape(String(coupon.discount))+'% de descuento</h2><p>Código individual: <strong style="overflow-wrap:anywhere">'+escape(formatted)+'</strong></p><p>Válido hasta '+escape(expires)+' (Chile continental). Un solo uso.</p><p>'+escape(String(coupon.terms))+'</p></div><hr>');
+ }
  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+providerKey,"Content-Type":"application/json","Idempotency-Key":"turnia-promo-"+job.id},body:JSON.stringify({from,to:[job.email],subject,text,html}),signal:AbortSignal.timeout(15000)});
  if(r.ok){const b=await r.json();if(typeof b.id==="string"&&b.id.length<=200){outcome="accepted";remote=b.id;reason=null;}}
  else if([400,401,403,422,429].includes(r.status)){outcome="failed";reason="provider_"+r.status;}
