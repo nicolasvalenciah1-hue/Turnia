@@ -31,6 +31,17 @@ Deno.serve(async(req:Request)=>{
  const accent=/^#[a-f0-9]{6}$/i.test(job.accent)?job.accent:"#167566";
  let text="Hola "+name+",\n\n"+body+"\n\n"+(job.cta==="menu"?"Consulta la carta: "+menu.href+"\n\n":"")+"Enviado por Turnia en nombre de "+restaurant+".\nCancelar suscripción: "+unsubscribe.href;
  let html='<div style="max-width:560px;margin:auto;padding:24px;font-family:Arial,sans-serif;color:#22382d"><p>CLUB DE BENEFICIOS</p><h1>'+escape(restaurant)+'</h1><p>Hola '+escape(name)+',</p><p>'+escape(body).replace(/\n/g,"<br>")+'</p>'+(job.cta==="menu"?'<p><a style="display:inline-block;padding:12px 20px;color:white;background:'+accent+'" href="'+escape(menu.href)+'">Ver carta digital</a></p>':"")+'<hr><small>Enviado por Turnia en nombre del restaurante. <a href="'+escape(unsubscribe.href)+'">Cancelar suscripción</a></small></div>';
+ // Optional reservation CTA for published menus. Never transfer contact details.
+ if(job.cta==="menu"){
+ try{
+ const code=await rpc("turnia_booking_link_for_menu",{p_code:job.public_code});
+ if(typeof code==="string"&&/^[0-9a-f-]{36}$/i.test(code)){
+ const book=new URL("/reservar.html",origin);book.searchParams.set("c",code);
+ text+="\n\nSolicitar una reserva: "+book.href;
+ html=html.replace("<hr>",()=>'<p><a href="'+escape(book.href)+'">Solicitar una reserva</a></p><hr>');
+ }
+ }catch{/* Keep the original menu CTA if booking is unavailable. */}
+ }
  // Revalidate as late as possible. A remote send already in flight cannot be recalled.
  const prepared=await rpc("turnia_promo_prepare_coupon",{...ids,p_hash:await hash(token)});
  if(prepared?.ok!==true){outcome="skipped";reason="no_longer_eligible_or_coupon_not_approved";}
