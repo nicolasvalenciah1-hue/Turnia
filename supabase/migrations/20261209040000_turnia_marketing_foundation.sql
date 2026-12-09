@@ -166,6 +166,7 @@ begin
  'settings',coalesce((select jsonb_build_object('enabled',s.enabled,'birthday_discount_percent',s.birthday_discount_percent,'birthday_lead_days',s.birthday_lead_days,'updated_at',s.updated_at) from propina_private.turnia_marketing_settings s where s.restaurant_id=rid),
  jsonb_build_object('enabled',false,'birthday_discount_percent',10,'birthday_lead_days',7,'updated_at',null)),
  'counts',jsonb_build_object('total',(select count(*) from contacts),'subscribed',(select count(*) from contacts where status='subscribed'),'pending',(select count(*) from contacts where status='pending'),'unsubscribed',(select count(*) from contacts where status='unsubscribed'),'birthdays',(select count(*) from contacts where status='subscribed' and next_birthday<today+30)),
+ 'confirmation_delivery',(select coalesce(jsonb_object_agg(status,n),'{}'::jsonb) from (select status,count(*) n from propina_private.turnia_marketing_confirmation_queue where restaurant_id=rid group by status) qstats),
  'total_filtered',(select count(*) from filtered),
  'contacts',coalesce((select jsonb_agg(to_jsonb(p) order by p.created_at desc,p.id) from paged p),'[]'::jsonb),
  'birthdays',coalesce((select jsonb_agg(to_jsonb(b) order by b.next_birthday,b.id) from (select id,name,next_birthday from contacts where status='subscribed' and next_birthday<today+30 order by next_birthday,id limit 50) b),'[]'::jsonb)
