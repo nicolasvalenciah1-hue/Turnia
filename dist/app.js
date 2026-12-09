@@ -97,6 +97,7 @@ const staffCouponEditor=window.TurniaCouponStaff?.create({root:$('couponStaffPan
 const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const scheduleEditor=window.TurniaBookingSchedule?.create({root:$('reservationsSchedule'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
 const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
+const extrasEditor=window.TurniaBookingExtras?.create({root:$('reservationsExtras'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const titles = {reservations:'Reservas',marketingStats:'Estadísticas comerciales',marketingCoupons:'Cupones digitales',marketingRules:'Automatizaciones',campaigns:'Campañas',marketing:'Marketing',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
@@ -175,7 +176,7 @@ function setTab(name) {
   if (name === 'marketingRules') void rulesEditor?.open();
   if (name === 'marketingCoupons') void couponEditor?.open();
   if (name === 'marketingStats') void statsEditor?.open(true);
-  if (name === 'reservations' && typeof reservationsEditor!=='undefined') { void reservationsEditor?.open(true); if(typeof scheduleEditor!=='undefined')void scheduleEditor?.open(); if(typeof operationsEditor!=='undefined')void operationsEditor?.open(); }
+  if (name === 'reservations' && typeof reservationsEditor!=='undefined') { void reservationsEditor?.open(true); if(typeof scheduleEditor!=='undefined')void scheduleEditor?.open(); if(typeof operationsEditor!=='undefined')void operationsEditor?.open(); if(typeof extrasEditor!=='undefined')void extrasEditor?.open(); }
   renderTour();
 }
 function updatePermissions() {
@@ -193,6 +194,7 @@ function updatePermissions() {
   reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace&&!personalOnly()});
   scheduleEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
   operationsEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  extrasEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
   staffCouponEditor?.setContext({rid,userId:user?.id,mode:!rid||!user||teamSpace?null:canManageTeam()?'owner':currentRestaurant()?.role==='viewer'&&hasWorkerLink()?'staff':null});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
@@ -308,6 +310,7 @@ function resetData() {
   reservationsEditor?.reset();
   scheduleEditor?.reset();
   operationsEditor?.reset();
+  extrasEditor?.reset();
   staffCouponEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;
