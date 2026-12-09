@@ -11,3 +11,11 @@ Rama feature/turnia-marketing, PR #54. No migraciones aplicadas en producción, 
 3. Confirmación/cancelación y recordatorios transaccionales, lista de espera, gestión de llegadas; datos separados de Marketing salvo opt-in específico y confirmado.
 4. Garantía/prepago opcional en sandbox de Mercado Pago con verificación server-side, estados, cancelaciones y reembolsos; sin activar pagos.
 5. Métricas de ocupación, no-show, reservas y conversión; piloto y auditoría Work. No unir PR ni publicar sin autorización de lanzamiento.
+
+## Fase 2 — horarios y disponibilidad
+- CI #281 superada para fase 1. Se añaden hasta cuatro franjas por día, intervalos de servicio hasta las 03:00 del día siguiente, excepciones por fecha, bloqueos por mesa o local y consulta interna de disponibilidad en pasos de 15 minutos.
+- Activar el control de horario explícitamente; sin configuración no se ofrecen resultados de disponibilidad. Reservas administrativas nuevas y editadas se comprueban de nuevo dentro del bloqueo transaccional existente. Cambios incompatibles con reservas activas se rechazan. No se cancelan automáticamente reservas anteriores.
+- Excepción vacía = cierre del día; revisar en staging el comportamiento de servicio nocturno y cambios de hora (hora local ambigua o inexistente). Bloqueo temporal de hasta siete días, sin eliminar historial. El buscador solo muestra mesas individuales, no combina mesas ni retiene cupos.
+- La UI muestra configuración semanal, excepción, bloqueos y disponibilidad. Las consultas son orientativas hasta confirmar una reserva. Probar actualización entre múltiples operadores y dispositivos.
+- Nuevas pruebas SQL y UI añadidas al npm test; comprobar el resultado de GitHub. No se ha publicado ni activado disponibilidad pública.
+- Próximo: asignación de varias mesas en una transacción, calendario semanal/mensual, capacidad de servicio y página pública con protección antiabuso.
