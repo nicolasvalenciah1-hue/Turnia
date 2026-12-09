@@ -143,3 +143,58 @@ returns boolean language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text) from public,anon,authenticated;
 grant execute on function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text) to service_role;
+
+-- Authenticated management boundary: only confirmed restaurant editors, never workers.
+create function propina_private.turnia_marketing_admin(rid uuid, search text, state text, page integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare result jsonb; needle text:=lower(btrim(coalesce(search,''))); today date:=(now() at time zone 'America/Santiago')::date;
+begin
+ if not propina_private.turnia_can_manage_menu(rid) then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
+ if length(needle)>100 or state is null or state not in ('all','pending','subscribed','unsubscribed') or page is null or page not between 0 and 10000 then raise exception 'Filtro inválido.'; end if;
+ with contacts as (
+ select c.*, (select min(candidate) from (
+ select pg_catalog.make_date(y,c.birthday_month,least(c.birthday_day,case when c.birthday_month=2 and not (y%4=0 and (y%100<>0 or y%400=0)) then 28 else 31 end)) as candidate
+ from (values(extract(year from today)::int),(extract(year from today)::int+1)) years(y)
+ where c.birthday_month is not null) dates where candidate>=today) as next_birthday
+ from propina_private.turnia_marketing_contacts c where c.restaurant_id=rid
+ ), filtered as (
+ select * from contacts where (state='all' or status=state) and (needle='' or strpos(lower(name),needle)>0 or strpos(email,needle)>0)
+ ), paged as (
+ select id,name,email,status,birthday_month,birthday_day,next_birthday,created_at,confirmed_at from filtered order by created_at desc,id limit 50 offset page*50
+ )
+ select jsonb_build_object(
+ 'settings',coalesce((select jsonb_build_object('enabled',s.enabled,'birthday_discount_percent',s.birthday_discount_percent,'birthday_lead_days',s.birthday_lead_days,'updated_at',s.updated_at) from propina_private.turnia_marketing_settings s where s.restaurant_id=rid),
+ jsonb_build_object('enabled',false,'birthday_discount_percent',10,'birthday_lead_days',7,'updated_at',null)),
+ 'counts',jsonb_build_object('total',(select count(*) from contacts),'subscribed',(select count(*) from contacts where status='subscribed'),'pending',(select count(*) from contacts where status='pending'),'unsubscribed',(select count(*) from contacts where status='unsubscribed'),'birthdays',(select count(*) from contacts where status='subscribed' and next_birthday<today+30)),
+ 'total_filtered',(select count(*) from filtered),
+ 'contacts',coalesce((select jsonb_agg(to_jsonb(p) order by p.created_at desc,p.id) from paged p),'[]'::jsonb),
+ 'birthdays',coalesce((select jsonb_agg(to_jsonb(b) order by b.next_birthday,b.id) from (select id,name,next_birthday from contacts where status='subscribed' and next_birthday<today+30 order by next_birthday,id limit 50) b),'[]'::jsonb)
+ ) into result;
+ return result;
+end;
+$$;
+revoke all on function propina_private.turnia_marketing_admin(uuid,text,text,integer) from public,anon;
+grant execute on function propina_private.turnia_marketing_admin(uuid,text,text,integer) to authenticated;
+create function public.turnia_marketing_admin(p_restaurant uuid,p_search text,p_status text,p_page integer)
+returns jsonb language sql stable security invoker set search_path='' as $$ select propina_private.turnia_marketing_admin(p_restaurant,p_search,p_status,p_page) $$;
+revoke all on function public.turnia_marketing_admin(uuid,text,text,integer) from public,anon;
+grant execute on function public.turnia_marketing_admin(uuid,text,text,integer) to authenticated;
+
+-- Saving benefits is independent of activation; admins may pause but cannot start
+-- real collection until the operational email/privacy/abuse gates are reviewed.
+create function propina_private.turnia_marketing_save(rid uuid, discount integer, lead integer, pause boolean)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ if not propina_private.turnia_can_manage_menu(rid) then raise exception 'Sin permiso para administrar este restaurante.' using errcode='42501'; end if;
+ if discount is null or discount not between 1 and 100 or lead is null or lead not between 0 and 30 or pause is null then raise exception 'Beneficio inválido.'; end if;
+ insert into propina_private.turnia_marketing_settings(restaurant_id,birthday_discount_percent,birthday_lead_days)
+ values(rid,discount,lead)
+ on conflict(restaurant_id) do update set birthday_discount_percent=excluded.birthday_discount_percent,birthday_lead_days=excluded.birthday_lead_days,enabled=case when pause then false else turnia_marketing_settings.enabled end,updated_at=now();
+end;
+$$;
+revoke all on function propina_private.turnia_marketing_save(uuid,integer,integer,boolean) from public,anon;
+grant execute on function propina_private.turnia_marketing_save(uuid,integer,integer,boolean) to authenticated;
+create function public.turnia_marketing_save(p_restaurant uuid,p_discount integer,p_lead integer,p_pause boolean)
+returns void language sql security invoker set search_path='' as $$ select propina_private.turnia_marketing_save(p_restaurant,p_discount,p_lead,p_pause) $$;
+revoke all on function public.turnia_marketing_save(uuid,integer,integer,boolean) from public,anon;
+grant execute on function public.turnia_marketing_save(uuid,integer,integer,boolean) to authenticated;
