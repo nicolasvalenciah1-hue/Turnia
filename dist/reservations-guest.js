@@ -1,0 +1,36 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id),code=new URL(location.href).searchParams.get('c');
+ const search=$('bookingGuestSearch'),request=$('bookingGuestRequest'),notice=$('bookingGuestNotice'),content=$('bookingGuestContent');
+ const endpoint='https://kfaolqnrqlypoyzkejlt.supabase.co/functions/v1/turnia-booking-guest';
+ const key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
+ let cfg,searchToken='',requestToken='',searchWidget,requestWidget,requestId,party=0,busy=false;
+ const say=t=>notice.textContent=t;
+ const api=async(action,args={})=>{const r=await fetch(endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action,code,...args}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(String(r.status));return r.json();};
+ const waitCaptcha=async()=>{for(let i=0;i<40;i++){if(window.turnstile)return;await new Promise(r=>setTimeout(r,250));}throw Error('captcha');};
+ function resetRequest(){request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();if(requestWidget!==undefined)window.turnstile.reset(requestWidget);}
+ function toggle(v){busy=v;for(const form of [search,request])for(const el of form.querySelectorAll('input,select,button'))el.disabled=v;}
+ async function init(){
+ try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:')throw Error('privacy');await waitCaptcha();
+ $('bookingName').textContent=cfg.name;$('bookingPrivacy').href=privacy.href;
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ search.elements.date.min=date;search.elements.date.value=date;
+ const end=new Date(date+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+cfg.advance_days);search.elements.date.max=end.toISOString().slice(0,10);
+ searchWidget=window.turnstile.render('#bookingSearchCaptcha',{sitekey:cfg.captcha_site_key,action:'booking_slots',callback:t=>searchToken=t,'expired-callback':()=>searchToken='','error-callback':()=>searchToken=''});
+ content.hidden=false;say('Selecciona la fecha y el número de personas.');
+ }catch{content.hidden=true;say('Las solicitudes de reserva no están disponibles. Contacta directamente al restaurante.');}
+ }
+ search.addEventListener('input',()=>{if(!busy)resetRequest();});
+ search.addEventListener('submit',async e=>{e.preventDefault();if(busy||!search.reportValidity()||!searchToken){say('Completa la verificación de seguridad.');return;}resetRequest();toggle(true);say('Buscando horarios…');
+ try{party=Number(search.elements.guests.value);const r=await api('slots',{date:search.elements.date.value,guests:party,captcha:searchToken});
+ if(!Array.isArray(r.slots)||!r.slots.length){say('No encontramos horarios para esa fecha. Prueba otro día.');return;}
+ for(const s of r.slots){const o=document.createElement('option');o.value=s;o.textContent=s.slice(11);request.elements.start.append(o);}
+ request.hidden=false;requestId=crypto.randomUUID();
+ if(requestWidget===undefined)requestWidget=window.turnstile.render('#bookingRequestCaptcha',{sitekey:cfg.captcha_site_key,action:'booking_request',callback:t=>requestToken=t,'expired-callback':()=>requestToken='','error-callback':()=>requestToken=''});
+ say('Elige un horario y completa tu solicitud. Aún no hay una mesa reservada.');
+ }catch{say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';window.turnstile.reset(searchWidget);toggle(false);}});
+ request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
+ try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');request.reset();search.reset();content.hidden=true;say('Solicitud recibida. Todavía no está confirmada; espera la respuesta del restaurante antes de asistir.');}
+ catch{say('No pudimos registrar la solicitud. Verifica los horarios y vuelve a intentarlo; no se ha confirmado una reserva.');}finally{requestToken='';window.turnstile.reset(requestWidget);toggle(false);}});
+ void init();
+})();
