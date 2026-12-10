@@ -42,13 +42,13 @@ Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recove
 | Planes | Catálogo y límites parciales implementados | Renovación/facturación, derechos completos, precios aprobados |
 | Administración MUTAVIA | Paneles existentes conservados | Consola SaaS integral, consumo e ingresos conciliados |
 | Legal | Borradores para revisión | Identidad contractual, responsables, plazos, menores y revisión jurídica |
-| Staging alojado | Pendiente | No se identificó un proyecto separado activo |
+| Staging alojado | Infraestructura creada, gratuita; instalación pendiente | Proyecto nyqbftnnbdqiiipvkixo saludable; migraciones y pruebas funcionales aún pendientes |
 
 ## Infraestructura y seguridad observadas
 
 Render sirve `dist` desde main y despliega automáticamente al integrar. Su comando observado solo revisa app.js y sw.js; no sustituye CI. No fusionar #54 sin autorización. Supabase productivo usa PostgreSQL 17.11; pruebas locales usan 17.12. El historial remoto de migraciones difiere de los nombres locales: no ejecutar reset ni aplicar todo el directorio a producción.
 
-La consulta posterior a la solicitud de staging mostró únicamente la rama predeterminada `main`, cuyo project_ref es el productivo. **No usarla como staging.** No se obtuvo un resultado final verificable de aquella solicitud. La nueva consulta sigue mostrando solo main. Nicolás autorizó cotizar en Mutavia; la cotización de rama es USD 0,01344/hora. Crear la rama aún requiere aceptación expresa de ese costo.
+La rama temporal no pudo crearse: Supabase requiere Pro para Branching. Tras autorización de hasta tres días, se comprobó una alternativa cotizada en USD 0 y se creó un proyecto aislado saludable: `nyqbftnnbdqiiipvkixo`. No se contrató Pro ni se creó la rama pagada. La base nueva aún no tiene la aplicación instalada. Pausa programada para el 12 de diciembre a las 20:27, hora de Chile. Ver [estado y límites de staging](staging.md).
 
 Asesores productivos: protección de contraseñas filtradas deshabilitada; 11 funciones públicas SECURITY DEFINER requieren revisión individual; pg_net en public; 4 advertencias de políticas permisivas múltiples; índices de claves foráneas pendientes. Tablas privadas sin políticas pueden ser intencionales cuando no hay grants directos. No eliminar índices ni permisos por una advertencia sin probar sus consumidores.
 

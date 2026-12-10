@@ -1,6 +1,6 @@
 # Costos y precios — estimación, no contratación
 
-Consultado el 9 diciembre 2026. Importes de proveedores en USD; no convertir a CLP sin fijar tipo de cambio, impuestos y comisión de pago. No se contrataron planes. Cotización específica consultada para una rama en Mutavia: USD 0,01344/hora (USD 0,32256/día; USD 9,6768 por 30 días continuos), aparte de otros consumos aplicables. Se autorizó la consulta, pero aún no su creación con costo.
+Consultado el 9 diciembre 2026. Importes de proveedores en USD; no convertir a CLP sin fijar tipo de cambio, impuestos y comisión de pago. No se contrataron planes. Cotización específica consultada para una rama en Mutavia: USD 0,01344/hora (USD 0,32256/día; USD 9,6768 por 30 días continuos), aparte de otros consumos aplicables. Se autorizó un máximo de tres días, pero la creación de rama falló porque requiere Pro. No se contrató ese plan. Se creó en su lugar un proyecto temporal separado, cotizado específicamente en USD 0 mensual para Mutavia. Ver staging.md.
 
 | Concepto | Referencia | Limitación |
 |---|---|---|
