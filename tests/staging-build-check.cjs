@@ -6,6 +6,7 @@ try{
  assert.throws(()=>build({url,key,out:'dist'}));
  const before=fs.readFileSync('dist/app.js');assert(build({url,key,out})>20);
  for(const p of fs.readdirSync(out)){if(/\.(js|html)$/.test(p)){const s=fs.readFileSync(path.join(out,p),'utf8');assert(!s.includes('kfaolqnrqlypoyzkejlt'));assert(!s.includes('sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP'));}}
+ assert.match(fs.readFileSync(path.join(out,'index.html'),'utf8'),/data-turnia-staging/);assert.match(fs.readFileSync(path.join(out,'index.html'),'utf8'),/noindex,nofollow/);assert.match(fs.readFileSync(path.join(out,'robots.txt'),'utf8'),/Disallow: \//);
  assert.deepEqual(fs.readFileSync('dist/app.js'),before);assert.throws(()=>build({url,key,out}));
  console.log('PASS staging build: distinct project, public-only key, all assets isolated, source unchanged, no overwrite');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

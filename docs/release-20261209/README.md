@@ -31,24 +31,24 @@ Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recove
 | Módulo | Clasificación de esta entrega | Pendiente para esta ampliación |
 |---|---|---|
 | Turnos, propinas, Excel, soporte | Implementado; regresión local/PGlite y PostgreSQL nativo | Smoke alojado y respaldo productivo restaurable antes del lanzamiento |
-| Carta y QR | Ya publicado; regresión automatizada | Subcategorías; carga real de fotos y móviles físicos |
+| Carta y QR | Ya publicado; publicación, pausa y fotos probadas en staging | Subcategorías; interfaz y móviles físicos |
 | Registro y consentimiento | Implementado; probado con simulación y PostgreSQL local | Política aprobada, CAPTCHA/buzón real, gestión de derechos y retención |
 | Campañas y automatizaciones | Implementado; pruebas simuladas/locales | Cuotas globales del proveedor, operación y entregabilidad |
 | Cupones | Implementado; canje concurrente en PostgreSQL local | Recorrido de garzón con Auth real y piloto |
-| Reservas internas | Implementado; PostgreSQL local, concurrencia y UI simulada | Roles de recepción, prueba alojada, dispositivos |
+| Reservas internas | Concurrencia e idempotencia probadas por API en staging | Roles de recepción, recorrido completo de interfaz y dispositivos |
 | Solicitudes y correo de reservas | Implementado; simulación y puertas HTTP Deno | CAPTCHA, correo, cron y conciliación reales |
 | Plano interactivo | Pendiente | Editor y accesibilidad; no confundir tarjetas de mesas con plano |
 | Garantías/Mercado Pago | Probado en simulación, NO operativo | Holds, checkout y webhook integrados, sandbox real, conciliación y devoluciones |
 | Planes | Catálogo y límites parciales implementados | Renovación/facturación, derechos completos, precios aprobados |
 | Administración MUTAVIA | Paneles existentes conservados | Consola SaaS integral, consumo e ingresos conciliados |
 | Legal | Borradores para revisión | Identidad contractual, responsables, plazos, menores y revisión jurídica |
-| Staging alojado | Infraestructura creada, gratuita; instalación pendiente | Proyecto nyqbftnnbdqiiipvkixo saludable; migraciones y pruebas funcionales aún pendientes |
+| Staging alojado | Instalado; seis bloques de pruebas API alojadas aprobados | Interfaz alojada, recorridos completos y proveedores pendientes |
 
 ## Infraestructura y seguridad observadas
 
 Render sirve `dist` desde main y despliega automáticamente al integrar. Su comando observado solo revisa app.js y sw.js; no sustituye CI. No fusionar #54 sin autorización. Supabase productivo usa PostgreSQL 17.11; pruebas locales usan 17.12. El historial remoto de migraciones difiere de los nombres locales: no ejecutar reset ni aplicar todo el directorio a producción.
 
-La rama temporal no pudo crearse: Supabase requiere Pro para Branching. Tras autorización de hasta tres días, se comprobó una alternativa cotizada en USD 0 y se creó un proyecto aislado saludable: `nyqbftnnbdqiiipvkixo`. No se contrató Pro ni se creó la rama pagada. La base nueva aún no tiene la aplicación instalada. Pausa programada para el 12 de diciembre a las 20:27, hora de Chile. Ver [estado y límites de staging](staging.md).
+La rama temporal no pudo crearse: Supabase requiere Pro para Branching. Tras autorización de hasta tres días, se comprobó una alternativa cotizada en USD 0 y se creó un proyecto aislado saludable: `nyqbftnnbdqiiipvkixo`. No se contrató Pro ni se creó la rama pagada. La estructura y los módulos nuevos están instalados; seis bloques de API/Auth/Storage/gateway pasaron con datos sintéticos. Pausa programada para el 12 de diciembre a las 20:27, hora de Chile. Ver [estado y límites de staging](staging.md).
 
 Asesores productivos: protección de contraseñas filtradas deshabilitada; 11 funciones públicas SECURITY DEFINER requieren revisión individual; pg_net en public; 4 advertencias de políticas permisivas múltiples; índices de claves foráneas pendientes. Tablas privadas sin políticas pueden ser intencionales cuando no hay grants directos. No eliminar índices ni permisos por una advertencia sin probar sus consumidores.
 
