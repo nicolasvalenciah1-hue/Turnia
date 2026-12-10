@@ -1,0 +1,73 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> turnia-web@0.1.0 test
+> npm run check && node tests/ui-check.cjs && node tests/weekly-excel-check.cjs && node tests/settings-check.cjs && node tests/worker-links-check.cjs && node tests/support-check.cjs && node tests/invitation-email-check.cjs && node tests/support-notification-check.cjs && node tests/support-email-worker-check.cjs && node tests/owner-notifications-check.cjs && node tests/team-self-service-check.cjs && node tests/workspace-transition-check.cjs && node tests/area-delete-check.cjs && node tests/settlement-history-check.cjs && node tests/recovery-security-check.cjs && node tests/auth-session-check.cjs && node tests/special-tips-check.cjs && node tests/special-database-check.cjs && node tests/special-ui-check.cjs && node tests/special-production-schema-check.cjs && node tests/support-database-check.cjs && node tests/menu-database-check.cjs && node tests/menu-ui-check.cjs && node tests/menu-public-check.cjs && node tests/marketing-database-check.cjs && node tests/marketing-recovery-check.cjs && node tests/marketing-guest-check.cjs && node tests/marketing-admin-check.cjs && node tests/marketing-campaign-check.cjs && node tests/marketing-review-check.cjs && node tests/marketing-rules-check.cjs && node tests/marketing-preferences-check.cjs && node tests/marketing-coupons-check.cjs && node tests/marketing-stats-check.cjs && node tests/marketing-hub-check.cjs && node tests/marketing-staff-check.cjs && node --experimental-strip-types tests/marketing-edge-check.cjs && node tests/reservations-database-check.cjs && node tests/reservations-ui-check.cjs && node tests/reservations-schedule-check.cjs && node tests/reservations-operations-check.cjs && node --experimental-strip-types tests/reservations-guest-edge-check.cjs && node --experimental-strip-types tests/reservations-mail-edge-check.cjs && node --experimental-strip-types tests/reservations-payment-sandbox-check.cjs && node tests/reservations-extras-check.cjs && node tests/staging-build-check.cjs
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> turnia-web@0.1.0 check
+> node --check dist/app.js && node --check dist/weekly-excel.js && node --check dist/sw.js && node --check dist/invitacion.js && node --check dist/equipo.js && node --check dist/special-tips.js && node --check dist/menu-common.js && node --check dist/menu-admin.js && node --check dist/carta.js && node --check dist/marketing-guest.js && node --check dist/marketing-admin.js && node --check dist/marketing-campaigns.js && node --check dist/marketing-rules.js && node --check dist/marketing-preferences.js && node --check dist/marketing-coupons.js && node --check dist/marketing-stats.js && node --check dist/marketing-staff.js && node --check dist/reservations-admin.js && node --check dist/reservations-schedule.js && node --check dist/reservations-guest.js && node --check dist/reservations-operations.js && node --check dist/reservations-preferences.js && node --check dist/reservations-extras.js && node --check dist/marketing-review.js
+
+PASS: navigation, account name, role controls, save payload, restaurant isolation, history filter, CSV safety, onboarding, recovery and signed-out state. Role isolation and password re-login tested with mocks. No production writes.
+Weekly XLSX export validated
+PASS: password failure/change/logout/relogin, name boundaries, owner/admin/viewer controls, invitation revocation, status confirmation, late-response isolation. Auth is simulated.
+PASS: personal/shared routes, no broad personal queries, filters, safe names, explicit linking/agreement, personal invitations, errors and stale-response isolation. Auth simulated.
+PASS: support creation, original description, replies, status updates, owner inbox, worker support and escaped text. Mock tests only.
+(node:264) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: automatic invitation email, same-code retry, code/password validation, existing account, authorized destination, SMTP failure and invalid session. Simulated email; no real messages sent.
+PASS: authenticated Resend server function, queue isolation, idempotence and ticket-first notification hook.
+PASS: worker authentication contract, bounded retries, stale locks, idempotency and private scheduled token. Offline tests only.
+PASS: standalone private notifications tab, future-admin access denial, filters, escaping, refresh and safe error UX. Mock tests only.
+PASS: independently created team signup, confirmation boundary, 90-day free mode, single-team guard, owner UI and restaurant isolation (mocks only).
+PASS: workspace transition blocks stale data/writes, reversed responses and logout; team signup resumes correctly. Simulated network.
+PASS: safe area delete selector, history protection, worker transfer, access boundaries.
+PASS: exact preview rounding, historical snapshot view, privileged server write and revision guards.
+PASS: verified recovery, locked reset form, session isolation, 10-char new passwords, exit, expired links and old logins.
+PASS: invalid session hides historic dashboard, resumes safely, preserves accounts on network errors.
+PASS: production special-tip calculator, validation and exact-peso conservation.
+PASS database: atomic close, exact-peso splits, retries, duplicates, stale revisions, audit, DAY/AM/PM, historical guard, own-only RLS and anonymous denial.
+PASS special UI: mandatory reconciliation, beneficiaries, duplicate receipt, net preview, gross restore, weekly/personal Excel totals and audited corrections.
+PASS production-schema integration: existing records unchanged, personal/shared RLS, no direct/private bypass; atomic close, exact-peso splits, retries, duplicates, stale revisions, audit, DAY/AM/PM, historical guard, own-only RLS and anonymous denial.
+PASS support database: original failure, own ticket/conversation, tenant isolation, unchanged payout privacy, owner/admin, revoked/unconfirmed/inactive/archived/anonymous denial.
+PASS menu database: actual support RLS regression/fix, tenant roles, draft privacy, publish/pause, stable QR, revision conflicts, validation, image policy and inactive/archive isolation.
+PASS menu UI: editor, publish/pause, private preview, XSS, conflicts, stable decoded QR, personal/team restrictions, logout and late workspace responses.
+PASS public menu: anonymous-only requests, categories/search, sold-out items, XSS, invalid URLs, pause and offline stale-price removal.
+PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.
+PASS consent recovery: expired/failed links, explicit rejoin, rate limits, identity preservation, tenant isolation, archived attempts/late bounces and stale worker rejection. Synthetic data only.
+PASS optional QR marketing registration: disabled state, voluntary skip, consent, birthday, submission, unpublished state
+PASS marketing admin: safe rendering, search, benefits and stale tenant response isolation.
+PASS campaign editor: segment counts, escaped preview, draft and permission reset
+PASS review UI: saved version, escaped content, explicit consent, coupon conditions, revocation and session/tenant reset.
+PASS automation settings: four rules, simulation, schedule and permission reset
+PASS email preference links: fragments removed, no GET mutation, explicit confirmation and opt-out.
+PASS coupon UI: disabled issuance, validation, redemption and tenant reset
+PASS marketing statistics UI: period selection, rates, safe rendering, tenant reset
+PASS marketing hub navigation and permission guards
+PASS staff coupon UI: owner grant, restricted redemption and tenant reset
+(node:528) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-one-click/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/abc35714885b/Turnia-audit/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS marketing Edge simulation: signed webhook, one-click opt-out, disabled gates, coupon approval, provider outcomes; no real network
+PASS reservations DB: tenant privacy, table capacity, overlap, idempotency, revision conflicts and state transitions
+PASS reservations UI: room configuration, manual booking, safe rendering and tenant reset
+PASS reservation schedule UI: split service, special closures, search and workspace isolation
+PASS reservations operations UI: waitlist conversion, safe rendering, no-show metrics and session reset
+(node:576) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-booking-guest/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/abc35714885b/Turnia-audit/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS reservations guest edge: disabled gate, origin, CAPTCHA, explicit privacy notice and pending-only response
+(node:584) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-booking-mail-worker/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/abc35714885b/Turnia-audit/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS reservations mail simulation: worker disabled gate, verification link, conditional cancellation and ambiguous delivery
+(node:596) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/_shared/booking-mercadopago-sandbox.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/abc35714885b/Turnia-audit/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Mercado Pago sandbox contract: explicit test credentials, CLP quote, verified collector/reference/mode, signature and no real network
+PASS reservations extras: group editor, simulation-only quote/approval, escaped text and permission reset
+PASS staging build: distinct project, public-only key, all assets isolated, source unchanged, no overwrite

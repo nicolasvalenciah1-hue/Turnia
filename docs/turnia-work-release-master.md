@@ -1,0 +1,37 @@
+# TURNIA — Entrega maestra para Work
+9 diciembre 2026 · MUTAVIA GROUP · Nicolás Valencia
+
+## Fuente única de trabajo
+Repositorio https://github.com/nicolasvalenciah1-hue/Turnia
+Rama feature/turnia-marketing · PR borrador #54 https://github.com/nicolasvalenciah1-hue/Turnia/pull/54
+Trabaja sobre el HEAD existente, no reconstruyas la app ni crees una app paralela. No fusiones, despliegues, cobres ni envíes correos reales hasta aprobar criterios de salida. Conservar turnos, propinas, historial, trabajadores, permisos, invitaciones, soporte, carta digital y membresías actuales. No aplicar SQL de borrador a producción ni reescribir migraciones ya aplicadas.
+
+## Documentación
+- docs/marketing-work-handoff.md: auditoría y estado Marketing.
+- docs/marketing-email-runbook.md: variables, proveedores, operación y puertas de seguridad.
+- docs/marketing-commercial-model.md: propuesta no definitiva de precios y derechos.
+- docs/reservations-work-handoff.md: fases, reservas, pruebas y bloqueantes, prevalece la sección final actualizada.
+- Migraciones nuevas en supabase/migrations: 20261209040000_turnia_marketing_foundation.sql y 20261209050000_turnia_reservations_foundation.sql. Verificar el ledger efectivo y ordenar dependencias, no aplicar directamente a producción.
+- npm test: suite de sintaxis, regresiones, PGlite, jsdom y manejadores con servicios simulados.
+
+## Estado verificado
+CI #328 (48316013211) y #329 (48316123011) terminaron success. Los runs #321, #324, #327 detectaron permiso de schema al pedir el enlace de reserva; corregido sin otorgar acceso anónimo a propina_private. Cambios posteriores a #329 (incluido reenvío de verificación y pruebas adicionales) necesitan verificación del HEAD. No sustituir una prueba real por una afirmación de éxito.
+
+## Orden de trabajo en Work, sin pedir permiso por cada fase
+1. Inventario y respaldo: identificar HEAD, base de datos y migraciones aplicadas, servicio Render y configuración. Revisar PR, diff completo, compatibilidad con main y riesgos. Guardar respaldo verificable y plan de restauración. No compartir claves ni datos de clientes.
+2. Staging aislado: proyecto y origen de prueba inequívocamente separados, datos sintéticos, ajustar TODAS las URLs y claves públicas hardcodeadas en el frontend generado para apuntar a staging. Mantener credenciales privadas solo en servidor. Comprobar versión y comandos vigentes de Supabase CLI (v3 cambió confirmaciones de operaciones alojadas); no ejecutar cambios contra producción. Usar npm ci y npm test, revisión TypeScript/Deno de Edge y PostgreSQL real, migraciones desde una base representativa sin datos personales, db advisors. Corregir fallos, repetir pruebas, adjuntar resultados.
+3. Seguridad: revisar grants, RLS, esquemas no expuestos, search_path y security definer, autorización por usuario/restaurante, aislamiento de invitados, permisos de garzones, revocación, CAPTCHA, límites, idempotencia, concurrencia con dos sesiones y cambio de local/sesión. No exponer service_role. Verificar claves públicas, CORS y verify_jwt de funciones; las públicas requieren sus propios controles y las de trabajadores un secreto independiente.
+4. UX: unificar Turnia en móvil y escritorio sin alterar navegación original; probar Safari iPhone y Android, contraste, foco, fechas y horarios Chile, formulario QR, agenda, calendario, salones y combinaciones, espera, estados, edición, cancelación y estadísticas; evitar perder formularios o mostrar información obsoleta. Los mapas arrastrables son mejora no implementada. No simular resultados reales.
+5. Marketing: preparar piloto con consentimiento separado, opt-out de un clic, webhook firmado, supresión, límites globales, campañas, aprobación por revisión, cupones y canjes, estadísticas; verificar renovación/reenvío de consentimiento, derechos de datos, retención y cumplimiento legal. Pruebas con proveedor simulado y luego buzones de prueba autorizados. Revisar identidad remitente, DKIM, SPF y DMARC, y costo real de Resend. Planes y facturación todavía desactivados.
+6. Reservas: probar horarios, fechas especiales, bloqueos, cruces, asignación automática solo para combinaciones autorizadas, reserva manual y solicitudes públicas con correo verificado, recordatorios, edición que reemplaza mensajes anteriores, cancelación, reenvío limitado, lista de espera y CTA de carta/marketing. No copiar contactos a Marketing; consentimiento aparte. Configurar workers con puertas de seguridad y cron en staging, límites, reintentos solo definitivos, conciliación y recuperación de envíos inciertos.
+7. Garantías: ledger e interfaz son simulador; adaptador Mercado Pago es aislado y con transporte ficticio. No afirmar integración operativa. Crear flujo completo en sandbox con vendedor/comprador de prueba, documentación vigente y control por restaurante. Implementar hold de mesas con expiración, cotización y política inmutable, referencia/preferencia/pago asociados, verificación de notificación firmada y consulta a API (moneda, monto, comercio, modo, referencia), manejo de pago tardío y duplicado, conciliación, devolución efectiva, expiración y cancelación financiera. Determinar quién recauda por local. Nunca confirmar pago con datos del navegador. Mantener constraint de live_enabled=false hasta una auditoría posterior y autorización expresa.
+8. Revisión comercial y legal: confirmar precios, límites y derechos, condición de los 90 días, condiciones de cancelación/reembolso, política de privacidad, términos de uso, roles y retención. No contratar servicios, crear cargos, cambiar precios o activar suscripciones sin aprobación del propietario.
+9. Entrega de auditoría: informe con HEAD auditado, comandos ejecutados, resultados reproducibles, hallazgos corregidos, riesgos residuales, capturas de staging y plan de rollback. Separar "implementado", "probado con simulación", "probado en staging" y "listo para activar". Si falla algo esencial, dejarlo desactivado; avanzar en otras tareas en lugar de detenerse por fases. 
+10. Publicación controlada: tras aprobación de Nicolás, primero módulos internos sin correo/pagos públicos, prueba de humo de propinas y carta, piloto autorizado en un restaurante, seguimiento de incidencias. Luego activar solicitudes públicas y notificaciones solo tras sus propios criterios de salida. Pagos y suscripciones reales quedan bloqueados hasta integración financiera y revisión completa. 
+
+## Criterios de salida indispensables
+- HEAD actual con CI verde, pruebas PostgreSQL real, Deno y regresión; sin acceso cruzado, doble reserva, fuga de secretos ni pérdida de datos.
+- Staging no toca base productiva; reversión ensayada; funciones y flags inicialmente apagados.
+- Consentimientos, solicitudes, reservas, correos, cupones y pagos no se confunden entre módulos. Estadísticas no atribuyen ventas ni ocupación real sin datos.
+- El piloto se acepta explícitamente. No habilitar reservas públicas si no hay comunicación y verificación confiables. No habilitar garantías con simulación, ni facturación sin reconciliación.
+- Registrar cualquier decisión no acordada y pedir autorización solo para decisiones irreversibles, costos, cuentas externas, datos reales y publicación.
