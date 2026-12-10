@@ -33,6 +33,7 @@ begin
  select jsonb_build_object('revision',revision,'approved_at',approved_at,'coupon_discount',coupon_discount,'coupon_valid_days',coupon_valid_days,'coupon_terms',coupon_terms) into approval
  from propina_private.turnia_marketing_approvals where restaurant_id=rid and source=kind and source_id=sid;
  return jsonb_build_object('source',kind,'source_id',sid,'document',doc,'discount',discount,'approval',approval,
+  'birthday_lead_days',case when kind='birthday' then (select birthday_lead_days from propina_private.turnia_marketing_settings where restaurant_id=rid) else null end,
   'delivery_configured',coalesce((select enabled and promotions_enabled from propina_private.turnia_marketing_settings where restaurant_id=rid),false));
 end;
 $fn$;
@@ -90,3 +91,21 @@ create function public.turnia_marketing_review_set(p_restaurant uuid,p_source te
 returns boolean language sql security invoker set search_path='' as $fn$ select propina_private.turnia_marketing_review_set(p_restaurant,p_source,p_id,p_revision,p_approve,p_coupon) $fn$;
 revoke all on function public.turnia_marketing_review_set(uuid,text,text,integer,boolean,jsonb) from public,anon;
 grant execute on function public.turnia_marketing_review_set(uuid,text,text,integer,boolean,jsonb) to authenticated;
+
+-- Birthday settings affect approved content even when the rule revision is unchanged.
+create function propina_private.turnia_marketing_invalidate_birthday_review()
+returns trigger language plpgsql security definer set search_path='' as $fn$
+declare prior record;
+begin
+ if new.birthday_discount_percent is not distinct from old.birthday_discount_percent and new.birthday_lead_days is not distinct from old.birthday_lead_days then return new; end if;
+ delete from propina_private.turnia_marketing_approvals where restaurant_id=new.restaurant_id and source='birthday' and source_id='birthday' returning * into prior;
+ if found then
+  insert into propina_private.turnia_marketing_review_events(restaurant_id,source,source_id,revision,action,actor_id,snapshot)
+  values(new.restaurant_id,'birthday','birthday',prior.revision,'revoked',auth.uid(),jsonb_build_object('reason','birthday_settings_changed','previous_discount',old.birthday_discount_percent,'discount',new.birthday_discount_percent,'previous_lead_days',old.birthday_lead_days,'lead_days',new.birthday_lead_days));
+ end if;
+ return new;
+end;
+$fn$;
+revoke all on function propina_private.turnia_marketing_invalidate_birthday_review() from public,anon,authenticated;
+create trigger turnia_marketing_birthday_review_changed after update of birthday_discount_percent,birthday_lead_days
+ on propina_private.turnia_marketing_settings for each row execute function propina_private.turnia_marketing_invalidate_birthday_review();

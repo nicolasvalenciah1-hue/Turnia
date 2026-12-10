@@ -103,6 +103,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await reviewSet(r1,'welcome','welcome',1,true);
  assert.equal((await reviewGet(r1,'welcome','welcome')).rows[0].result.approval.revision,1);
  await reviewSet(r1,'welcome','welcome',1,false);
+ await saveRule(r1,'birthday',0,{...rule,weekday:null});
+ await reviewSet(r1,'birthday','birthday',1,true,{discount:15,valid_days:7,terms:'Cumpleaños'});
+ assert.equal((await reviewGet(r1,'birthday','birthday')).rows[0].result.birthday_lead_days,5);
+ await db.query('select turnia_marketing_save($1,15,6,false)',[r1]);
+ assert.equal((await reviewGet(r1,'birthday','birthday')).rows[0].result.approval,null,'Lead change revokes birthday review without changing rule revision');
+ await db.query('select turnia_marketing_save($1,15,5,false)',[r1]);
+ await saveRule(r1,'birthday',1,{...rule,weekday:null,enabled:false});
  await assert.rejects(()=>reviewSet(r1,'weekly','welcome',1,true),/desactualizado/);
  await saveRule(r1,'happy_hour',1,{...rule,enabled:false});
  assert.equal((await rules(r1)).rows[0].result.upcoming.length,0);

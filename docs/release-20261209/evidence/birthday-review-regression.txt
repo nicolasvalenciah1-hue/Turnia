@@ -1,0 +1,2 @@
+PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.
+PASS review UI: saved version, escaped content, explicit consent, coupon conditions, revocation and session/tenant reset.

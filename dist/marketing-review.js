@@ -23,6 +23,7 @@
     dialog.innerHTML='<h2>Revisar '+esc(labels[snapshot.source])+'</h2><p>'+esc(ctx.name||'Restaurante')+' · Versión '+d.revision+'</p><p class="notice">'+(current?'Esta versión tiene aprobación registrada.':'Esta versión aún no tiene aprobación vigente.')+'</p>'+
      '<h3>'+esc(d.subject)+'</h3><p class="marketing-review-message">'+esc(d.body)+'</p><p><strong>Programación:</strong> '+esc(schedule)+'</p>'+
      (snapshot.source==='campaign'?'<p><strong>Segmento:</strong> '+(d.audience==='birthday_month'?'Cumpleaños del mes '+Number(d.birthday_month):'Todos los suscriptores confirmados')+'</p><p><strong>Enlace:</strong> '+(d.cta==='menu'?'Carta digital':'Sin botón')+'</p>':'')+
+     (snapshot.source==='birthday'?'<p><strong>Anticipación:</strong> '+Number(snapshot.birthday_lead_days)+' días antes del cumpleaños.</p>':'')+
      '<p>Aprobar permite usar esta versión cuando los envíos estén habilitados. No activa el servicio ni confirma la entrega. Los cambios de contenido requieren una nueva revisión.</p>'+
      '<form><fieldset><p role="status" data-review-status></p>'+
      (snapshot.discount!==null&&snapshot.discount!==undefined?'<p><strong>Descuento: '+Number(snapshot.discount)+'%</strong></p><label>Vigencia del cupón (días)<input name="days" type="number" min="1" max="90" step="1" required value="'+Number(approval?.coupon_valid_days||7)+'"></label><label>Condiciones del beneficio<textarea name="terms" maxlength="500" required>'+esc(approval?.coupon_terms||'')+'</textarea></label>':'')+
