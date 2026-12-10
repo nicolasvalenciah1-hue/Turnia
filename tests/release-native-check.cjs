@@ -9,7 +9,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
- for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -48,7 +48,17 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  const redeem=c=>val(c,'select turnia_coupon_redeem($1,$2,10000) value',[r,coupon.code]);
  const redemptions=await Promise.all([redeem(a),redeem(b)]);assert.equal(redemptions.filter(x=>x.status==='redeemed').length,1);assert.equal(redemptions.filter(x=>x.status==='unavailable').length,1);
  const counts=await db.query('select count(*)::int n from propina_private.turnia_marketing_coupons where redeemed_at is not null');assert.equal(counts.rows[0].n,1);
+ // Approval waits on the content row and rejects a revision changed during that wait.
+ const campaignDoc={title:'Review race',subject:'Original',body:'Synthetic',audience:'all',birthday_month:null,cta:'none',accent:'#167566',discount:null,planned_at:'2099-01-01T00:00:00Z'};
+ const campaign=await val(a,"select turnia_campaign_save($1,null,0,$2,'planned') value",[r,campaignDoc]);
+ await a.query('begin');await val(a,"select turnia_campaign_save($1,$2,1,$3,'planned') value",[r,campaign,{...campaignDoc,subject:'Changed'}]);
+ let reviewSettled=false;
+ const reviewWaiting=val(b,"select turnia_marketing_review_set($1,'campaign',$2,1,true,null) value",[r,campaign]).then(value=>({value}),error=>({error})).finally(()=>{reviewSettled=true;});
+ await new Promise(resolve=>setTimeout(resolve,100));assert.equal(reviewSettled,false);
+ await a.query('commit');assert.match((await reviewWaiting).error?.message||'',/desactualizado/);
+ assert.equal(await val(a,"select turnia_marketing_review_set($1,'campaign',$2,2,true,null) value",[r,campaign]),true);
+ await assert.rejects(()=>val(v,"select turnia_marketing_review_get($1,'campaign',$2) value",[r,campaign]),/Sin permiso/);
  await db.exec('set role anon');assert.equal((await db.query("select has_schema_privilege(current_user,'propina_private','usage') allowed")).rows[0].allowed,false);await db.exec('reset role');
- console.log('PASS PostgreSQL combined release: real menu permissions, cross-tenant denial, concurrent booking exclusion, concurrent idempotency and single coupon redemption. Synthetic auth/storage, no hosted services.');
+ console.log('PASS PostgreSQL combined release: real menu permissions, cross-tenant denial, concurrent booking exclusion, concurrent idempotency single coupon redemption and concurrent review revision protection. Synthetic auth/storage, no hosted services.');
  }finally{await Promise.all(connections.map(c=>c.end()));await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

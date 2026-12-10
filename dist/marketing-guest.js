@@ -50,7 +50,7 @@
    const response=await fetch(base+'/functions/v1/turnia-marketing-signup',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code,name:$('marketingName').value.trim(),email:$('marketingEmail').value.trim(),month:m,day:d,consent:true,version:cfg.consent_version,captcha:token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(!response.ok)throw Error('signup');
    if(cfg!==active)return;
-   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Revisa tu correo para confirmar la suscripción.';
+   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo; revisa también spam.';
   }catch{if(cfg===active)status.textContent='No pudimos procesar la solicitud. Intenta nuevamente o continúa viendo la carta.';}
   finally{busy=false;resetCaptcha();}
  };

@@ -5,7 +5,7 @@
 - Confirmar HEAD exacto y CI completa verde; revisar diff y migraciones.
 - Obtener staging distinto de `kfaolqnrqlypoyzkejlt`. Confirmar su costo/uso; verificar project_ref antes de cualquier mutación.
 - Obtener respaldo cifrado de producción (base, objetos Storage, configuración, inventario de funciones). No guardar claves ni datos en GitHub. Restaurarlo en entorno autorizado y verificar integridad; para pruebas ordinarias utilizar datos sintéticos.
-- Reconciliar ledger real; aplicar únicamente Marketing, Reservas y hardening pendientes, en ese orden, con servicios apagados. No reejecutar migraciones antiguas de carta/propinas.
+- Reconciliar ledger real; aplicar únicamente Marketing, Reservas, hardening, recuperación de consentimiento y revisión comercial pendientes, en ese orden, con servicios apagados. No reejecutar migraciones antiguas de carta/propinas.
 - Ajustar el origen permitido de imágenes de carta en la base de staging: el validador SQL existente contiene el dominio productivo. El generador de frontend NO cambia SQL ni crea proyectos.
 - Generar activos con TURNIA_STAGING_URL, TURNIA_STAGING_PUBLISHABLE_KEY y `npm run build:staging`. Servir `.staging-dist`, no `dist`. Verificar que Auth, Storage, RPC y Edge se dirijan a staging.
 - Configurar Edge públicas con controles propios y gateway correcto; workers solo con secreto de servidor. Comprobar solicitudes a través del gateway real. No confiar en CORS como autenticación.

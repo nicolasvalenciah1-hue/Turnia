@@ -14,3 +14,9 @@
 @media(max-width:680px){.marketing-hub{padding:12px}.marketing-hub-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing-hub-nav button:last-child{grid-column:1/-1}#marketing .grid.two,#campaigns .grid.two,#marketingRules .grid.two,#marketingCoupons .grid.two,#marketingStats .grid.two{grid-template-columns:minmax(0,1fr)}}
 
 #reservations{min-width:0;overflow-wrap:anywhere}#reservations fieldset{border:0;padding:0;margin:0;min-width:0}#reservations input,#reservations select,#reservations textarea{max-width:100%;min-width:0}.booking-room{margin:16px 0;border-top:1px solid #d8e0e7;padding-top:12px}.booking-table-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.booking-table-card{border:1px solid #d8e0e7;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}.booking-table-card small{color:#536276}@media(max-width:680px){#reservations .grid.two{grid-template-columns:minmax(0,1fr)}}
+
+.marketing-review{width:min(620px,calc(100vw - 32px));max-height:85vh;overflow:auto;border:1px solid #c7d7d1;border-radius:16px;padding:24px;color:#17372f;background:#fff}
+.marketing-review::backdrop{background:rgba(12,30,24,.55)}
+.marketing-review-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.marketing-review label{display:block;margin:12px 0}
+.marketing-review textarea{width:100%;min-height:90px}

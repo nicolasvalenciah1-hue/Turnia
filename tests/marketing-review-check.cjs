@@ -1,0 +1,20 @@
+'use strict';
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const flush=()=>new Promise(r=>setTimeout(r,15));
+(async()=>{
+ const dom=new JSDOM('<button data-marketing-review="campaign" data-review-id="saved">Revisar</button>',{url:'https://turnia.test',runScripts:'outside-only'}),w=dom.window,root=w.document.body;
+ for(const f of ['menu-common.js','marketing-review.js'])w.eval(fs.readFileSync('dist/'+f,'utf8'));
+ const calls=[];let defer=null;
+ const snapshot={source:'campaign',source_id:'saved',discount:10,approval:null,document:{revision:3,subject:'<img src=x>',body:'Texto guardado',audience:'all',cta:'menu',planned_at:'2099-01-01T00:00:00Z'}};
+ const editor=w.TurniaMarketingReview.create({root,rpc:async(name,args)=>{calls.push({name,args});if(defer)return defer;return name==='turnia_marketing_review_get'?snapshot:true;}});
+ const button=root.querySelector('button');editor.setContext({rid:'restaurant-a',userId:'owner',name:'Restaurante A',allowed:true});button.click();await flush();
+ assert(root.querySelector('dialog'));assert(!root.querySelector('img'));assert.match(root.querySelector('dialog').textContent,/<img src=x>/);
+ let form=root.querySelector('form');form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await flush();assert(!calls.some(c=>c.name==='turnia_marketing_review_set'),'Consent and coupon terms required');
+ form.elements.terms.value='Una visita';form.elements.ack.checked=true;form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await flush();
+ const approved=calls.find(c=>c.name==='turnia_marketing_review_set');assert.equal(approved.args.p_revision,3);assert.equal(approved.args.p_coupon.discount,10);assert.equal(approved.args.p_coupon.terms,'Una visita');assert.match(root.querySelector('dialog').textContent,/Aprobación registrada/);
+ root.querySelector('[data-review-close]').click();assert.equal(root.querySelector('dialog'),null);assert.equal(w.document.activeElement,button);
+ snapshot.approval={revision:3,coupon_valid_days:7,coupon_terms:'Una visita'};button.click();await flush();root.querySelector('[data-review-revoke]').click();await flush();assert.equal(calls.at(-1).args.p_approve,false);
+ editor.reset();assert.equal(root.querySelector('dialog'),null);const before=calls.length;button.click();await flush();assert.equal(calls.length,before,'No request without editor permission');
+ editor.setContext({rid:'restaurant-a',userId:'owner',allowed:true});let resolve;defer=new Promise(r=>{resolve=r;});button.click();await flush();editor.setContext({rid:'restaurant-b',userId:'worker',allowed:false});resolve(snapshot);await flush();assert.equal(root.querySelector('dialog'),null,'Late tenant response is discarded');
+ dom.window.close();console.log('PASS review UI: saved version, escaped content, explicit consent, coupon conditions, revocation and session/tenant reset.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

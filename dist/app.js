@@ -89,6 +89,7 @@ const canManageTeam = () => !!rid && currentRestaurant()?.role === 'owner';
 const roleLabel = role => ({owner:'Propietario del local',admin:'Administrador del local',viewer:'Solo consulta'}[role] || 'Cliente');
 const menuEditor = window.TurniaMenuAdmin?.create({root:$('menu'),rpc:call,storage:sb.storage,errorText,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const marketingEditor = window.TurniaMarketingAdmin?.create({root:$('marketing'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+const marketingReview = window.TurniaMarketingReview?.create({root:document.body,rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const campaignEditor = window.TurniaCampaigns?.create({root:$('campaigns'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const rulesEditor = window.TurniaMarketingRules?.create({root:$('marketingRules'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const couponEditor = window.TurniaCoupons?.create({root:$('marketingCoupons'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
@@ -186,6 +187,7 @@ function updatePermissions() {
   $('marketingNav')?.classList.toggle('hide',!canEdit()||teamSpace||personalOnly());
   syncMarketingHub(tab);
   marketingEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
+  marketingReview?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   campaignEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   rulesEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   couponEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
@@ -303,6 +305,7 @@ function resetData() {
   $('marketingHub')?.classList.add('hide');
   menuEditor?.reset();
   marketingEditor?.reset();
+  marketingReview?.reset();
   campaignEditor?.reset();
   rulesEditor?.reset();
   couponEditor?.reset();

@@ -7,7 +7,7 @@ const flush=()=>new Promise(r=>setTimeout(r,20));
  const editor=w.TurniaMarketingRules.create({root,rpc:async(name,args)=>{calls.push({name,args});return response;}});
  editor.setContext({rid:'local-a',userId:'owner',name:'Local A',allowed:true});await flush();
  assert.equal(root.querySelectorAll('form[data-rule]').length,4);
- assert.match(root.textContent,/Simulación/);
+ assert.match(root.textContent,/simulación/i);
  const form=root.querySelector('[data-rule="happy_hour"]');form.elements.enabled.checked=true;form.elements.weekday.value='5';form.elements.local_time.value='11:00';form.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await flush();
  assert(calls.some(c=>c.name==='turnia_rules_save'&&c.args.p_kind==='happy_hour'&&c.args.p_document.weekday===5&&c.args.p_document.enabled===true));
  editor.setContext({rid:'local-b',userId:'worker',allowed:false});assert.equal(root.textContent,'');

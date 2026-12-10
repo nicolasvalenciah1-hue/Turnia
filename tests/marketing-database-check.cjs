@@ -6,6 +6,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await db.exec(fs.readFileSync('tests/fixtures/production-ledger-20261208.sql','utf8'));
  await db.exec("create role service_role; create table propina_private.turnia_worker_teams(restaurant_id uuid); create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb); create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $fn$ select exists(select 1 from public.propina_restaurants where id=rid and owner_id=auth.uid() and active and archived_at is null) $fn$;");
  await db.exec(fs.readFileSync('supabase/migrations/20261209040000_turnia_marketing_foundation.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261209194835_marketing_consent_recovery.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261209195211_marketing_review_console.sql','utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  await db.query('insert into auth.users values($1,$2)',[owner,new Date().toISOString()]);
  await db.query('insert into auth.users values($1,$2)',[other,new Date().toISOString()]);
@@ -64,6 +66,26 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await assert.rejects(()=>saveCampaign(r1,id,1,campaign,'draft'),/desactualizada/);
  await saveCampaign(r1,id,2,null,'cancelled');
  assert.equal((await listCampaigns(r1)).rows[0].result.campaigns[0].status,'cancelled');
+ // Explicit review is revision-bound, tenant-authorized and never enables sends.
+ const reviewGet=(r,source,sid)=>db.query('select turnia_marketing_review_get($1,$2,$3) result',[r,source,sid]);
+ const reviewSet=(r,source,sid,revision,approve,coupon=null)=>db.query('select turnia_marketing_review_set($1,$2,$3,$4,$5,$6) ok',[r,source,sid,revision,approve,coupon]);
+ const planned=(await saveCampaign(r1,null,0,{...campaign,planned_at:'2099-01-01T00:00:00Z'},'planned')).rows[0].id;
+ assert.equal((await reviewGet(r1,'campaign',planned)).rows[0].result.document.revision,1);
+ await assert.rejects(()=>reviewGet(r2,'campaign',planned),/Sin permiso/);
+ await assert.rejects(()=>reviewSet(r2,'campaign',planned,1,true),/Sin permiso/);
+ await assert.rejects(()=>reviewSet(r1,'campaign',planned,2,true),/desactualizado/);
+ await assert.rejects(()=>reviewSet(r1,'campaign',planned,1,true),/descuento/);
+ const terms={discount:10,valid_days:7,terms:'Una visita por persona'};
+ assert.equal((await reviewSet(r1,'campaign',planned,1,true,terms)).rows[0].ok,true);
+ const approved=(await reviewGet(r1,'campaign',planned)).rows[0].result.approval;
+ await reviewSet(r1,'campaign',planned,1,true,terms);
+ assert.equal((await reviewGet(r1,'campaign',planned)).rows[0].result.approval.approved_at,approved.approved_at,'Repeated approve is idempotent');
+ await saveCampaign(r1,planned,1,{...campaign,planned_at:'2099-01-01T00:00:00Z',subject:'Changed'},'planned');
+ await assert.rejects(()=>reviewSet(r1,'campaign',planned,1,true,terms),/desactualizado/);
+ assert.equal((await reviewGet(r1,'campaign',planned)).rows[0].result.approval.revision,1,'Old approval does not become revision 2');
+ await reviewSet(r1,'campaign',planned,2,false);
+ assert.equal((await reviewGet(r1,'campaign',planned)).rows[0].result.approval,null);
+ await assert.rejects(()=>db.query('select * from propina_private.turnia_marketing_review_events'),/permission denied/);
  const rules=r=>db.query('select turnia_rules_preview($1) result',[r]);
  const saveRule=(r,k,rev,doc)=>db.query('select turnia_rules_save($1,$2,$3,$4)',[r,k,rev,doc]);
  const rule={enabled:true,subject:'Happy Hour',body:'Te esperamos',weekday:4,local_time:'12:00'};
@@ -78,6 +100,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await assert.rejects(()=>saveRule(r1,'happy_hour',0,rule),/desactualizada/);
  await saveRule(r1,'welcome',0,{...rule,weekday:null});
  assert((await rules(r1)).rows[0].result.upcoming.every(x=>x.kind!=='welcome'));
+ await reviewSet(r1,'welcome','welcome',1,true);
+ assert.equal((await reviewGet(r1,'welcome','welcome')).rows[0].result.approval.revision,1);
+ await reviewSet(r1,'welcome','welcome',1,false);
+ await assert.rejects(()=>reviewSet(r1,'weekly','welcome',1,true),/desactualizado/);
  await saveRule(r1,'happy_hour',1,{...rule,enabled:false});
  assert.equal((await rules(r1)).rows[0].result.upcoming.length,0);
  await db.exec('reset role');

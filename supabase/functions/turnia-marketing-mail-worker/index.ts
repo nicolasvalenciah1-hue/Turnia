@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
   else{
    const link=(action:string,token:string)=>{const u=new URL("/marketing-preferencias.html",origin);u.hash=new URLSearchParams({action,token}).toString();return u.href;};
    const content=confirmationTemplate(job.name,job.restaurant_name,link("confirm",confirm),link("unsubscribe",unsubscribe));
-   const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+providerKey,"Content-Type":"application/json","Idempotency-Key":"turnia-confirm-"+job.contact_id},body:JSON.stringify({from,to:[job.email],...content}),signal:AbortSignal.timeout(15000)});
+   const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+providerKey,"Content-Type":"application/json","Idempotency-Key":"turnia-confirm-"+job.contact_id+"-"+job.attempt_id},body:JSON.stringify({from,to:[job.email],...content}),signal:AbortSignal.timeout(15000)});
    if(r.ok){const body=await r.json();if(typeof body.id==="string"&&body.id.length<=200){outcome="accepted";providerId=body.id;reason=null;}}
    else if([400,401,403,422,429].includes(r.status)){outcome="failed";reason="provider_"+r.status;}
   }

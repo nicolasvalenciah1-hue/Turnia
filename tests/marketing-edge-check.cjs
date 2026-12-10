@@ -65,5 +65,20 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  assert.equal(sent.headers['Idempotency-Key'],'turnia-promo-job');
  providerStatus=500;assert.equal((await (await worker(run())).json()).outcome,'uncertain');
  providerStatus=422;assert.equal((await (await worker(run())).json()).outcome,'failed');
+ // Each explicit confirmation request uses its own idempotency identity.
+ const confirmation=await load('turnia-marketing-mail-worker');let attempt='attempt-one';
+ respond=(url,data)=>{
+  if(url.endsWith('/turnia_confirmation_claim'))return {contact_id:'person',attempt_id:attempt,email:'synthetic@example.test',name:'Person',restaurant_name:'Local'};
+  if(url.endsWith('/turnia_confirmation_prepare')||url.endsWith('/turnia_confirmation_finish'))return true;
+  if(url==='https://api.resend.com/emails')return Response.json({id:'confirmation-'+attempt});
+  throw Error('Unexpected confirmation endpoint');
+ };
+ assert.equal((await (await confirmation(run())).json()).outcome,'accepted');
+ const firstConfirmation=requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1);
+ attempt='attempt-two';assert.equal((await (await confirmation(run())).json()).outcome,'accepted');
+ const secondConfirmation=requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1);
+ assert.equal(firstConfirmation.headers['Idempotency-Key'],'turnia-confirm-person-attempt-one');
+ assert.equal(secondConfirmation.headers['Idempotency-Key'],'turnia-confirm-person-attempt-two');
+ assert.notEqual(firstConfirmation.data.html,secondConfirmation.data.html);
  console.log('PASS marketing Edge simulation: signed webhook, one-click opt-out, disabled gates, coupon approval, provider outcomes; no real network');
 })().catch(e=>{console.error(e);process.exitCode=1;});

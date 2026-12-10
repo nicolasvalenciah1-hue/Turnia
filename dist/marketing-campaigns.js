@@ -3,7 +3,7 @@
  const esc=window.TurniaMenu.escape;
  const months=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2020,i,1))));
  const blank=()=>({id:null,revision:0,title:'',subject:'',body:'',audience:'all',birthday_month:null,cta:'menu',accent:'#167566',discount:null,planned_at:null,status:'draft'});
- const stateLabel={draft:'Borrador',planned:'Fecha prevista (sin envío)',cancelled:'Cancelada'};
+ const stateLabel={draft:'Borrador',planned:'Fecha prevista',cancelled:'Cancelada'};
  function create({root,rpc,onSessionError=()=>{}}){
  let ctx={allowed:false},generation=0,data=null,doc=blank(),page=0,busy=false,msg='';
  const active=v=>v===generation&&ctx.allowed;
@@ -22,10 +22,10 @@
  }
  function paint(){
  if(!ctx.allowed){root.replaceChildren();return;}
- root.innerHTML='<div class="page-heading"><div><p class="eyebrow">TURNIA MARKETING</p><h1>Campañas</h1><p class="muted">Diseña promociones para '+esc(ctx.name||'tu restaurante')+'.</p></div></div><p role="status" class="notice">'+esc(msg)+'</p><p class="notice">Modo preparación: ningún correo se enviará, incluso si guardas una fecha prevista.</p>'+
+ root.innerHTML='<div class="page-heading"><div><p class="eyebrow">TURNIA MARKETING</p><h1>Campañas</h1><p class="muted">Diseña promociones para '+esc(ctx.name||'tu restaurante')+'.</p></div></div><p role="status" class="notice">'+esc(msg)+'</p><p class="notice">Guardar una fecha no aprueba el envío. Revisa el contenido guardado y sus condiciones antes de autorizar su uso.</p>'+
  (!data?'<button type="button" data-campaign="reload" '+(busy?'disabled':'')+'>Actualizar</button>':
  '<div class="panel"><h2>Mis campañas</h2><button type="button" data-campaign="new" '+(busy?'disabled':'')+'>Nueva campaña</button> <button type="button" class="secondary" data-campaign="reload">Actualizar</button>'+
- (data.campaigns.length?'<ul>'+data.campaigns.map((c,i)=>'<li><strong>'+esc(c.title)+'</strong> · '+esc(stateLabel[c.status]||'Borrador')+(c.planned_at?' · '+esc(new Date(c.planned_at).toLocaleString('es-CL',{timeZone:'America/Santiago'})):'')+' <button type="button" class="ghost small" data-campaign="edit" data-index="'+i+'">Editar</button></li>').join('')+'</ul>':'<p class="muted">Todavía no hay campañas.</p>')+
+ (data.campaigns.length?'<ul>'+data.campaigns.map((c,i)=>'<li><strong>'+esc(c.title)+'</strong> · '+esc(stateLabel[c.status]||'Borrador')+(c.planned_at?' · '+esc(new Date(c.planned_at).toLocaleString('es-CL',{timeZone:'America/Santiago'})):'')+' <button type="button" class="ghost small" data-campaign="edit" data-index="'+i+'">Editar</button> <button type="button" class="secondary small" data-marketing-review="campaign" data-review-id="'+esc(c.id)+'">Revisar</button></li>').join('')+'</ul>':'<p class="muted">Todavía no hay campañas.</p>')+
  '<button type="button" class="secondary small" data-campaign="prev" '+(page===0?'disabled':'')+'>Anterior</button> <button type="button" class="secondary small" data-campaign="next" '+((page+1)*25>=data.total?'disabled':'')+'>Siguiente</button></div>'+
  '<div class="grid two"><div class="panel"><h2>'+(doc.id?'Editar campaña':'Nueva campaña')+'</h2><form id="campaignForm"><fieldset '+(busy?'disabled':'')+'>'+
  '<label>Nombre interno<input name="title" maxlength="100" required value="'+esc(doc.title)+'"></label>'+
@@ -49,7 +49,7 @@
  if(action!=='cancelled'){const form=root.querySelector('#campaignForm');if(!form.reportValidity())return;read(form);if(!doc.title.trim()||!doc.subject.trim()||!doc.body.trim()||doc.audience==='birthday_month'&&!doc.birthday_month){msg='Completa el nombre, asunto, mensaje y segmento.';paint();return;}if(action==='planned'&&(!doc.planned_at||Date.parse(doc.planned_at)<=Date.now())){msg='Selecciona una fecha futura.';paint();return;}}
  if(action==='cancelled'&&!window.confirm('¿Cancelar esta campaña?'))return;
  const v=++generation;busy=true;msg='Guardando…';paint();
- try{await rpc('turnia_campaign_save',{p_restaurant:ctx.rid,p_id:doc.id,p_revision:doc.revision,p_document:doc,p_action:action});if(!active(v))return;doc=blank();page=0;busy=false;await open(true);if(active(v+1)&&data){msg='Campaña guardada. No se enviaron correos.';paint();}}
+ try{await rpc('turnia_campaign_save',{p_restaurant:ctx.rid,p_id:doc.id,p_revision:doc.revision,p_document:doc,p_action:action});if(!active(v))return;doc=blank();page=0;busy=false;await open(true);if(active(v+1)&&data){msg='Campaña guardada. Puedes revisar esta versión desde la lista.';paint();}}
  catch(e){if(active(v)){onSessionError(e);busy=false;msg='No pudimos guardar. Revisa los campos o actualiza si otra sesión cambió la campaña.';paint();}}
  }
  root.addEventListener('input',e=>{if(e.target.closest('#campaignForm')&&!busy){read(e.target.form);preview();}});

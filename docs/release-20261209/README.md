@@ -14,7 +14,17 @@
 | Activos de prueba apuntaban a producción | Generador staging con rechazo de proyecto/clave productiva y salida separada | tests/staging-build-check.cjs |
 | Suite solo PGlite/Node no probaba carreras reales | PostgreSQL nativo, dos conexiones, Deno HTTP con salida de red bloqueada | npm run test:postgres / test:edge-runtime |
 
-La migración aditiva nueva es `20261209140654_release_reservation_hardening.sql`. No reescribe filas ni habilita servicios. Los escenarios de PostgreSQL usan identidad Auth y tablas Storage sintéticas; no son una restauración completa de Supabase. Deno local no acredita el gateway alojado, CAPTCHA, entrega al buzón ni pagos de Mercado Pago.
+La primera migración aditiva de la auditoría es `20261209140654_release_reservation_hardening.sql`. No reescribe filas ni habilita servicios. Los escenarios de PostgreSQL usan identidad Auth y tablas Storage sintéticas; no son una restauración completa de Supabase. Deno local no acredita el gateway alojado, CAPTCHA, entrega al buzón ni pagos de Mercado Pago.
+
+## Continuación: consentimiento y revisión comercial
+
+Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recovery.sql` y `20261209195211_marketing_review_console.sql`. No se aplicaron a producción.
+
+- Registro repetido: recupera enlaces caducados o fallidos mediante solicitud explícita; nueva suscripción exige confirmar de nuevo. Máximo tres solicitudes por contacto/24 horas y 50 por restaurante/10 minutos; espera mínima de diez minutos. No reenvía mientras hay un enlace vigente o trabajo en curso. Las respuestas por cuota/contacto son genéricas.
+- El formulario público no sobrescribe nombre/cumpleaños de un contacto existente ni levanta supresión por rebote. Conserva los enlaces de baja y archiva intentos previos; los webhooks tardíos siguen resolviendo el contacto correcto. Cada intento explícito tiene clave de idempotencia propia.
+- Campañas y reglas: botón Revisar abre el contenido guardado en servidor, condiciones del cupón y programación. Propietario/administrador puede aprobar o retirar aprobación. La revisión queda ligada a la versión; la base rechaza contenido cambiado mientras el revisor esperaba. Registro de actor y snapshot privado. No exige dos personas distintas; no se presenta como segregación de funciones.
+- Aprobar no habilita servicios externos. Retirar aprobación no puede retirar correos ya entregados ni detener con certeza una llamada al proveedor en curso.
+- Evidencia adicional: `tests/marketing-recovery-check.cjs`, `tests/marketing-review-check.cjs`, ampliación de pruebas SQL/Edge y carreras en PostgreSQL nativo. `evidence/*-current.txt` contiene la ejecución de esta continuación; revisar su salida y CI del commit final.
 
 ## Estado real de módulos
 
@@ -22,8 +32,8 @@ La migración aditiva nueva es `20261209140654_release_reservation_hardening.sql
 |---|---|---|
 | Turnos, propinas, Excel, soporte | Implementado; regresión local/PGlite y PostgreSQL nativo | Smoke alojado y respaldo productivo restaurable antes del lanzamiento |
 | Carta y QR | Ya publicado; regresión automatizada | Subcategorías; carga real de fotos y móviles físicos |
-| Registro y consentimiento | Implementado; probado con simulación y PostgreSQL local | Recuperación de confirmaciones caducadas, nueva suscripción, política aprobada, CAPTCHA/buzón real |
-| Campañas y automatizaciones | Implementado; pruebas simuladas/locales | Interfaz de aprobación, cuotas globales del proveedor, operación y entregabilidad |
+| Registro y consentimiento | Implementado; probado con simulación y PostgreSQL local | Política aprobada, CAPTCHA/buzón real, gestión de derechos y retención |
+| Campañas y automatizaciones | Implementado; pruebas simuladas/locales | Cuotas globales del proveedor, operación y entregabilidad |
 | Cupones | Implementado; canje concurrente en PostgreSQL local | Recorrido de garzón con Auth real y piloto |
 | Reservas internas | Implementado; PostgreSQL local, concurrencia y UI simulada | Roles de recepción, prueba alojada, dispositivos |
 | Solicitudes y correo de reservas | Implementado; simulación y puertas HTTP Deno | CAPTCHA, correo, cron y conciliación reales |
@@ -38,7 +48,7 @@ La migración aditiva nueva es `20261209140654_release_reservation_hardening.sql
 
 Render sirve `dist` desde main y despliega automáticamente al integrar. Su comando observado solo revisa app.js y sw.js; no sustituye CI. No fusionar #54 sin autorización. Supabase productivo usa PostgreSQL 17.11; pruebas locales usan 17.12. El historial remoto de migraciones difiere de los nombres locales: no ejecutar reset ni aplicar todo el directorio a producción.
 
-La consulta posterior a la solicitud de staging mostró únicamente la rama predeterminada `main`, cuyo project_ref es el productivo. **No usarla como staging.** No se obtuvo un resultado final verificable de aquella solicitud; comprobar facturación y estado antes de repetir una creación.
+La consulta posterior a la solicitud de staging mostró únicamente la rama predeterminada `main`, cuyo project_ref es el productivo. **No usarla como staging.** No se obtuvo un resultado final verificable de aquella solicitud. La nueva consulta sigue mostrando solo main. Nicolás autorizó cotizar en Mutavia; la cotización de rama es USD 0,01344/hora. Crear la rama aún requiere aceptación expresa de ese costo.
 
 Asesores productivos: protección de contraseñas filtradas deshabilitada; 11 funciones públicas SECURITY DEFINER requieren revisión individual; pg_net en public; 4 advertencias de políticas permisivas múltiples; índices de claves foráneas pendientes. Tablas privadas sin políticas pueden ser intencionales cuando no hay grants directos. No eliminar índices ni permisos por una advertencia sin probar sus consumidores.
 

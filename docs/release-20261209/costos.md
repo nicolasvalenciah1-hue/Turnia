@@ -1,6 +1,6 @@
 # Costos y precios — estimación, no contratación
 
-Consultado el 9 diciembre 2026. Importes de proveedores en USD; no convertir a CLP sin fijar tipo de cambio, impuestos y comisión de pago. No se contrataron planes.
+Consultado el 9 diciembre 2026. Importes de proveedores en USD; no convertir a CLP sin fijar tipo de cambio, impuestos y comisión de pago. No se contrataron planes. Cotización específica consultada para una rama en Mutavia: USD 0,01344/hora (USD 0,32256/día; USD 9,6768 por 30 días continuos), aparte de otros consumos aplicables. Se autorizó la consulta, pero aún no su creación con costo.
 
 | Concepto | Referencia | Limitación |
 |---|---|---|
