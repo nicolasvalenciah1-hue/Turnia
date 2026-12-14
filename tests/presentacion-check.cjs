@@ -4,7 +4,7 @@ const build=require('../scripts/presentacion/build.cjs');
 const errors=[];
 const consoleUI=new VirtualConsole();
 consoleUI.on('jsdomError',err=>{errors.push(err);console.log(err.detail||err.message)});
-const dom=new JSDOM(build(),{url:'file:///Turnia-Demo.html',runScripts:'dangerously',virtualConsole:consoleUI,beforeParse(w){
+const dom=new JSDOM(build().replace('function splitExplanation(', 'window.splitExplanation = splitExplanation; function splitExplanation('),{url:'file:///Turnia-Demo.html',runScripts:'dangerously',virtualConsole:consoleUI,beforeParse(w){
   w.TextEncoder=TextEncoder;w.structuredClone=structuredClone;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.confirm=()=>true;
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
   w.HTMLDialogElement.prototype.close=function(){this.open=false;};
@@ -18,6 +18,22 @@ const next=()=>click('#demoNext');
   await tick();assert.equal(errors.length,0);assert(q('#home:not(.hide)'));assert.match(q('#monthTotal').textContent,/\d/);
   await next();assert(q('#distribution:not(.hide)'));assert.equal(q('#payouts').children.length,6);
   assert.deepEqual(Array.from(q('#payouts').children,r=>Number(r.lastElementChild.textContent.replace(/\D/g,''))).sort((a,b)=>a-b),[12000,12000,15600,18000,31200,31200]);
+  const breakdown=q('#splitExplanation');
+  assert.match(breakdown.querySelector('summary').textContent,/calculó/);
+  assert.equal(breakdown.querySelectorAll('section').length,3);
+  assert.match(breakdown.textContent,/Garzones.*78.000/);
+  assert.match(breakdown.textContent,/Camila Soto · 4 de 20 horas · .*15.600/);
+  const explain=dom.window.splitExplanation;
+  const rows=[{area_id:'a',area_name:'Sala',worker_id:1,worker_name:'<img>',hours:8,calculated_clp:3333},
+    {area_id:'a',area_name:'Sala',worker_id:2,worker_name:'B',hours:8,calculated_clp:6667}];
+  const weighted=explain(rows,[{worker_id:1,participation:0.5},{worker_id:2,participation:1}]);
+  assert.match(weighted,/8 h × 50% = 4 de 12 horas ponderadas/);
+  assert.match(weighted,/&lt;img&gt;/);
+  assert(!weighted.includes('<img>'));
+  assert(!explain(rows,[]).includes('de 16 horas'));
+  assert.equal(explain([],[]),'');
+  q('#payoutDate').value='2001-01-01';q('#payoutDate').onchange();
+  assert.equal(breakdown.textContent,'');
   await next();assert.match(q('#weeklyStats').textContent,/\d/);
   await next();assert(q('#menuQR svg'));await click('[data-guest]');
   assert.equal(q('#publicMenuItems').querySelectorAll('article').length,6);

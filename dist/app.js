@@ -770,6 +770,40 @@ $('attendance').addEventListener('change',renderAttendanceCount);
 $('amount').addEventListener('input',renderAttendanceCount);
 $('shiftHours').addEventListener('input',renderAttendanceCount);
 
+// Explain the saved amounts only. Never apply today's area rules to historical payouts.
+function splitExplanation(rows, savedShifts) {
+  const groups = new Map();
+  const byWorker = new Map(savedShifts.map(s => [s.worker_id, s]));
+  const number = n => n.toLocaleString('es-CL', {maximumFractionDigits: 4});
+  for (const row of rows) {
+    const key = row.area_id || row.area_name;
+    if (!groups.has(key)) groups.set(key, {name:row.area_name, total:0, weighted:0, members:[]});
+    const group = groups.get(key);
+    const hours = Number(row.hours);
+    const share = Number(byWorker.get(row.worker_id)?.participation ?? 1);
+    group.weighted += hours * share;
+    group.total += Number(row.calculated_clp);
+    group.members.push({row, hours, share});
+  }
+  if (!groups.size) return '';
+  const sections = Array.from(groups.values(), group => {
+    const simple = group.members.every(m => m.share === 1);
+    const units = simple ? 'horas' : 'horas ponderadas';
+    const members = group.members.map(({row,hours,share}) => {
+      const amount = Number(row.calculated_clp);
+      const weight = hours * share;
+      const matches = group.weighted > 0 && Math.abs(group.total * weight / group.weighted - amount) < 1;
+      const shareText = simple ? number(hours) : number(hours)+' h × '+number(share*100)+'% = '+number(weight);
+      const basis = matches ? shareText+' de '+number(group.weighted)+' '+units : number(hours)+' h · '+number(share*100)+'% de participación';
+      return `<li><strong>${safe(row.worker_name)}</strong> · ${basis} · <b>${clp(amount)}</b></li>`;
+    }).join('');
+    return `<section><h3>${safe(group.name)} · ${clp(group.total)}</h3><ul>${members}</ul></section>`;
+  }).join('');
+  return `<details class="spaced" style="overflow-wrap:anywhere"><summary style="cursor:pointer;color:var(--ink);font-weight:700;padding:12px 0">¿Cómo se calculó el reparto?</summary>
+    <p class="state-text">El fondo de cada área se reparte según las horas trabajadas y la participación. Por ejemplo, 4 horas al 50% cuentan como 2 horas ponderadas. Los montos guardados incluyen el redondeo a pesos.</p>
+    ${sections}<p class="state-text">Las propinas especiales se muestran por separado en la tabla.</p></details>`;
+}
+
 function renderPayouts() {
   const day = days.find(d => d.work_date === $('payoutDate').value);
   const extras=day?specialRows.filter(p=>p.work_date===day.work_date&&p.scope==='DAY'):[];
@@ -777,6 +811,7 @@ function renderPayouts() {
   const data = day ? [...payouts.filter(p => p.day_id === day.id),...extras.map(p=>({...p,special:true,calculated_clp:p.amount_clp}))] : [];
   const assigned = data.reduce((n,p) => n + Number(p.calculated_clp), 0);
   $('summary').innerHTML = day ? `<div><small>Total de la jornada</small><strong>${clp(gross)}</strong></div><div><small>Distribuido</small><strong>${clp(assigned)}</strong></div><div><small>Sin asignar</small><strong>${clp(gross-assigned)}</strong></div>` : '<p class="muted" style="margin:0">Todavía no hay una jornada guardada para esta fecha.</p>';
+  $('splitExplanation').innerHTML = day ? splitExplanation(data.filter(p => !p.special), shifts.filter(s => s.day_id === day.id)) : '';
   $('payouts').innerHTML = data.map(p => {
     if(p.special)return `<tr><td>${safe(p.worker_name)}</td><td>${safe(p.area_name)}</td><td colspan="3">Propina especial</td><td class="money">${clp(p.calculated_clp)}</td></tr>`;
     const shift = shifts.find(s => s.day_id === p.day_id && s.worker_id === p.worker_id);
