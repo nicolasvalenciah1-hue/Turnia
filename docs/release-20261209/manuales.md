@@ -35,3 +35,9 @@ En Reservas, selecciona el día y abre «Correos de reservas». Revisa el nombre
 «Aceptado por el proveedor» no garantiza que el cliente haya recibido o leído el mensaje. Ante un resultado por comprobar, revisa el envío antes de contactar al cliente para evitar comunicaciones duplicadas. El panel no reenvía mensajes. «Actualizar» vuelve a consultar el estado. Si aparece un error, la agenda puede seguir utilizándose, pero el estado de correo no está disponible.
 
 La activación local de correos requiere también el servicio de envío configurado. Esta incorporación aún necesita validación alojada y en dispositivos antes de publicarse.
+
+## Organizar subcategorías de la carta
+
+En Carta digital, pulsa «+ Subcategoría» dentro de una categoría y escribe su nombre. Por ejemplo, en Bebidas crea Cafés, Jugos y Cócteles. En cada producto usa «Subcategoría del producto» para asignarlo, o elige «Sin subcategoría». Las flechas del grupo cambian su orden. Los productos sin grupo aparecen primero y los grupos vacíos no se muestran a los visitantes.
+
+«Quitar subcategoría» conserva sus productos sin grupo. Guarda el borrador y revisa la vista previa. Publica cuando esté listo: el QR sigue siendo el mismo. Esta ampliación está en desarrollo y aún no está disponible en la aplicación publicada.

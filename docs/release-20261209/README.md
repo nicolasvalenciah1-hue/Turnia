@@ -31,13 +31,13 @@ Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recove
 | Módulo | Clasificación de esta entrega | Pendiente para esta ampliación |
 |---|---|---|
 | Turnos, propinas, Excel, soporte | Implementado; regresión local/PGlite y PostgreSQL nativo | Smoke alojado y respaldo productivo restaurable antes del lanzamiento |
-| Carta y QR | Ya publicado; publicación, pausa y fotos probadas en staging | Subcategorías; interfaz y móviles físicos |
+| Carta y QR | Base publicada; subcategorías implementadas y probadas localmente | Validación alojada de subcategorías; interfaz y móviles físicos |
 | Registro y consentimiento | Implementado; probado con simulación y PostgreSQL local | Política aprobada, CAPTCHA/buzón real, gestión de derechos y retención |
-| Campañas y automatizaciones | Implementado; pruebas simuladas/locales | Cuotas globales del proveedor, operación y entregabilidad |
+| Campañas y automatizaciones | Implementado; cuotas compartidas probadas en PostgreSQL local | Operación, configuración de cuotas y entregabilidad alojadas |
 | Cupones | Implementado; canje concurrente en PostgreSQL local | Recorrido de garzón con Auth real y piloto |
 | Reservas internas | Concurrencia e idempotencia probadas por API en staging | Roles de recepción, recorrido completo de interfaz y dispositivos |
 | Solicitudes y correo de reservas | Implementado; simulación y puertas HTTP Deno | CAPTCHA, correo, cron y conciliación reales |
-| Plano interactivo | Pendiente | Editor y accesibilidad; no confundir tarjetas de mesas con plano |
+| Plano interactivo | Implementado por casillas y probado localmente | Validación alojada y dispositivos; no incluye arrastre |
 | Garantías/Mercado Pago | Probado en simulación, NO operativo | Holds, checkout y webhook integrados, sandbox real, conciliación y devoluciones |
 | Planes | Catálogo y límites parciales implementados | Renovación/facturación, derechos completos, precios aprobados |
 | Administración MUTAVIA | Paneles existentes conservados | Consola SaaS integral, consumo e ingresos conciliados |
@@ -74,3 +74,7 @@ Ejecutar `node scripts/presentacion/build.cjs ../Turnia-Demo.html` desde la raí
 El botón Siguiente recorre la liquidación de $120.000, el cierre semanal, la carta de Olivo, la agenda, los contactos, una campaña y el canje OLIVO15. Reiniciar descarta los cambios. El QR contiene el menú como texto de ejemplo. Para mostrar el formulario opcional, elegir Ver como cliente y abrir el club. Solo admite correos ficticios @example.invalid. La inscripción queda pendiente. La agenda admite cambios locales y los cupones se simulan en memoria. No usar estas cifras como datos comerciales ni esta prueba como validación de servicios, pagos, control de concurrencia o RLS.
 
 En Chrome se revisaron el recorrido de escritorio y vistas a 360, 375 y 390 px. Se corrigió en la rama la falta de separación del nombre y el tamaño del grupo en Reservas y se adaptó la agenda móvil a tarjetas. Falta probar en equipos físicos. El PR sigue separado de producción.
+
+## Incorporaciones del 14 de diciembre de 2026
+
+La agenda incorpora filtros, plano por casillas y estado de correos de reservas. Marketing añade control compartido de envíos. La carta incorpora subcategorías opcionales con conservación de productos y QR. Estas ampliaciones pertenecen a la rama de desarrollo y tienen pruebas locales; no están incluidas en la evidencia del entorno alojado pausado. Consultar las últimas secciones de los documentos de carta, Marketing y Reservas para migraciones y límites. El estado de esta tabla no acredita publicación de las ampliaciones.
