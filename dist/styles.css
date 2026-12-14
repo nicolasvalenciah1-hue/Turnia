@@ -450,3 +450,18 @@
 .area-delete-tools button.danger{min-width:150px}
 .area-row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){.area-delete-tools{padding:16px}.area-delete-tools .grid.two{grid-template-columns:1fr}.area-delete-tools button.danger{width:100%}}
+
+/* A guest name, headcount and contact must remain distinguishable on small screens. */
+.booking-agenda .booking-party{display:block;overflow-wrap:anywhere;margin-top:4px}
+.booking-agenda td:nth-child(2){overflow-wrap:anywhere}
+@media(max-width:700px){
+ #reservationsAgenda table.booking-agenda{min-width:0;width:100%;display:block}
+ .booking-agenda thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .booking-agenda tbody{display:grid;gap:12px}
+ .booking-agenda tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:12px;gap:8px}
+ .booking-agenda td{border:none;white-space:normal;padding:0;min-width:0}
+ .booking-agenda td:nth-child(2){grid-column:1/-1;grid-row:1;font-weight:700;font-size:16px}
+ .booking-agenda td:nth-child(4){grid-column:1/-1;color:var(--teal);font-weight:600}
+ .booking-agenda td:last-child{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+ .booking-agenda td:last-child button{min-height:42px;flex:auto}
+}

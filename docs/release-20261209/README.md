@@ -42,13 +42,13 @@ Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recove
 | Planes | Catálogo y límites parciales implementados | Renovación/facturación, derechos completos, precios aprobados |
 | Administración MUTAVIA | Paneles existentes conservados | Consola SaaS integral, consumo e ingresos conciliados |
 | Legal | Borradores para revisión | Identidad contractual, responsables, plazos, menores y revisión jurídica |
-| Staging alojado | Instalado; seis bloques de pruebas API alojadas aprobados | Interfaz alojada, recorridos completos y proveedores pendientes |
+| Staging alojado | Pausado tras seis bloques de pruebas API aprobados | Interfaz autenticada, recorridos completos y proveedores pendientes |
 
 ## Infraestructura y seguridad observadas
 
 Render sirve `dist` desde main y despliega automáticamente al integrar. Su comando observado solo revisa app.js y sw.js; no sustituye CI. No fusionar #54 sin autorización. Supabase productivo usa PostgreSQL 17.11; pruebas locales usan 17.12. El historial remoto de migraciones difiere de los nombres locales: no ejecutar reset ni aplicar todo el directorio a producción.
 
-La rama temporal no pudo crearse: Supabase requiere Pro para Branching. Tras autorización de hasta tres días, se comprobó una alternativa cotizada en USD 0 y se creó un proyecto aislado saludable: `nyqbftnnbdqiiipvkixo`. No se contrató Pro ni se creó la rama pagada. La estructura y los módulos nuevos están instalados; seis bloques de API/Auth/Storage/gateway pasaron con datos sintéticos. Pausa programada para el 12 de diciembre a las 20:27, hora de Chile. Ver [estado y límites de staging](staging.md).
+La rama temporal no pudo crearse: Supabase requiere Pro para Branching. Tras autorización de hasta tres días, se comprobó una alternativa cotizada en USD 0 y se creó un proyecto aislado saludable: `nyqbftnnbdqiiipvkixo`. No se contrató Pro ni se creó la rama pagada. La estructura y los módulos nuevos están instalados; seis bloques de API/Auth/Storage/gateway pasaron con datos sintéticos. El 12 de diciembre se verificaron la pausa de Supabase y la suspensión del sitio QA en Render. Ver [estado y límites de staging](staging.md).
 
 Asesores productivos: protección de contraseñas filtradas deshabilitada; 11 funciones públicas SECURITY DEFINER requieren revisión individual; pg_net en public; 4 advertencias de políticas permisivas múltiples; índices de claves foráneas pendientes. Tablas privadas sin políticas pueden ser intencionales cuando no hay grants directos. No eliminar índices ni permisos por una advertencia sin probar sus consumidores.
 
@@ -65,3 +65,12 @@ El primer bundle provenía de un clon superficial y su restauración detectó un
 La CI incorpora los controles nuevos. Los resultados de una ejecución final deben consultarse en el PR, no inferirse del texto de esta auditoría. Los archivos de evidencia se generan localmente; los logs públicos no deben incluir secretos o datos de clientes.
 
 Consultar [manuales](manuales.md), [despliegue y reversión](despliegue.md), [borradores legales](legal-borradores.md) y [costos](costos.md).
+
+
+## Demostración del 15 de diciembre
+
+Ejecutar `node scripts/presentacion/build.cjs ../Turnia-Demo.html` desde la raíz para generar un archivo autónomo. El exportador usa el cliente de esta rama y reemplaza la conexión por datos ficticios en memoria. La política de contenido impide las conexiones y no se registra el service worker. El artefacto generado se mantiene fuera de dist. Probar con `node tests/presentacion-check.cjs` o `npm test`.
+
+El botón Siguiente recorre la liquidación de $120.000, el cierre semanal, la carta de Olivo, la agenda, los contactos, una campaña y el canje OLIVO15. Reiniciar descarta los cambios. El QR contiene el menú como texto de ejemplo. Para mostrar el formulario opcional, elegir Ver como cliente y abrir el club. Solo admite correos ficticios @example.invalid. La inscripción queda pendiente. La agenda admite cambios locales y los cupones se simulan en memoria. No usar estas cifras como datos comerciales ni esta prueba como validación de servicios, pagos, control de concurrencia o RLS.
+
+En Chrome se revisaron el recorrido de escritorio y vistas a 360, 375 y 390 px. Se corrigió en la rama la falta de separación del nombre y el tamaño del grupo en Reservas y se adaptó la agenda móvil a tarjetas. Falta probar en equipos físicos. El PR sigue separado de producción.

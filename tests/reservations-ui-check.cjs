@@ -11,7 +11,7 @@ const flush=()=>new Promise(r=>setTimeout(r,20));
  const sent=calls.find(c=>c.name==='turnia_booking_save');assert(sent);assert.equal(sent.args.p_document.party_size,3);assert.equal(sent.args.p_document.local_start,'2099-01-01T19:00');assert.equal(sent.args.p_restaurant,'local-a');
  assert.equal(root.querySelector('#bookingForm'),null);
  sample.bookings=[{id:'existing',revision:2,table_id:'t',table_ids:['t'],guest_name:'Reserva existente',guest_contact:'',party_size:2,starts_at:'2099-01-01T22:00:00Z',ends_at:'2099-01-01T23:30:00Z',source:'manual',status:'confirmed',note:''}];
- await editor.open(true);root.querySelector('[data-booking="edit"]').click();
+ await editor.open(true);assert.equal(root.querySelector('.booking-agenda .booking-party').textContent,'2 personas');root.querySelector('[data-booking="edit"]').click();
  f=root.querySelector('#bookingForm');assert(f,'Editing an existing booking opens the populated form');assert.equal(f.elements.guest_name.value,'Reserva existente');
  f.elements.guest_name.value='Reserva corregida';f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await flush();
  assert(calls.some(c=>c.name==='turnia_booking_save'&&c.args.p_id==='existing'&&c.args.p_revision===2&&c.args.p_document.table_ids[0]==='t'&&c.args.p_document.guest_name==='Reserva corregida'));
