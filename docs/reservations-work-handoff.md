@@ -60,3 +60,13 @@ Esta sección reemplaza los pendientes anteriores en lo que se refiere a las fun
 - Los filtros se conservan al actualizar la misma agenda. Se eliminan al cambiar de día, usuario o restaurante y al perder acceso. No se envía la búsqueda al servidor ni se guarda en el navegador.
 - Si el servidor confirma el cambio pero falla la lectura posterior, se oculta la agenda anterior. Pulsar Actualizar repite la lectura sin reenviar el cambio.
 - Sin migraciones ni cambios de permisos. Pruebas de interfaz en tests/reservations-ui-check.cjs. Pendiente revisión visual en dispositivos y validación alojada antes de publicar.
+
+## Plano interactivo de salones, 14 de diciembre de 2026
+
+En Reservas, elige una fecha y despliega Plano de mesas. Si no hay mesas activas en un salón habilitado, configura primero el salón y las mesas. Selecciona una mesa en Sin ubicar o en la cuadrícula. Revisa capacidad, reservas pendientes, confirmadas o en mesa, y bloqueos de esa mesa o del local para el día de servicio en hora de Santiago. Una reserva combinada figura en todas sus mesas. La agenda conserva los nombres y contactos. El plano muestra los intervalos guardados en la última actualización. No certifica disponibilidad ni registra llegadas.
+
+Elige una casilla vacía para colocar o mover la mesa con ratón, teclado o pantalla táctil. Cada salón admite seis columnas y hasta 24 filas. Las filas vacías adicionales son temporales. Quitar del plano devuelve la mesa a Sin ubicar y conserva sus reservas. La distribución es común a todas las fechas. Cambiar una mesa de salón o deshabilitarla borra su ubicación.
+
+Aplicar primero 20261214043000_booking_floor.sql sobre la secuencia completa en pruebas. Las mesas existentes parten sin posición. La lectura de la agenda incluye posición y revisión. La escritura requiere el mismo permiso administrativo y bloqueo transaccional que la edición de mesas. Ante una revisión antigua o casilla ocupada, actualizar y repetir la selección. El servidor no modifica reservas al mover una mesa.
+
+Validación local con tests/reservations-ui-check.cjs, tests/reservations-database-check.cjs, tests/release-native-check.cjs y tests/staging-baseline-check.cjs. Antes de producción verificar en entorno alojado con dos administradores y en Safari móvil, Android y escritorio. No se han activado pagos ni correo. Para revertir la interfaz recuperar el cliente anterior y conservar la migración aditiva y las posiciones guardadas. No retirar columnas con datos.

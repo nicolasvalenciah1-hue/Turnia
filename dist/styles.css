@@ -465,3 +465,18 @@
  .booking-agenda td:last-child{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
  .booking-agenda td:last-child button{min-height:42px;flex:auto}
 }
+
+#bookingFloor summary{cursor:pointer;font-weight:700;font-size:1.12rem;padding:8px 0}
+#roomPlan{min-width:0;overflow-wrap:anywhere}
+#roomPlan label{margin-top:12px}
+#roomPlan .floor-scroll{overflow:auto;margin:14px 0;max-height:62vh;overscroll-behavior:contain}
+#roomPlan .floor-grid,#roomPlan .floor-tray{display:grid;gap:8px;padding:5px}
+#roomPlan .floor-grid{grid-template-columns:repeat(6,minmax(98px,1fr));min-width:638px;background:#eff3f5;border-radius:12px}
+#roomPlan .floor-tray{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin-block:10px}
+#roomPlan [data-floor-table],#roomPlan .floor-grid button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:76px;padding:7px;background:white;color:#14283f;box-shadow:none;border:1px solid #a6b8c3;white-space:normal;font-size:14px}
+#roomPlan button[data-kind=seated]{background:#d4f4ea;border-color:#16725c}
+#roomPlan button[data-kind=planned]{background:#e1efff;border-color:#5378a0}
+#roomPlan button[data-kind=blocked]{background:#fff0d3;border-color:#ad7028}
+#roomPlan button[aria-pressed=true],#roomPlan button:focus-visible{outline:3px solid #066e72;outline-offset:1px}
+#roomPlan .floor-grid button[data-slot]{border:1px dashed #719199;background:transparent;font-size:21px}
+#roomPlan .floor-grid button[data-slot]:enabled:hover{background:#d4f4ea}
