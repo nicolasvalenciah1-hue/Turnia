@@ -9,7 +9,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
- for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -78,6 +78,64 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  await a.query('commit');assert.match((await reviewWaiting).error?.message||'',/desactualizado/);
  assert.equal(await val(a,"select turnia_marketing_review_set($1,'campaign',$2,2,true,null) value",[r,campaign]),true);
  await assert.rejects(()=>val(v,"select turnia_marketing_review_get($1,'campaign',$2) value",[r,campaign]),/Sin permiso/);
+ // Shared provider capacity across two restaurants. No external network.
+ const service=async()=>{const c=await db.connection();connections.push(c);await c.query('set role service_role');return c;};
+ const svc1=await service(),svc2=await service();
+ const nextMail=c=>val(c,'select turnia_confirmation_claim() value');
+ const claimPromo=c=>val(c,'select turnia_promo_claim($1) value',[r]);
+ const planPromo=c=>val(c,'select turnia_promo_plan($1) value',[r]);
+ await assert.rejects(()=>nextMail(v),/permission denied/);
+ await assert.rejects(()=>svc1.query('select turnia_marketing_public.claim_confirmation()'),/permission denied/);
+ assert.equal((await nextMail(svc1)).reason,'not_configured');
+ await db.query("insert into propina_private.turnia_marketing_settings(restaurant_id,consent_version,enabled,privacy_url,captcha_site_key) values($1,'test-v1',true,'https://example.test/privacy','synthetic-test-site-key')",[r2]);
+ for(const [rid,uid] of [[r,owner],[r2,other]]){
+   await db.query("insert into propina_private.turnia_menus(restaurant_id,draft,published,published_at,updated_by) values($1,'{}','{}',now(),$2)",[rid,uid]);
+   const cid=uuid();
+   await db.query("insert into propina_private.turnia_marketing_contacts(id,restaurant_id,name,email,consent_version) values($1,$2,'Contacto','pending@example.test','test-v1')",[cid,rid]);
+   await db.query("insert into propina_private.turnia_marketing_confirmation_queue(restaurant_id,contact_id) values($1,$2)",[rid,cid]);
+ }
+ await db.exec('insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(1,10,20,5)');
+ const raceMail=await Promise.all([nextMail(svc1),nextMail(svc2)]);
+ assert.equal(raceMail.filter(x=>x?.attempt_id).length,1);
+ assert.equal(raceMail.filter(x=>x?.reason==='budget').length,1);
+ assert.equal(await val(db.client,"select count(*)::int value from propina_private.turnia_marketing_confirmation_queue where status='queued'"),1);
+ await db.exec("update propina_private.turnia_mail_slots set claimed_at=now()-interval '2 minutes';update propina_private.turnia_mail_budget set per_day=1,promo_per_day=1");
+ assert.equal((await nextMail(svc2)).reason,'budget');
+ await db.exec("update propina_private.turnia_mail_slots set claimed_at=now()-interval '25 hours';update propina_private.turnia_mail_budget set per_31_days=1");
+ assert.equal((await nextMail(svc2)).reason,'budget');
+ await db.exec("update propina_private.turnia_mail_slots set claimed_at=now()-interval '32 days'");
+ const another=await nextMail(svc1);
+ assert.notEqual(another.restaurant_id,raceMail.find(x=>x.attempt_id).restaurant_id);
+ assert.equal(await val(db.client,'select count(*)::int value from propina_private.turnia_mail_slots'),1);
+ await db.exec('update propina_private.turnia_mail_budget set per_minute=20,per_day=10,per_31_days=50,promo_per_day=5');
+ assert.equal(await nextMail(svc1),null);
+ assert.equal(await val(db.client,'select count(*)::int value from propina_private.turnia_mail_slots'),1);
+ // A birthday and a welcome scheduled in Chile. One approved event per recipient.
+ await db.query("update propina_private.turnia_marketing_settings set promotions_enabled=true,promotions_start_at=now()-interval '3 days',automatic_coupons_enabled=true where restaurant_id=$1",[r]);
+ await db.query("update propina_private.turnia_marketing_contacts set confirmed_at=now()-interval '4 days',birthday_month=extract(month from (now() at time zone 'America/Santiago')::date+7),birthday_day=extract(day from (now() at time zone 'America/Santiago')::date+7) where id=$1",[contact]);
+ const newContact=uuid();
+ await db.query("insert into propina_private.turnia_marketing_contacts(id,restaurant_id,name,email,status,consent_version,confirmed_at) values($1,$2,'Alta','welcome@example.test','subscribed','test-v1',now()-interval '1 minute')",[newContact,r]);
+ for(const kind of ['welcome','birthday']){
+   await a.query('select turnia_rules_save($1,$2,0,$3)',[r,kind,{subject:'Automática',enabled:true,weekday:null,local_time:'00:00',body:'Mensaje de prueba'}]);
+   await a.query('select turnia_marketing_review_set($1,$2,$2,1,true,$3)',[r,kind,kind==='birthday'?{discount:10,valid_days:7,terms:'Una visita'}:null]);
+ }
+ await db.query("update propina_private.turnia_marketing_approvals set approved_at=now()-interval '2 days' where restaurant_id=$1 and source in ('birthday','welcome')",[r]);
+ const planned=await Promise.all([planPromo(svc1),planPromo(svc2)]);
+ assert.equal(planned[0]+planned[1],2);
+ assert.equal(await planPromo(svc1),0);
+ const jobs=await Promise.all([claimPromo(svc1),claimPromo(svc2)]);
+ const welcome=jobs.find(j=>j.email==='welcome@example.test'),birthday=jobs.find(j=>j.email==='customer@example.test');
+ assert(welcome&&birthday);
+ const prepare=(j,char)=>val(svc1,'select turnia_promo_prepare_coupon($1,$2,$3) value',[j.id,j.attempt_id,char.repeat(64)]);
+ await db.query("update propina_private.turnia_marketing_contacts set status='unsubscribed',unsubscribed_at=now() where id=$1",[newContact]);
+ assert.equal(await prepare(welcome,'e'),null);
+ const gift=await prepare(birthday,'f');assert.equal(gift.coupon.discount,10);
+ assert.equal(await prepare(birthday,'f'),null);
+ await db.query("update propina_private.turnia_marketing_contacts set mail_suppressed_at=now() where id=$1",[contact]);
+ const current=await val(a,'select turnia_rules_preview($1) value',[r]);
+ assert.equal(current.confirmed_contacts,0);assert(current.upcoming.every(x=>x.recipients===0));
+ assert(!JSON.stringify(current).includes('@example.test'));
+ console.log('PASS PostgreSQL Marketing: two-tenant quota race, rolling limits, welcome opt-out, birthday coupon once and suppression.');
  await db.exec('set role anon');assert.equal((await db.query("select has_schema_privilege(current_user,'propina_private','usage') allowed")).rows[0].allowed,false);await db.exec('reset role');
  console.log('PASS PostgreSQL combined release: real menu permissions, cross-tenant denial, concurrent booking exclusion, concurrent idempotency single coupon redemption and concurrent review revision protection. Synthetic auth/storage, no hosted services.');
  }finally{await Promise.all(connections.map(c=>c.end()));await db.close();}

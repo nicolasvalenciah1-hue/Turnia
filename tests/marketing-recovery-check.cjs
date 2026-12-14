@@ -9,6 +9,8 @@ const {PGlite}=require('./helpers/database.cjs'),fs=require('node:fs'),assert=re
  create table propina_private.turnia_menus(restaurant_id uuid primary key,public_code uuid unique,published jsonb);
  create function propina_private.turnia_can_manage_menu(rid uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.propina_restaurants where id=rid and owner_id=auth.uid() and active and archived_at is null) $$;`);
  for(const file of ['20261209040000_turnia_marketing_foundation.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261214051000_marketing_dispatch.sql','utf8'));
+ await db.exec("insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(50,100,500,80)");
  const owner=uuid(),r=uuid(),r2=uuid(),code=uuid(),code2=uuid();
  await db.query('insert into auth.users values($1,now())',[owner]);
  for(const [rid,menuCode] of [[r,code],[r2,code2]]){

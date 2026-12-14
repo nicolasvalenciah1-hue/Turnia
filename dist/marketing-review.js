@@ -39,6 +39,7 @@
      try{
       const ok=await rpc('turnia_marketing_review_set',{p_restaurant:ctx.rid,p_source:snapshot.source,p_id:snapshot.source_id,p_revision:d.revision,p_approve:approve,p_coupon:coupon});
       if(v!==generation||!ctx.allowed)return;if(ok!==true)throw Error('invalid');
+      button.dispatchEvent(new CustomEvent('turnia-reviewed',{bubbles:true,detail:{restaurant:ctx.rid,kind:snapshot.source,revision:d.revision,approved:approve}}));
       busy=false;dialog.innerHTML='<p role="status">'+(approve?'Aprobación registrada para esta versión.':'Aprobación retirada. Los envíos ya en curso pueden completarse.')+'</p><button type="button" data-review-close>Cerrar</button>';dialog.querySelector('button').focus();
      }catch(e){if(v===generation){onSessionError(e);if(v!==generation)return;status.textContent='No pudimos registrar la revisión. Cierra y vuelve a abrir para comprobar cambios o permisos.';busy=false;form.querySelector('fieldset').disabled=false;}}
     }

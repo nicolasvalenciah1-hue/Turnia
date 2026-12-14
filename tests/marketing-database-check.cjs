@@ -8,6 +8,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await db.exec(fs.readFileSync('supabase/migrations/20261209040000_turnia_marketing_foundation.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261209194835_marketing_consent_recovery.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261209195211_marketing_review_console.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261214051000_marketing_dispatch.sql','utf8'));
+ await db.exec("insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(50,100,500,80)");
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  await db.query('insert into auth.users values($1,$2)',[owner,new Date().toISOString()]);
  await db.query('insert into auth.users values($1,$2)',[other,new Date().toISOString()]);
@@ -102,6 +104,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  assert((await rules(r1)).rows[0].result.upcoming.every(x=>x.kind!=='welcome'));
  await reviewSet(r1,'welcome','welcome',1,true);
  assert.equal((await reviewGet(r1,'welcome','welcome')).rows[0].result.approval.revision,1);
+ const overview=(await rules(r1)).rows[0].result;
+ assert.equal(overview.confirmed_contacts,0);
+ assert.equal(overview.budget_configured,true);
+ assert.equal(overview.local_enabled,false);
+ assert(overview.rules.find(row=>row.kind==='welcome').approved_at);
  await reviewSet(r1,'welcome','welcome',1,false);
  await saveRule(r1,'birthday',0,{...rule,weekday:null});
  await reviewSet(r1,'birthday','birthday',1,true,{discount:15,valid_days:7,terms:'Cumpleaños'});
@@ -130,6 +137,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  assert.equal((await consume(confirmHash,'confirm')).rows[0].ok,true,'Idempotent confirmation');
  await db.exec('reset role');
  assert.equal((await db.query("select count(*)::int n from propina_private.turnia_marketing_consent_events where event_type='confirmed'")).rows[0].n,1);
+ await db.exec('set role authenticated');assert.equal((await rules(r1)).rows[0].result.confirmed_contacts,1);await db.exec('reset role');
+ await db.query("update propina_private.turnia_marketing_contacts set consent_version='old' where id=$1",[job.contact_id]);
+ await db.exec('set role authenticated');assert.equal((await rules(r1)).rows[0].result.confirmed_contacts,0);await db.exec('reset role');
+ await db.query("update propina_private.turnia_marketing_contacts set consent_version='test-v1' where id=$1",[job.contact_id]);
  await db.query('update propina_private.turnia_marketing_settings set enabled=false where restaurant_id=$1',[r1]);
  await db.exec('set role service_role');
  assert.equal((await consume(unsubscribeHash,'unsubscribe')).rows[0].ok,true,'Opt-out works even when paused');
@@ -196,6 +207,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await db.exec('set role service_role');
  assert.equal((await plan()).rows[0].n,1);
  assert.equal((await plan()).rows[0].n,0,'No duplicate queue entries');
+ await db.exec('reset role');
+ await db.exec('update propina_private.turnia_mail_budget set promo_per_day=0');
+ await db.exec('set role service_role');
+ assert.equal((await claim()).rows[0].result.reason,'budget');
+ await assert.rejects(()=>db.query('select turnia_marketing_public.promo_claim($1)',[r1]),/permission denied/);
+ await db.exec('reset role');
+ assert.equal((await db.query("select count(*)::int n from propina_private.turnia_marketing_outbox where status='queued'")).rows[0].n,1);
+ await db.exec('update propina_private.turnia_mail_budget set promo_per_day=5');
+ await db.exec('set role service_role');
  const promo=(await claim()).rows[0].result;
  assert(promo.id&&promo.attempt_id);
  assert.equal((await claim()).rows[0].result,null);

@@ -10,7 +10,9 @@ Deno.serve(async(req:Request)=>{
  let origin:URL;
  try{origin=new URL(site);if(origin.protocol!=="https:"||origin.username||origin.password||!providerKey||!from||/[\r\n]/.test(from))throw Error("config");}catch{return response(503,{ok:false});}
  let job;
- try{job=await rpc("turnia_confirmation_claim");if(!job)return response(200,{ok:true,processed:0});}catch{return response(503,{ok:false});}
+ try{job=await rpc("turnia_confirmation_claim");
+ if(job?.deferred===true)return response(200,{ok:true,processed:0,deferred:true,reason:job.reason==="budget"?"budget":"not_configured"});
+ if(!job)return response(200,{ok:true,processed:0});}catch{return response(503,{ok:false});}
  const ids={p_contact:job.contact_id,p_attempt:job.attempt_id};
  async function finish(outcome:string,providerId:string|null,reason:string|null){return await rpc("turnia_confirmation_finish",{...ids,p_outcome:outcome,p_provider_id:providerId,p_reason:reason});}
  let outcome="uncertain",providerId:string|null=null,reason:string|null="provider_outcome_unknown";

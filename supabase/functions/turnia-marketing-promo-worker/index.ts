@@ -17,7 +17,9 @@ Deno.serve(async(req:Request)=>{
  if(typeof rid!=="string"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(rid)))return reply(400,{ok:false});
  }catch{return reply(400,{ok:false});}
  let job,planned:number;
- try{planned=await rpc("turnia_promo_plan",{p_restaurant:rid});job=await rpc("turnia_promo_claim",{p_restaurant:rid});if(!job||job.skipped)return reply(200,{ok:true,planned,processed:0,skipped:!!job?.skipped});}catch{return reply(503,{ok:false});}
+ try{planned=await rpc("turnia_promo_plan",{p_restaurant:rid});job=await rpc("turnia_promo_claim",{p_restaurant:rid});
+ if(job?.deferred===true)return reply(200,{ok:true,processed:0,deferred:true,reason:job.reason==="budget"?"budget":"not_configured"});
+ if(!job||job.skipped)return reply(200,{ok:true,planned,processed:0,skipped:!!job?.skipped});}catch{return reply(503,{ok:false});}
  const ids={p_job:job.id,p_attempt:job.attempt_id};
  let outcome="uncertain",remote:string|null=null,reason:string|null="provider_outcome_unknown";
  try{

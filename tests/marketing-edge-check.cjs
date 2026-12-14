@@ -48,6 +48,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  env.set('TURNIA_MARKETING_MAIL_ENABLED','true');env.set('TURNIA_MARKETING_PROMOTIONS_ENABLED','true');
  env.set('TURNIA_MARKETING_RESEND_KEY','synthetic-provider-key');env.set('TURNIA_MARKETING_FROM','Turnia <test@example.test>');env.set('TURNIA_MARKETING_SITE_URL','https://menu.example.test');
  let prepare=true,providerStatus=200;
+ respond=url=>url.endsWith('/turnia_promo_plan')?0:{deferred:true,reason:'budget'};
+ const limitStart=requests.length;
+ assert.deepEqual(await (await worker(run())).json(),{ok:true,processed:0,deferred:true,reason:'budget'});
+ assert.equal(requests.length,limitStart+2);
  respond=(url,data)=>{
   if(url.endsWith('/turnia_promo_plan'))return 1;
   if(url.endsWith('/turnia_promo_claim'))return {id:'job',attempt_id:'attempt',email:'synthetic@example.test',name:'<b>Cliente</b>',restaurant_name:'Local',public_code:rid,subject:'Beneficio',body:'<img src=x>',cta:'menu',accent:'#167566'};
@@ -67,6 +71,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  providerStatus=422;assert.equal((await (await worker(run())).json()).outcome,'failed');
  // Each explicit confirmation request uses its own idempotency identity.
  const confirmation=await load('turnia-marketing-mail-worker');let attempt='attempt-one';
+ respond=()=>({deferred:true,reason:'not_configured'});
+ const missingBudget=requests.length;
+ assert.deepEqual(await (await confirmation(run())).json(),{ok:true,processed:0,deferred:true,reason:'not_configured'});
+ assert.equal(requests.length,missingBudget+1);
  respond=(url,data)=>{
   if(url.endsWith('/turnia_confirmation_claim'))return {contact_id:'person',attempt_id:attempt,email:'synthetic@example.test',name:'Person',restaurant_name:'Local'};
   if(url.endsWith('/turnia_confirmation_prepare')||url.endsWith('/turnia_confirmation_finish'))return true;
