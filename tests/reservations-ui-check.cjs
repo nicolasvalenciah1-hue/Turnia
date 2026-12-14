@@ -4,15 +4,27 @@ const flush=()=>new Promise(r=>setTimeout(r,20));
  const dom=new JSDOM('<section id="reservations"></section>',{url:'https://turnia.test',runScripts:'outside-only'}),w=dom.window,root=w.document.querySelector('#reservations');
  w.eval(fs.readFileSync('dist/menu-common.js','utf8'));w.eval(fs.readFileSync('dist/reservations-admin.js','utf8'));w.confirm=()=>true;
  const calls=[],sample={rooms:[{id:'r',name:'<img src=x>',active:true}],tables:[{id:'t',room_id:'r',name:'Mesa 1',capacity:4,active:true}],bookings:[]};
- let failRead=false;
+ let failRead=false,mailError=false;
+ let notifications={enabled:false,total:1,messages:[{guest_name:'<img src=x>',kind:'accepted',display_status:'uncertain',generation:2,booking_revision:2,previous_version:true,due_at:'2026-12-14T22:00:00Z'}]};
  const blocks=[{table_id:null,starts_at:'2099-01-01T19:00:00Z',ends_at:'2099-01-01T19:30:00Z'}];
  const editor=w.TurniaReservations.create({root,rpc:async(name,args)=>{calls.push({name,args});if(failRead&&name==='turnia_booking_day')throw Error('offline');if(name==='turnia_booking_schedule')return {blocks};
+ if(name==='turnia_booking_mail_day'){if(mailError)throw Error('offline');return notifications;}
  if(name==='turnia_floor_move'){
    const t=sample.tables.find(t=>t.id===args.p_table);t.floor_slot=args.p_slot;t.floor_revision++;return t.floor_revision;
  }
  return name==='turnia_booking_day'?sample:{id:'b',revision:1};}});
  editor.setContext({rid:'local-a',userId:'owner',name:'Local A',allowed:true});await flush();
  assert.equal(root.querySelector('img'),null);
+ const mail=root.querySelector('#bookingMail');
+ assert.match(mail.textContent,/Resultado por comprobar/);assert.match(mail.textContent,/Versión anterior/);
+ assert.match(mail.textContent,/deshabilitados/);
+ assert.equal(mail.querySelectorAll('button').length,0,'Status does not offer unsafe resends');
+ assert.equal(calls.filter(c=>c.name==='turnia_booking_mail_day')[0].args.p_restaurant,'local-a');
+ mail.open=true;await flush();
+ mailError=true;await editor.open(true);
+ assert(!root.querySelector('#bookingMail'));assert.match(root.textContent,/No pudimos consultar los correos/);
+ mailError=false;await editor.open(true);
+ assert(root.querySelector('#bookingMail').open);
  root.querySelector('[data-booking="new"]').click();let f=root.querySelector('#bookingForm');f.elements.guest_name.value='Cliente prueba';f.elements.party_size.value='3';f.elements.local_start.value='2099-01-01T19:00';f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await flush();
  const sent=calls.find(c=>c.name==='turnia_booking_save');assert(sent);assert.equal(sent.args.p_document.party_size,3);assert.equal(sent.args.p_document.local_start,'2099-01-01T19:00');assert.equal(sent.args.p_restaurant,'local-a');
  assert.equal(root.querySelector('#bookingForm'),null);
@@ -58,7 +70,7 @@ const flush=()=>new Promise(r=>setTimeout(r,20));
  failRead=false;root.querySelector('[data-booking="reload"]').click();await flush();
  assert.equal(visible().length,1);assert.equal(calls.filter(c=>c.name==='turnia_booking_status').length,1);
  editor.setContext({rid:'local-c',userId:'owner',allowed:true});await flush();
- assert.equal(el('bookingFloor').open,false);assert.equal(el('agendaSearch').value,'');assert.equal(visible().length,2);
+ assert.equal(el('bookingMail').open,false);assert.equal(el('bookingFloor').open,false);assert.equal(el('agendaSearch').value,'');assert.equal(visible().length,2);
  editor.setContext({rid:'local-b',userId:'worker',allowed:false});assert.equal(root.textContent,'');dom.window.close();
  console.log('PASS reservations UI: room configuration, manual booking, safe rendering and tenant reset');
 })().catch(e=>{console.error(e);process.exitCode=1;});

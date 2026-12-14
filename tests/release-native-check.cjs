@@ -9,7 +9,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
- for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -18,6 +18,9 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  const a=await login(owner),b=await login(admin),v=await login(viewer),o=await login(other);
  const val=async(c,sql,args)=>(await c.query(sql,args)).rows[0].value;
  await assert.rejects(()=>val(v,'select turnia_booking_day($1,current_date) value',[r]),/Sin permiso/);
+ await assert.rejects(()=>val(v,'select turnia_booking_mail_day($1,current_date) value',[r]),/Sin permiso/);
+ await assert.rejects(()=>val(o,'select turnia_booking_mail_day($1,current_date) value',[r]),/Sin permiso/);
+ assert.equal((await val(b,'select turnia_booking_mail_day($1,current_date) value',[r])).total,0);
  await assert.rejects(()=>val(o,"select turnia_marketing_admin($1,'','all',0) value",[r]),/Sin permiso/);
  // Real menu authorization: admins need membership, not just owner_id in a stub.
  assert.equal((await val(b,'select turnia_menu_admin($1) value',[r])).revision,0);

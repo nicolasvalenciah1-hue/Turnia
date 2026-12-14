@@ -35,3 +35,7 @@ CI #328 (48316013211) y #329 (48316123011) terminaron success. Los runs #321, #3
 - Consentimientos, solicitudes, reservas, correos, cupones y pagos no se confunden entre módulos. Estadísticas no atribuyen ventas ni ocupación real sin datos.
 - El piloto se acepta explícitamente. No habilitar reservas públicas si no hay comunicación y verificación confiables. No habilitar garantías con simulación, ni facturación sin reconciliación.
 - Registrar cualquier decisión no acordada y pedir autorización solo para decisiones irreversibles, costos, cuentas externas, datos reales y publicación.
+
+## Actualización del 14 de diciembre de 2026
+
+Esta sección actualiza los puntos anteriores. La rama incorpora agenda con filtros, plano de mesas por casillas (no arrastre), controles compartidos de consumo de Marketing y estado de correos de Reservas. El plano y el panel de correos están implementados en la aplicación existente y probados localmente, incluido PostgreSQL nativo. Consultar las últimas secciones de los documentos de traspaso para migraciones, límites y reversión. La validación alojada anterior no incluye estas incorporaciones. El entorno temporal sigue detenido, el PR sigue en borrador y publicar requiere verificar los criterios de salida. No confundir estados aceptados por el proveedor con entrega al destinatario.

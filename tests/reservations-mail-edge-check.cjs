@@ -2,12 +2,12 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
 (async()=>{
  let handler;const env=new Map([['SUPABASE_URL','https://db.example.test'],['SUPABASE_SERVICE_ROLE_KEY','synthetic'],['TURNIA_BOOKING_ALLOWED_ORIGINS','https://turnia.test'],['TURNIA_BOOKING_WORKER_SECRET','x'.repeat(32)]]);
  globalThis.Deno={env:{get:k=>env.get(k)},serve:f=>{handler=f;}};
- const requests=[];let kind='verify',prepare=true,providerStatus=200,cancelLink=true;
+ const requests=[];let kind='verify',updated=false,prepare=true,providerStatus=200,cancelLink=true;
  const sha=t=>createHash('sha256').update(t).digest('hex');
  globalThis.fetch=async(url,opts)=>{const u=new URL(url),body=JSON.parse(opts.body);requests.push({url:String(url),body,headers:opts.headers});
  if(u.origin==='https://api.resend.com')return Response.json({id:'provider-test'},{status:providerStatus});
  assert.equal(u.origin,'https://db.example.test');
- if(u.pathname.endsWith('/turnia_booking_mail_claim'))return Response.json({id:'job',attempt_id:'attempt',kind,name:'<img src=x>',email:'test@example.test',party_size:4,local_start:'2099-01-01 19:00',restaurant_name:'Local'});
+ if(u.pathname.endsWith('/turnia_booking_mail_claim'))return Response.json({id:'job',attempt_id:'attempt',kind,updated,name:'<img src=x>',email:'test@example.test',party_size:4,local_start:'2099-01-01 19:00',restaurant_name:'Local'});
  if(u.pathname.endsWith('/turnia_booking_mail_prepare'))return Response.json(prepare?{ok:true,cancel_link:cancelLink}:null);
  if(u.pathname.endsWith('/turnia_booking_mail_finish'))return Response.json(true);
  if(u.pathname.endsWith('/turnia_booking_consume'))return Response.json(true);
@@ -25,6 +25,11 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(params.get('action'),'verify');assert.equal(sha(params.get('token')),requests.filter(r=>r.url.endsWith('/turnia_booking_mail_prepare')).at(-1).body.p_hash);
  assert(!sent.body.html.includes('<img src=x>'));assert.match(sent.body.text,/Esto no confirma una mesa/);
  kind='accepted';cancelLink=false;assert.equal((await (await worker(run())).json()).outcome,'accepted');sent=requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1);assert(!sent.body.text.includes('Cancelar reserva:'));
+ updated=true;assert.equal((await (await worker(run())).json()).outcome,'accepted');
+ sent=requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1);
+ assert.equal(sent.body.subject,'Tu reserva fue actualizada');assert.match(sent.body.text,/actualizó tu reserva/);
+ kind='cancelled';assert.equal((await (await worker(run())).json()).outcome,'accepted');
+ assert.match(requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1).body.subject,/cancelada/);
  kind='reminder';providerStatus=500;assert.equal((await (await worker(run())).json()).outcome,'uncertain');
  const prefs=await load('turnia-booking-preferences'),token='a'.repeat(64);
  const post=(action,origin='https://turnia.test')=>new Request('https://db.example.test/prefs',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({token,action})});

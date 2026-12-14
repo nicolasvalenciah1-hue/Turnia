@@ -27,3 +27,11 @@ Vigilar colas fallidas e inciertas: conciliar con el proveedor antes de reintent
 ## Cliente que necesita confirmar o volver a suscribirse
 
 Puede volver al club opcional de la carta y enviar una solicitud con consentimiento. Si el enlace anterior sigue vigente, debe usarlo; no se envían duplicados por repetir el formulario. Un enlace vencido o una entrega fallida pueden recuperarse dentro de los límites indicados en la auditoría. Tras una baja, la nueva inscripción solo queda activa al confirmar el nuevo correo. Los enlaces anteriores de cancelación continúan funcionando. Un rebote o queja del proveedor requiere revisión operativa; el formulario no elimina esa protección.
+
+## Consulta de correos de Reservas (incorporación del 14 de diciembre)
+
+En Reservas, selecciona el día y abre «Correos de reservas». Revisa el nombre, tipo de mensaje, versión y resultado. «Versión anterior» identifica mensajes anteriores al último cambio de la reserva. Los horarios corresponden a Chile continental. El panel reúne las solicitudes web verificadas de ese día, con un máximo de cien mensajes recientes, y no incluye correos automáticos de reservas manuales.
+
+«Aceptado por el proveedor» no garantiza que el cliente haya recibido o leído el mensaje. Ante un resultado por comprobar, revisa el envío antes de contactar al cliente para evitar comunicaciones duplicadas. El panel no reenvía mensajes. «Actualizar» vuelve a consultar el estado. Si aparece un error, la agenda puede seguir utilizándose, pero el estado de correo no está disponible.
+
+La activación local de correos requiere también el servicio de envío configurado. Esta incorporación aún necesita validación alojada y en dispositivos antes de publicarse.
