@@ -1,0 +1,26 @@
+'use strict';
+// Offline release verification. No credentials, database connections or deployments.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'docs/release-20261209/candidate-20261215.json'),'utf8'));
+const full=p=>path.resolve(root,p);
+const files=p=>fs.readdirSync(full(p),{withFileTypes:true}).flatMap(e=>{
+ const name=p+'/'+e.name;
+ assert(!e.isSymbolicLink(),'Enlace no permitido en '+name);
+ return e.isDirectory()?files(name):[name];
+});
+const all=[...files('dist'),...files('supabase/functions'),...files('supabase/migrations'),'render.yaml','package-lock.json','package.json'].sort();
+assert.deepEqual(all,Object.keys(manifest.sha256).sort(),'El conjunto de archivos cambió desde la validación');
+for(const file of all){
+ const bytes=fs.readFileSync(full(file));
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.sha256[file],file+' cambió desde la validación');
+ if(file.startsWith('dist/')){
+  assert(!bytes.includes('nyqbftnnbdqiiipvkixo')&&!bytes.includes('data-turnia-staging')&&!bytes.includes('sb_secret_'),file+' contiene referencias no publicables');
+ }
+}
+const sql=all.filter(p=>p.startsWith('supabase/migrations/202612'));
+assert.deepEqual(sql,manifest.pendingSQL);
+assert.equal(sql.length,10);
+assert.equal(manifest.pendingEdge.length,9);
+for(const slug of manifest.pendingEdge)assert(all.includes('supabase/functions/'+slug+'/index.ts'));
+console.log('Integridad local verificada.',all.length,'archivos,',sql.length,'migraciones y',manifest.pendingEdge.length,'funciones pendientes. Publicación bloqueada hasta completar los controles externos.');

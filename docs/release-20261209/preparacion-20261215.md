@@ -1,0 +1,30 @@
+# Turnia · Control de lanzamiento del 15 de diciembre de 2026
+
+**Decisión de salida pendiente. Mantener #54 en borrador.** El ensayo de recuperación de datos de la aplicación y la comprobación de integridad del candidato pasaron. El piloto alojado, los proveedores y la autorización siguen pendientes.
+
+## Versiones y alcance
+
+- Render sirve `dist` de `main` en el despliegue `dep-dcccqebtqb8s73b1bps0`, revisión `cddbfd2625abcc63556e08fed6850cb11f784d50`. La integración a main activa la publicación. El comando observado solo comprueba app.js y sw.js. El archivo render.yaml no acredita que el proveedor haya adoptado su configuración.
+- El candidato de la aplicación es `acaef3bae0e5693eca9dd08f8ad11cd0a20b2915` con [validación automática 353](https://github.com/nicolasvalenciah1-hue/Turnia/actions/runs/49644344899). Desde la raíz, ejecutar `node scripts/check-release-20261215.cjs`. Comprueba las huellas de 111 archivos y el inventario contra [el manifiesto](candidate-20261215.json). Cualquier cambio en esos archivos exige una revisión del candidato.
+- Supabase registra 62 migraciones. Las últimas corresponden a soporte personal, cierre de propinas especiales y carta digital. Las fechas del registro y los nombres locales no siempre coinciden. No aplicar el directorio completo ni repetir la instalación inicial. Se verificaron las estructuras y funciones existentes contra una restauración local.
+
+## Recuperación comprobada
+
+Se obtuvo una instantánea lógica en una consulta de solo lectura y se cotejaron en otra consulta las huellas SHA-256 de los datos, las referencias de cuenta y el inventario de objetos. Se verificó cada imagen por tamaño y huella de Storage. Las copias y la llave están fuera de Git. No registrar nombres, correos, importes, claves ni identificadores de clientes en la evidencia pública.
+
+Se abrió el archivo cifrado final, se validaron las huellas de sus archivos y se restauraron las 30 tablas de aplicación en PostgreSQL 17 local y efímero. Se reconstruyeron las relaciones, permisos, políticas, disparadores de la aplicación y funciones. El análisis de restricciones admitió únicamente la normalización de paréntesis redundantes de una expresión AND. Se ensayaron las diez migraciones en orden. La comparación JSONB ordenada por tabla dio igualdad completa antes y después. Se revirtió la transacción de ensayo y se comprobó la ausencia de las tablas creadas.
+
+La copia contiene referencias de usuarios para las relaciones. Excluye contraseñas, sesiones, MFA, secretos, programación de tareas y configuración gestionada completa. No se restablecieron cuentas reales ni se cargaron fotos en un bucket alojado. Confirmar recuperación del proveedor y actualizar la copia inmediatamente antes del corte. No importar la copia privada en QA compartida.
+
+## Procedimiento de salida
+
+1. Repetir la comprobación de integridad, CI y revisión del SHA final del PR, del SHA en producción y del registro de migraciones. Si cambió alguno, reconciliar antes de continuar.
+2. Usar exclusivamente un nuevo entorno aislado autorizado. La plantilla SQL conserva un marcador histórico del entorno cerrado. Generarla fuera del directorio publicado mediante `node scripts/staging/schema.cjs` con TURNIA_STAGING_URL definida. Revisar la salida y usarla solo en una base de pruebas vacía. El generador y la compilación de pruebas rechazan producción y el proyecto retirado. Aplicar el lector público de menú en ese entorno. El script hosted-staging-check.py permanece restringido al entorno anterior y no debe reutilizarse allí.
+3. Ensayar en el entorno aislado las entradas de pendingSQL en el orden exacto del manifiesto. Probar autenticación de dos restaurantes, permisos de recepción y revocación, edición de carta y fotos, QR sin registro, solicitudes simultáneas, correos a buzón autorizado, CAPTCHA y baja. Cubrir Safari en iPhone, Android y Edge. Mantener pagos, campañas y procesos automáticos apagados.
+4. Las nueve funciones pendingEdge son nuevas respecto al inventario alojado. Configurar y verificar únicamente las aprobadas para cada módulo. Conservar las funciones existentes, incluidas las de pago ajenas a este cambio. Revisar autenticación por función y límites. No activar endpoints de clientes sin sus correspondientes comprobaciones del proveedor, revisión legal y canales de gestión.
+5. Tras la autorización del alcance y del SHA, actualizar el respaldo y verificarlo. Aplicar solo migraciones pendientes aprobadas, comprobar permisos, datos y funciones compatibles antes de integrar la interfaz. Separar los módulos no aprobados en una entrega revisada. No fusionar todo el PR para publicar solo una parte.
+6. Verificar el SHA desplegado, el dominio, el acceso de propietario y trabajador, el historial y las sumas de propinas. Probar el enlace público y el QR existentes. Abrir un piloto solo para locales autorizados. Detener ante diferencias de datos, acceso indebido, duplicados o errores de autorización.
+
+## Reversión
+
+Si falla una validación antes del despliegue, mantener la versión vigente. Si ya se desplegó, detener altas y envíos nuevos del módulo afectado, preservar bajas y solicitudes existentes, retirar autorizaciones de recepción si corresponde y recuperar el despliegue conocido de Render. Conservar las tablas y documentos nuevos. No revertir el validador de carta si ello daña subcategorías guardadas. Reconciliar el código de main antes de otra publicación automática. Ante daño de datos, restaurar la copia en aislamiento, comparar cambios posteriores y aprobar por separado la recuperación selectiva. El ensayo transaccional local no prueba la reversión de Render ni una restauración completa de Supabase.

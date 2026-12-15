@@ -49,3 +49,7 @@ Permiso operativo delegado por el propietario a trabajadores vinculados y confir
 ## Carta y reservas en móvil, 15 de diciembre de 2026
 
 La vista de lista complementa el plano y mantiene la consulta de recepción sin permisos de edición de sala. El QR permite omitir el formulario del club desde el principio y acceder a las solicitudes de reserva cuando están habilitadas. El cambio es solo del cliente web y no requiere migraciones adicionales. Para revertirlo, restaurar juntos los HTML, estilos y scripts de la versión anterior. Se mantienen los requisitos previos de recepción y las validaciones alojadas y físicas pendientes.
+
+## Control de salida y reversión del 15 de diciembre
+
+Consultar [el informe actualizado](release-20261209/preparacion-20261215.md) antes de integrar. Se verificó una copia lógica cifrada de la aplicación y sus imágenes. El ensayo de restauración local y migraciones pasó. La autorización de lanzamiento y las validaciones externas siguen pendientes. No reactivar los recursos temporales cerrados.

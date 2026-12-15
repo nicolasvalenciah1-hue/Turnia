@@ -1,12 +1,14 @@
 # Preparación, publicación y reversión
 
+Ver [el ensayo de recuperación y el manifiesto del 15 de diciembre](preparacion-20261215.md).
+
 ## Antes de autorizar producción
 
 - Confirmar HEAD exacto y CI completa verde; revisar diff y migraciones.
 - Obtener staging distinto de `kfaolqnrqlypoyzkejlt`. Confirmar su costo/uso; verificar project_ref antes de cualquier mutación.
 - Obtener respaldo cifrado de producción (base, objetos Storage, configuración, inventario de funciones). No guardar claves ni datos en GitHub. Restaurarlo en entorno autorizado y verificar integridad; para pruebas ordinarias utilizar datos sintéticos.
 - Reconciliar las migraciones ya instaladas con sus definiciones. Revisar en orden las pendientes de Marketing, Reservas, refuerzo de permisos, recuperación de consentimiento, revisión comercial, plano, cuotas de correo, notificaciones de reservas, subcategorías y recepción. Mantener los servicios externos apagados. No reejecutar migraciones antiguas de carta/propinas.
-- Ajustar el origen permitido de imágenes de carta en la base de staging: el validador SQL existente contiene el dominio productivo. El generador de frontend NO cambia SQL ni crea proyectos.
+- Ajustar el origen permitido de imágenes de carta en la base de staging: el validador SQL existente contiene el dominio productivo. Generar el SQL de QA con `node scripts/staging/schema.cjs` fuera de dist. La plantilla no debe aplicarse directamente.
 - Generar activos con TURNIA_STAGING_URL, TURNIA_STAGING_PUBLISHABLE_KEY y `npm run build:staging`. Servir `.staging-dist`, no `dist`. Verificar que Auth, Storage, RPC y Edge se dirijan a staging.
 - Configurar Edge públicas con controles propios y gateway correcto; workers solo con secreto de servidor. Comprobar solicitudes a través del gateway real. No confiar en CORS como autenticación.
 - Recorrido sintético completo, carreras, revocación, errores/timeout, foto real, correo a buzón autorizado y navegadores. Sandbox Mercado Pago separado; no usar credenciales live.
@@ -19,7 +21,7 @@ Registrar conteos/huellas de tablas de propinas antes y después. Aplicar solo m
 
 ## Reversión
 
-Pausar captación/envíos/solicitudes nuevas antes de revertir UI. No desactivar bajas de marketing ni canales de gestión necesarios para clientes existentes. Volver al despliegue conocido de Render y comprobar assets. Conservar tablas nuevas y registros; no ejecutar DROP como rollback. Revertir funciones solo con migración revisada y compatible con datos posteriores. Para incidente de datos, restaurar a un proyecto aislado, comparar y aprobar recuperación; nunca sobrescribir producción sin autorización. Ensayar todo esto antes de publicar; aún no existe evidencia de restauración productiva ensayada.
+Pausar captación/envíos/solicitudes nuevas antes de revertir UI. No desactivar bajas de marketing ni canales de gestión necesarios para clientes existentes. Volver al despliegue conocido de Render y comprobar assets. Conservar tablas nuevas y registros; no ejecutar DROP como rollback. Revertir funciones solo con migración revisada y compatible con datos posteriores. Para incidente de datos, restaurar a un proyecto aislado, comparar y aprobar recuperación; nunca sobrescribir producción sin autorización. Ensayar todo esto antes de publicar; la recuperación lógica local ya se ensayó. La recuperación gestionada sigue pendiente.
 
 ## Recepción y cambios del 14 y 15 de diciembre
 

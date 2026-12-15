@@ -4,8 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const production='kfaolqnrqlypoyzkejlt';
 const productionKey='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
 function build({url,key,out}){
- const u=new URL(url);
- if(u.protocol!=='https:'||!/^([a-z0-9]{20})\.supabase\.co$/.test(u.hostname)||u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.hostname.startsWith(production+'.'))throw Error('Use a distinct staging Supabase project HTTPS origin');
+ const u=require('./staging/schema.cjs').stagingOrigin(url);
  if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)||key===productionKey)throw Error('Use a staging publishable key; never a secret or service-role key');
  const target=path.resolve(out),source=path.resolve('dist');
  if(target===source||target.startsWith(source+path.sep)||source.startsWith(target+path.sep)||fs.existsSync(target))throw Error('Output must be a new directory outside dist');
