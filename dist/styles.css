@@ -495,3 +495,13 @@
  #bookingStaffPanel button,#reservationsAgenda #bookingFloor summary{min-height:44px}
  #reservations input:not([type=checkbox]),#reservations select,#reservations textarea{font-size:16px;max-width:100%;min-width:0}
 }
+#roomPlan .floor-views{display:flex;gap:10px;margin:14px 4px}
+#roomPlan .floor-views button{flex:1;min-height:44px}
+#roomPlan .floor-views [aria-pressed=true]{background:#125c56;color:white}
+#roomPlan .floor-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 4px}
+#roomPlan .floor-list [data-floor-table]{display:grid;width:100%;min-height:52px;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;padding:12px}
+#roomPlan .floor-list small{grid-column:1/-1}
+#roomPlan .floor-list small:empty{display:none}
+#roomPlan .floor-info{padding:8px 12px;background:#f3f7f7;border-radius:0 0 12px 12px}
+#roomPlan .floor-info ul{padding-inline-start:18px}
+#roomPlan .floor-info button{min-height:44px}

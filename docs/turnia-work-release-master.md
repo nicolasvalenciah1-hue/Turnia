@@ -45,3 +45,7 @@ La carta digital incorpora subcategorías opcionales, asignación y orden de pro
 ## Recepción, 15 de diciembre de 2026
 
 Permiso operativo delegado por el propietario a trabajadores vinculados y confirmados, sin cambiar su rol ni sus permisos de otros módulos. Agenda, reservas, solicitudes, espera y consulta de correos/plano; configuración y métricas siguen reservadas a administración. Ver docs/reservations-work-handoff.md para matriz de permisos, migración 20261215150000_booking_reception.sql, auditoría, pruebas y reversión. Implementado y probado localmente; validar con Supabase Auth alojado y dispositivos antes de publicar.
+
+## Carta y reservas en móvil, 15 de diciembre de 2026
+
+La vista de lista complementa el plano y mantiene la consulta de recepción sin permisos de edición de sala. El QR permite omitir el formulario del club desde el principio y acceder a las solicitudes de reserva cuando están habilitadas. El cambio es solo del cliente web y no requiere migraciones adicionales. Para revertirlo, restaurar juntos los HTML, estilos y scripts de la versión anterior. Se mantienen los requisitos previos de recepción y las validaciones alojadas y físicas pendientes.

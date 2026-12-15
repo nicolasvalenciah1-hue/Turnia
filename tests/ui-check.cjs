@@ -124,7 +124,7 @@ if (require.main === module) (async()=>{
   const a=await app();
   const css=fs.readFileSync(__dirname+'/../dist/styles.css','utf8');
   const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
-  assert(html.includes('styles.css?v=reception-20261215-1'),'Styles asset is versioned');
+  assert(html.includes('styles.css?v=mobile-20261215-2'),'Styles asset is versioned');
   assert(/<script src="app\.js\?v=[a-z0-9][a-z0-9-]+">/i.test(html),'App asset is versioned');
   assert(!html.includes('app.js?v=menu-20261209-1'),'Marketing release must not reuse the previous app cache key');
   assert(html.includes('weekly-excel.js?v=weekly-settlement-20261012-1'),'Offline XLSX generator is loaded');

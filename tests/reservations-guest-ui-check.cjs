@@ -1,0 +1,58 @@
+const {JSDOM}=require('jsdom');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const code='11111111-1111-4111-8111-111111111111';
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+(async()=>{
+ const dom=new JSDOM(fs.readFileSync('dist/reservar.html','utf8'),{url:'https://turnia.test/reservar.html?c='+code,runScripts:'outside-only'});
+ const w=dom.window,d=w.document,$=id=>d.getElementById(id);
+ const search=$('bookingGuestSearch'),request=$('bookingGuestRequest');
+ const calls=[],widgets=new Map();
+ w.turnstile={
+  render(id,opts){widgets.set(id,opts);opts.callback('synthetic');return id;},
+  reset(id){widgets.get(id).callback('synthetic');}
+ };
+ let failOnce=true;
+ w.fetch=async(url,opts)=>{
+  const b=JSON.parse(opts.body);
+  calls.push(b);
+  const result={
+   config:{name:'Local de prueba',privacy_url:'https://example.test/privacy',advance_days:30,captcha_site_key:'test'},
+   slots:{slots:[b.date+'T19:00']},
+   request:{received:true,confirmed:false}
+  };
+  if(b.action==='request'&&failOnce){failOnce=false;throw Error('offline');}
+  return {ok:true,json:async()=>result[b.action]};
+ };
+ w.eval(fs.readFileSync('dist/reservations-guest.js','utf8'));await tick();
+ assert.equal($('bookingGuestContent').hidden,false);
+ assert.match(search.elements.date.value,/^\d{4}-\d{2}-\d{2}$/);
+ const submit=async form=>{form.querySelector('button').click();await tick();};
+ await submit(search);
+ assert.match($('bookingSelection').textContent,/2 personas/);
+ assert.equal(d.activeElement,$('bookingSelection'));
+ search.elements.guests.value='3';
+ search.elements.guests.dispatchEvent(new w.Event('input',{bubbles:true}));
+ assert(request.hidden);
+ assert.equal(request.elements.start.options.length,0);
+ await submit(search);
+ assert.match($('bookingSelection').textContent,/3 personas/);
+ request.elements.name.value='Persona de prueba';
+ request.elements.email.value='test@example.test';
+ await submit(request);
+ assert.equal(calls.length,3);
+ request.elements.privacy.checked=true;
+ await submit(request);
+ assert.equal(d.activeElement,$('bookingGuestNotice'));
+ assert.match(d.activeElement.textContent,/sin confirmar/);
+ assert.equal(request.hidden,false);
+ await submit(request);
+ assert.equal(calls[3].request_id,calls[4].request_id);
+ assert.equal(calls[4].guests,3);
+ assert.equal(calls[4].privacy_ack,true);
+ assert(!('consent' in calls[4]));
+ assert.equal($('bookingGuestResend').hidden,false);
+ assert.match($('bookingGuestNotice').textContent,/espera la confirmación/);
+ dom.window.close();
+ console.log('PASS public booking UI: changed party, privacy, retry with same ID and pending confirmation');
+})().catch(e=>{console.error(e);process.exitCode=1;});

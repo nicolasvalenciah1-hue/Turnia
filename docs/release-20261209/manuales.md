@@ -57,3 +57,13 @@ El trabajador puede pulsar «Actualizar permiso» en Accesos y ajustes y abrir R
 Al retirar el vínculo, desactivar al trabajador o cambiar su rol se elimina la autorización. Para devolverla, el propietario debe concederla nuevamente. Un cambio de propietario también exige nuevas autorizaciones. La actualización de la pantalla requiere una nueva consulta; cada operación del servidor verifica el permiso vigente. Esta función aún no está publicada.
 
 Recepción puede consultar desde ayer en hora de Chile continental para terminar los turnos que cruzan medianoche. El historial anterior queda para administración. El plano permite revisar los horarios de las mesas y los bloqueos sin mostrar sus motivos. Si aparece un aviso de que no se pudieron consultar las solicitudes, pulsa «Actualizar» para comprobarlas antes de asumir que no hay solicitudes nuevas.
+
+### Consultar mesas desde el teléfono
+
+En Reservas, abre **Plano de mesas** y elige un salón. En teléfonos de hasta 700 píxeles de ancho, recepción empieza en **Lista**. Toca una mesa para consultar su capacidad, las reservas activas y los bloqueos de la fecha. Puedes alternar entre **Lista** y **Plano** sin cambiar la distribución. Al cambiar de vista se desmarca la mesa seleccionada. Para mover una mesa, el administrador debe abrir el plano y elegirla de nuevo. Una mesa sin reservas visibles no garantiza disponibilidad.
+
+### Recorrido del cliente desde el QR
+
+Si el restaurante tiene el club habilitado, **Continuar sin registrarme** aparece antes de pedir datos. El cliente puede abrir el club de nuevo si cambia de opinión. Cuando el restaurante habilita las solicitudes web, **Solicitar una reserva** aparece al comienzo de la carta.
+
+Al buscar horarios, comprueba la fecha y la cantidad de personas. Si cambias cualquiera de las dos, vuelve a buscar. Para solicitar una mesa se requiere aceptar el aviso de privacidad de la reserva. Esa solicitud no inscribe al cliente en promociones. Después de enviarla, verifica el correo y espera que el restaurante confirme.

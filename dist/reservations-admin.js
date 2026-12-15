@@ -17,7 +17,7 @@
  const emptyFilter=()=>({search:'',room:'',status:''});
  let filter=emptyFilter();
  // Floor positions and bookings are independent. Never infer availability from a blank time line.
- const freshFloor=()=>({room:'',selected:'',expanded:false,rows:4,blocks:null});
+ const freshFloor=()=>({room:'',selected:'',expanded:false,rows:4,blocks:null,view:null});
  let floor=freshFloor();
  async function readBlocks(v){
    floor.blocks=null;
@@ -36,10 +36,12 @@
    const all=active(),rooms=data.rooms.filter(r=>all.some(t=>t.room_id===r.id));
    if(!rooms.some(r=>r.id===floor.room))floor.room=rooms[0].id;
    const list=all.filter(t=>t.room_id===floor.room);
+   if(!floor.view)floor.view=ctx.manage===false&&window.matchMedia?.('(max-width: 700px)').matches?'list':'map';
+   const compact=floor.view==='list';
    const chosen=list.find(t=>t.id===floor.selected);
    const placed=new Map(list.filter(t=>t.floor_slot).map(t=>[t.floor_slot,t]));
    const rows=Math.max(floor.rows,Math.ceil(Math.max(0,...placed.keys())/6));
-   const editable=ctx.manage!==false&&list.every(t=>Number.isInteger(t.floor_revision));
+   const editable=!compact&&ctx.manage!==false&&list.every(t=>Number.isInteger(t.floor_revision));
    const period=b=>[b.starts_at,b.ends_at].map(stamp=>{
      const d=new Date(stamp),date=localDate(d);
      return (date===day?'':date.slice(5)+' ')+localTime(d);
@@ -53,7 +55,7 @@
        [bookings.length?bookings.length+' res.':'',blocks.length?'Bloqueo':'',state==='seated'?'En mesa':''].filter(Boolean).join(' · ')+'</small></button>';
    }
    const unplaced=list.filter(t=>!t.floor_slot);
-   const slots=Array.from({length:rows*6},(_,i)=>{
+   const slots=compact?'':Array.from({length:rows*6},(_,i)=>{
      const n=i+1,t=placed.get(n);
      if(t)return tile(t);
      return '<button type="button" data-slot="'+n+'" aria-label="Fila '+(Math.floor(i/6)+1)+', columna '+(i%6+1)+'" '+(!chosen||!editable||busy?'disabled':'')+'>'+(chosen&&editable?'+':'·')+'</button>';
@@ -71,15 +73,24 @@
        (chosen.floor_slot&&editable?'<button type="button" class="secondary small" data-slot="">Quitar del plano</button> ':'')+
        '<button type="button" class="ghost small" data-floor-cancel>Cancelar selección</button>';
    }
-   const left=panel.querySelector('.floor-scroll')?.scrollLeft||0;
-   panel.innerHTML='<label>Salón del plano<select id="floorRoom">'+rooms.map(r=>option(r.id,r.name,floor.room)).join('')+'</select></label>'+
-     '<p class="state-text">Selecciona una mesa para revisar sus horarios del día en Chile. El plano no confirma disponibilidad.</p>'+
-     (floor.blocks===null?'<p role="alert">No se pudieron verificar los bloqueos. Actualiza la agenda.</p>':'')+
-     (ctx.manage!==false&&!editable?'<p>La edición del plano requiere la actualización de la base de datos.</p>':'')+
+   const scroll=panel.querySelector('.floor-scroll');
+   const previous=scroll&&{room:scroll.dataset.room,left:scroll.scrollLeft,top:scroll.scrollTop};
+   const views=['list','map'].map(v=>'<button type="button" class="secondary small" data-floor-view="'+v+'" aria-pressed="'+(floor.view===v)+'">'+(v==='list'?'Lista':'Plano')+'</button>').join('');
+   const layout=compact?'<div class="floor-list">'+list.map(t=>'<div>'+tile(t)+(chosen===t?'<div aria-live="polite" class="floor-info">'+detail+'</div>':'')+'</div>').join('')+'</div>':
      (unplaced.length?'<h3>Sin ubicar</h3><div class="floor-tray">'+unplaced.map(tile).join('')+'</div>':'')+
      '<div aria-live="polite">'+detail+'</div><div class="floor-scroll" tabindex="0" aria-label="Distribución de mesas"><div class="floor-grid">'+slots+'</div></div>'+
      (rows<24&&editable?'<button type="button" class="secondary small" data-more-row="'+rows+'">Añadir fila</button>':'');
-   panel.querySelector('.floor-scroll').scrollLeft=left;
+   panel.innerHTML='<label>Salón del plano<select id="floorRoom">'+rooms.map(r=>option(r.id,r.name,floor.room)).join('')+'</select></label>'+
+     '<div class="floor-views" role="group" aria-label="Vista de mesas">'+views+'</div>'+
+     '<p class="state-text">Selecciona una mesa para ver sus horarios en Chile. La vista no confirma disponibilidad.</p>'+
+     (floor.blocks===null?'<p role="alert">No se pudieron verificar los bloqueos. Actualiza la agenda.</p>':'')+
+     (!compact&&ctx.manage!==false&&!editable?'<p>La edición del plano requiere la actualización de la base de datos.</p>':'')+layout;
+   const next=panel.querySelector('.floor-scroll');
+   if(next&&previous&&previous.room===floor.room){
+     next.scrollLeft=previous.left;
+     next.scrollTop=previous.top;
+   }
+   if(next)next.dataset.room=floor.room;
    if(focus)Array.from(panel.querySelectorAll('[data-floor-table]')).find(b=>b.dataset.floorTable===focus)?.focus({preventScroll:true});
  }
  root.addEventListener('change',e=>{
@@ -90,8 +101,15 @@
  root.addEventListener('click',e=>{
    const b=e.target.closest('#roomPlan button');
    if(!b||busy||!ctx.allowed||!data||b.disabled)return;
+   if(b.dataset.floorView){
+     const mode=b.dataset.floorView;
+     if(!['map','list'].includes(mode)||mode===floor.view)return;
+     floor.view=mode;floor.selected='';showFloor();
+     root.querySelector('[data-floor-view="'+mode+'"]')?.focus({preventScroll:true});
+     return;
+   }
    if(b.hasAttribute('data-slot')){
-     if(ctx.manage===false)return;
+     if(ctx.manage===false||floor.view!=='map')return;
      const t=active().find(t=>t.room_id===floor.room&&t.id===floor.selected);
      if(!t||!Number.isInteger(t.floor_revision))return;
      const slot=b.dataset.slot?Number(b.dataset.slot):null;
