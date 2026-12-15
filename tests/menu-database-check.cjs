@@ -79,6 +79,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID:uui
  await invalidGroup(d=>{d.categories[0].subcategories=Array.from({length:21},()=>({id:uuid(),name:'Grupo'}));});
  assert.equal((await read()).revision,state.revision,'Invalid subgroup references cannot change the snapshot');
  await login(other);await assert.rejects(()=>save(grouped,state.revision),/permiso/);
+ await login(owner);
+ const relocation=structuredClone((await read()).draft),moved=relocation.categories[0].items.shift(),destination=uuid();
+ relocation.categories.push({id:destination,name:'Nueva ubicación',visible:true,items:[{...moved,subcategory_id:''}],subcategories:[]});
+ state=await save(relocation,state.revision);assert.equal(state.public_code,code);
+ await login(null,'anon');assert((await publicRead(code)).categories[0].items.some(p=>p.id===moved.id),'Moving in a draft leaves the published location unchanged');
+ await login(owner);state=await save(relocation,state.revision,'publish');
+ assert.deepEqual(state.draft.categories.at(-1).items[0],{...moved,subcategory_id:''});
+ await login(null,'anon');pub=await publicRead(code);
+ assert.equal(pub.categories.flatMap(c=>c.items).filter(p=>p.id===moved.id).length,1,'Published product appears only once');
+ assert.equal(pub.categories.find(c=>c.id===destination).items[0].id,moved.id);
+ assert.equal(state.public_code,code);
  await login(unconfirmed);await assert.rejects(()=>read(),/permiso/);
  await login(owner);await db.query("insert into storage.objects(bucket_id,name) values('turnia-menu-images',$1)",[r1+'/'+uuid()+'.jpg']);
  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name) values('turnia-menu-images',$1)",[r2+'/'+uuid()+'.jpg']),/row-level security/);

@@ -41,3 +41,9 @@ La activación local de correos requiere también el servicio de envío configur
 En Carta digital, pulsa «+ Subcategoría» dentro de una categoría y escribe su nombre. Por ejemplo, en Bebidas crea Cafés, Jugos y Cócteles. En cada producto usa «Subcategoría del producto» para asignarlo, o elige «Sin subcategoría». Las flechas del grupo cambian su orden. Los productos sin grupo aparecen primero y los grupos vacíos no se muestran a los visitantes.
 
 «Quitar subcategoría» conserva sus productos sin grupo. Guarda el borrador y revisa la vista previa. Publica cuando esté listo: el QR sigue siendo el mismo. Esta ampliación está en desarrollo y aún no está disponible en la aplicación publicada.
+
+## Mover un producto a otra categoría
+
+Si tienes al menos dos categorías, cada producto muestra «Mover a otra categoría». Elige el destino y pulsa «Mover producto». Se conservan precio, foto, descripción y disponibilidad, y queda al final de la categoría elegida, sin subcategoría. Si corresponde, asígnale una del nuevo grupo. Las categorías ocultas están señaladas.
+
+Revisa la vista previa, guarda el borrador y publica cuando quieras mostrar el cambio a los clientes. No necesitas imprimir otro QR. Para descartar cambios aún sin guardar, usa «Recargar versión guardada» teniendo en cuenta que también descarta las demás ediciones pendientes. Función incorporada a la rama de desarrollo el 15 de diciembre, todavía sin publicar.

@@ -21,6 +21,11 @@
    if(!c.subcategories?.length)return '';
    return `<div class="full"><label for="subcategory-${i.id}">Subcategoría del producto</label><select id="subcategory-${i.id}" data-menu-field="subcategory_id" data-cat="${c.id}" data-item="${i.id}"><option value="">Sin subcategoría</option>${c.subcategories.map(sub=>`<option value="${sub.id}" ${sub.id===i.subcategory_id?'selected':''}>${esc(sub.name)}</option>`).join('')}</select></div>`;
   }
+  const categoryLabel=c=>c.name+(c.visible?'':' (oculta)');
+  function moveControl(c,i){
+   if(doc.categories.length<2)return '';
+   return `<div class="full"><label for="move-${i.id}">Mover a otra categoría</label><select id="move-${i.id}" data-menu-move="${i.id}" aria-describedby="move-help-${i.id}"><option value="">Elige una categoría</option>${doc.categories.filter(dest=>dest.id!==c.id).map(dest=>`<option value="${dest.id}">${esc(categoryLabel(dest))}</option>`).join('')}</select><p id="move-help-${i.id}" class="state-text">Conserva los datos del producto y queda sin subcategoría en el destino. Se aplica a la carta pública al publicar.</p><button type="button" class="secondary small" data-menu-action="move-item" data-cat="${c.id}" data-item="${i.id}">Mover producto</button></div>`;
+  }
   function paint(){
    if(!context.allowed){root.innerHTML='';return;}
    if(!doc){root.innerHTML='<div class="panel"><h1>Carta digital</h1><p id="menuAdminStatus" class="notice" role="status"></p><button type="button" data-menu-action="reload" class="secondary">Volver a cargar</button></div>';message(status||'Cargando tu carta…',tone);return;}
@@ -37,7 +42,7 @@
    ${doc.categories.length?'':'<p class="empty">Comienza con una categoría, como Entradas, Fondos o Bebidas.</p>'}
    ${doc.categories.map((c,ci)=>`<section class="menu-category-editor" data-category-editor="${c.id}"><div class="menu-editor-top"><input aria-label="Nombre de categoría ${ci+1}" data-menu-field="name" data-cat="${c.id}" value="${esc(c.name)}" maxlength="70"><div class="menu-actions-small"><button type="button" class="ghost" data-menu-action="category-up" data-cat="${c.id}" aria-label="Subir categoría" ${ci===0?'disabled':''}>↑</button><button type="button" class="ghost" data-menu-action="category-down" data-cat="${c.id}" aria-label="Bajar categoría" ${ci===doc.categories.length-1?'disabled':''}>↓</button><button type="button" class="danger small" data-menu-action="remove-category" data-cat="${c.id}">Eliminar</button></div></div>
    <label class="menu-checkline"><input type="checkbox" data-menu-field="visible" data-cat="${c.id}" ${c.visible?'checked':''}> Mostrar esta categoría</label>${subcategoryEditor(c)}
-   ${c.items.map((i,ii)=>`<article class="menu-product-editor"><div class="menu-product-fields"><div><label for="name-${i.id}">Nombre del producto</label><input id="name-${i.id}" data-menu-field="name" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.name)}" maxlength="100"></div><div><label for="price-${i.id}">Precio final (CLP)</label><input id="price-${i.id}" type="number" min="0" max="100000000" step="1" inputmode="numeric" data-menu-field="price" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.price)}"></div><div class="full"><label for="description-${i.id}">Descripción</label><textarea id="description-${i.id}" rows="2" maxlength="500" data-menu-field="description" data-cat="${c.id}" data-item="${i.id}">${esc(i.description)}</textarea></div>${subcategorySelect(c,i)}</div>
+   ${c.items.map((i,ii)=>`<article class="menu-product-editor"><div class="menu-product-fields"><div><label for="name-${i.id}">Nombre del producto</label><input id="name-${i.id}" data-menu-field="name" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.name)}" maxlength="100"></div><div><label for="price-${i.id}">Precio final (CLP)</label><input id="price-${i.id}" type="number" min="0" max="100000000" step="1" inputmode="numeric" data-menu-field="price" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.price)}"></div><div class="full"><label for="description-${i.id}">Descripción</label><textarea id="description-${i.id}" rows="2" maxlength="500" data-menu-field="description" data-cat="${c.id}" data-item="${i.id}">${esc(i.description)}</textarea></div>${subcategorySelect(c,i)}${moveControl(c,i)}</div>
    <div class="grid two"><div><label class="menu-checkline"><input type="checkbox" data-menu-field="available" data-cat="${c.id}" data-item="${i.id}" ${i.available?'checked':''}> Disponible hoy</label><label class="menu-checkline"><input type="checkbox" data-menu-field="visible" data-cat="${c.id}" data-item="${i.id}" ${i.visible?'checked':''}> Visible en la carta</label></div><div>${imageControl(i.image,c.id,i.id)}</div></div><div class="menu-actions-small spaced"><button type="button" class="ghost small" data-menu-action="item-up" data-cat="${c.id}" data-item="${i.id}" aria-label="Subir producto" ${ii===0?'disabled':''}>↑</button><button type="button" class="ghost small" data-menu-action="item-down" data-cat="${c.id}" data-item="${i.id}" aria-label="Bajar producto" ${ii===c.items.length-1?'disabled':''}>↓</button><button type="button" class="danger small" data-menu-action="remove-item" data-cat="${c.id}" data-item="${i.id}">Eliminar producto</button></div></article>`).join('')}
    <button type="button" class="secondary small spaced" data-menu-action="add-item" data-cat="${c.id}">+ Producto</button></section>`).join('')}</div></fieldset></div>
    <aside class="panel menu-share"><h2>Tu carta, lista para compartir</h2><p class="menu-publish-note">Guardar borrador conserva tus cambios en privado. Publicar actualiza lo que ven los clientes, incluidos precios y productos agotados.</p><fieldset><div class="menu-admin-actions"><button type="button" data-menu-action="save">Guardar borrador</button><button type="button" class="secondary" data-menu-action="preview">Vista previa</button><button type="button" data-menu-action="publish">Publicar carta</button></div>
@@ -100,6 +105,7 @@
    const target=el.dataset.sub?c?.subcategories?.find(s=>s.id===el.dataset.sub):el.dataset.item?i:el.dataset.cat?c:doc;if(!target)return;
    target[el.dataset.menuField]=el.type==='checkbox'?el.checked:el.dataset.menuField==='price'?(el.value===''?null:Number(el.value)):el.value;
    if(el.dataset.sub){root.querySelectorAll('[data-menu-field="subcategory_id"]').forEach(select=>{if(select.dataset.cat===c.id)Array.from(select.options).forEach(o=>{if(o.value===target.id)o.textContent=target.name;});});}
+   if(c&&!el.dataset.item&&!el.dataset.sub){root.querySelectorAll('[data-menu-move] option').forEach(o=>{if(o.value===c.id)o.textContent=categoryLabel(c);});}
    changed();
   });
   root.addEventListener('change',e=>{if(e.target.dataset.upload)void upload(e.target).catch(e=>{onSessionError(e);message(errorText(e),'error');});});
@@ -114,12 +120,19 @@
     if(action==='preview'){const preview=root.querySelector('#menuDraftPreview');preview.hidden=!preview.hidden;M.header(root.querySelector('#menuPreviewHeader'),doc);M.render(root.querySelector('#menuPreviewItems'),doc);if(!preview.hidden)preview.scrollIntoView?.({behavior:'smooth',block:'start'});return;}
     const ci=doc.categories.findIndex(c=>c.id===b.dataset.cat),c=doc.categories[ci],ii=c?.items.findIndex(i=>i.id===b.dataset.item),i=c?.items[ii];
     const si=c?.subcategories?.findIndex(s=>s.id===b.dataset.sub)??-1;
+    let movedTo=null;
     if(action==='add-category'){if(doc.categories.length>=30)throw Error('Puedes agregar hasta 30 categorías.');doc.categories.push({id:crypto.randomUUID(),name:'Nueva categoría',visible:true,items:[]});}
     else if(action==='add-item'&&c){if(doc.categories.reduce((n,c)=>n+c.items.length,0)>=300)throw Error('Puedes agregar hasta 300 productos.');c.items.push({id:crypto.randomUUID(),name:'Nuevo producto',description:'',price:0,available:true,visible:true,image:''});}
     else if(action==='add-subcategory'&&c){if((c.subcategories||[]).length>=20)throw Error('Puedes agregar hasta 20 subcategorías por categoría.');(c.subcategories||=[]).push({id:crypto.randomUUID(),name:'Nueva subcategoría'});}
     else if(action==='remove-subcategory'&&c&&si>=0){if(!window.confirm('¿Quitar esta subcategoría? Sus productos se conservarán sin subcategoría.'))return;const id=c.subcategories[si].id;for(const item of c.items){if(item.subcategory_id===id)item.subcategory_id='';}c.subcategories.splice(si,1);}
     else if(action==='subcategory-up'&&c&&si>0)[c.subcategories[si-1],c.subcategories[si]]=[c.subcategories[si],c.subcategories[si-1]];
     else if(action==='subcategory-down'&&c&&si>=0&&si<c.subcategories.length-1)[c.subcategories[si+1],c.subcategories[si]]=[c.subcategories[si],c.subcategories[si+1]];
+    else if(action==='move-item'&&i){
+     const destination=root.querySelector('#move-'+i.id)?.value;
+     movedTo=doc.categories.find(dest=>dest.id===destination&&dest.id!==c.id);
+     if(!movedTo)throw Error('Elige otra categoría para mover el producto.');
+     c.items.splice(ii,1);i.subcategory_id='';movedTo.items.push(i);
+    }
     else if(action==='remove-category'&&c){if(!window.confirm('¿Eliminar esta categoría y sus productos del borrador?'))return;doc.categories.splice(ci,1);}
     else if(action==='remove-item'&&i){if(!window.confirm('¿Eliminar este producto del borrador?'))return;c.items.splice(ii,1);}
     else if(action==='remove-image'){if(b.dataset.logo==='true')doc.logo='';else if(i)i.image='';}
@@ -129,6 +142,7 @@
     else if(action==='item-down'&&ii<c.items.length-1)[c.items[ii+1],c.items[ii]]=[c.items[ii],c.items[ii+1]];
     else return;
     changed();paint();
+    if(movedTo){root.querySelector('#name-'+i.id)?.focus();message('Producto movido a '+movedTo.name+'. Guarda el borrador para conservarlo.'+(movedTo.visible?'':' Esta categoría está oculta en la carta pública.'));}
    })().catch(e=>message(errorText(e),'error'));
   });
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
