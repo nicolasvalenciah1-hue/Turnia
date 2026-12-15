@@ -10,7 +10,7 @@ assert(d.querySelector('link[href^="marketing-hub.css"]'));
 const start=app.indexOf('const marketingTabs = new Set('),end=app.indexOf('function updatePermissions()',start);
 assert(start>=0&&end>start);
 w.eval(`let tab='home',teamSpace=false,editable=true,personal=false,context={platform_admin:false};
-const $=id=>document.getElementById(id),canEdit=()=>editable,personalOnly=()=>personal,canViewNotifications=()=>false,hasWorkerLink=()=>true,closeDrawer=()=>{},renderTour=()=>{};
+const $=id=>document.getElementById(id),canEdit=()=>editable,canUseReception=()=>false,personalOnly=()=>personal,canViewNotifications=()=>false,hasWorkerLink=()=>true,closeDrawer=()=>{},renderTour=()=>{};
 const titles=Object.fromEntries(['home','mytips','marketing','campaigns','marketingRules','marketingCoupons','marketingStats'].map(k=>[k,k]));
 const stub={open:()=>{}},marketingEditor=stub,campaignEditor=stub,rulesEditor=stub,couponEditor=stub,statsEditor=stub;
 `+app.slice(start,end)+`

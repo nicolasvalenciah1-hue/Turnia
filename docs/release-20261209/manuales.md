@@ -16,7 +16,7 @@ Las pantallas nuevas del PR no están publicadas. Las funciones de preparación 
 
 Entrar con cuenta individual. El alcance personal limita la consulta a sus datos. El propietario debe conceder explícitamente el permiso de canje; este no permite consultar la base de contactos. Validar el cupón del restaurante correcto, registrar el subtotal elegible y confirmar una vez. Si ya está canjeado, vencido o revocado, no prometer el descuento. Utilizar soporte ante discrepancias; nunca pedir contraseñas de otros usuarios.
 
-Los permisos específicos de recepción de reservas requieren terminar el desarrollo y pruebas; no conceder rol administrador general como atajo.
+Recepción tiene un permiso específico en la rama de desarrollo, pendiente de validación alojada. No conceder rol administrador general como atajo; ver las instrucciones al final de este manual.
 
 ## Administración MUTAVIA GROUP
 
@@ -47,3 +47,13 @@ En Carta digital, pulsa «+ Subcategoría» dentro de una categoría y escribe s
 Si tienes al menos dos categorías, cada producto muestra «Mover a otra categoría». Elige el destino y pulsa «Mover producto». Se conservan precio, foto, descripción y disponibilidad, y queda al final de la categoría elegida, sin subcategoría. Si corresponde, asígnale una del nuevo grupo. Las categorías ocultas están señaladas.
 
 Revisa la vista previa, guarda el borrador y publica cuando quieras mostrar el cambio a los clientes. No necesitas imprimir otro QR. Para descartar cambios aún sin guardar, usa «Recargar versión guardada» teniendo en cuenta que también descarta las demás ediciones pendientes. Función incorporada a la rama de desarrollo el 15 de diciembre, todavía sin publicar.
+
+## Autorizar personal de recepción
+
+Como propietario, abre Accesos y ajustes → Permisos de recepción. El colaborador debe tener una cuenta confirmada de consulta, acceso vigente y vínculo con un trabajador activo del restaurante. Pulsa «Autorizar recepción» y confirma que podrá consultar nombres y contactos de las reservas. No cambia sus permisos de propinas ni le concede administración general. «Retirar recepción» revoca esta autorización.
+
+El trabajador puede pulsar «Actualizar permiso» en Accesos y ajustes y abrir Reservas. Puede atender la agenda, registrar reservas y llegadas, actualizar estados, revisar correos, aceptar/rechazar solicitudes verificadas y gestionar espera. El plano es de consulta. Horarios, configuración de sala, indicadores administrativos y garantías permanecen reservados a administración. Los datos de reserva no se utilizan para promociones ni se copian a Marketing.
+
+Al retirar el vínculo, desactivar al trabajador o cambiar su rol se elimina la autorización. Para devolverla, el propietario debe concederla nuevamente. Un cambio de propietario también exige nuevas autorizaciones. La actualización de la pantalla requiere una nueva consulta; cada operación del servidor verifica el permiso vigente. Esta función aún no está publicada.
+
+Recepción puede consultar desde ayer en hora de Chile continental para terminar los turnos que cruzan medianoche. El historial anterior queda para administración. El plano permite revisar los horarios de las mesas y los bloqueos sin mostrar sus motivos. Si aparece un aviso de que no se pudieron consultar las solicitudes, pulsa «Actualizar» para comprobarlas antes de asumir que no hay solicitudes nuevas.

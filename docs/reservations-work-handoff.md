@@ -82,3 +82,33 @@ El worker distingue la confirmación inicial de la actualización de una reserva
 Aplicar `20261214130000_booking_notifications.sql` después de las migraciones anteriores, comprobar el RPC y actualizar el worker y el cliente (reservations-admin v7). No habilita interruptores ni instala tareas programadas. Para revertir, recuperar cliente y worker anteriores y conservar la migración compatible. No borrar el historial de mensajes.
 
 Validación de este bloque: pruebas de interfaz con jsdom, worker con proveedor simulado, tipos Deno y suite de PostgreSQL nativo local superadas. Se comprueban aislamiento entre restaurantes, denegación anónima/lector, rango de fechas, privacidad del resultado, versiones anteriores, estados vencidos/obsoletos/inciertos y que la lectura no cambie la cola. Estos resultados no acreditan entrega real ni pruebas alojadas de esta nueva función. Antes de publicación faltan Supabase alojado, navegadores/dispositivos reales y verificación de correo con buzones autorizados. El entorno temporal permanece detenido y no se realizan envíos ni cobros.
+
+## Recepción delegada — 15 de diciembre de 2026
+
+Implementación en desarrollo, sin aplicar a producción. El propietario puede autorizar explícitamente a cuentas de consulta (`viewer`) confirmadas, activas y vinculadas a un trabajador activo del mismo restaurante. No se concede acceso automáticamente ni se cambia el rol, alcance de propinas o membresía existente. Los equipos autogestionados quedan excluidos. El permiso permite consultar datos personales de reservas para atender al cliente, lo que se advierte antes de concederlo.
+
+| Acción | Recepción autorizada | Propietario/administrador existente |
+|---|---|---|
+| Agenda diaria, contactos, estado de correos y consulta del plano/bloqueos | Sí | Sí |
+| Reservas manuales, edición, llegadas, finalización, cancelación y no-show | Sí, con las validaciones existentes | Sí |
+| Solicitudes web verificadas, aceptación con mesas o automática y rechazo | Sí | Sí |
+| Lista de espera y conversión en reserva | Sí | Sí |
+| Editar salones, mesas, posiciones, horarios, bloqueos o combinaciones | No | Sí |
+| Indicadores administrativos, calendario administrativo y garantías | No | Sí |
+| Conceder/retirar recepción | No | Solo propietario activo y confirmado |
+
+La migración `20261215150000_booking_reception.sql` crea permisos y auditoría privados, habilita únicamente las operaciones indicadas y conserva el bloqueo administrativo original para configuración. El nuevo bloqueo operativo utiliza la misma clave transaccional por restaurante y comprueba la autorización antes y después de esperar. Las reglas de capacidad, horarios, revisiones, idempotencia, asignaciones y eventos de reservas no cambian. El acceso directo a tablas continúa revocado. Las funciones públicas de permisos son `turnia_booking_staff_allowed`, `turnia_booking_staff_list` y `turnia_booking_staff_set`. Solo la última requiere `p_user` y `p_allow`; todas reciben `p_restaurant`.
+
+Cambiar/desactivar/desvincular la membresía, desactivar al trabajador o transferir el restaurante elimina el permiso y registra el evento. Una cuenta sin confirmar o un restaurante suspendido/archivado no puede operar. Reactivar un trabajador o restaurar una membresía no recrea permisos eliminados. No se amplía el acceso a carta, Marketing, canjes ni propinas; los permisos previos de esas áreas se conservan por separado.
+
+La aplicación consulta el permiso al cargar el contexto y al entrar a Reservas o Accesos. Una revocación detectada o respuesta 42501 limpia las vistas de recepción; no hay notificación push ni se puede retirar información ya descargada de un navegador ajeno. Cada lectura y escritura vuelve a comprobar permisos en el servidor. No se guarda la agenda en almacenamiento local. El plano de recepción permite consultar mesas, pero no moverlas; no carga estadísticas ni controles de configuración. Las solicitudes tardías de otro usuario/restaurante no habilitan permisos.
+
+Pruebas: recorrido de interfaz completo con alcance personal, autorización del propietario, cambio de contexto, respuestas tardías, errores, ocultación de configuración, operación de reserva, revocación y cierre de sesión. PostgreSQL nativo comprueba permisos, aislamiento, creación, cancelación, llegada/finalización, no-show, espera, aceptación web automática, auditoría y revocación mientras una operación espera el bloqueo. No equivalen a Auth/gateway alojados ni a una prueba de dispositivos físicos.
+
+Despliegue: aplicar la migración después de las anteriores y servir app.js con versión reception-20261215-1, reservations-staff v1, reservations-admin v8 y reservations-operations v2. Mantener el acceso sin conceder hasta probarlo en el entorno alojado. No activa correo, pagos ni reservas públicas. Reversión: retirar explícitamente los permisos delegados desde el propietario antes de volver al cliente anterior; conservar tablas, auditoría e historial. Volver solo al frontend anterior no revoca las capacidades del servidor. No borrar recursos ni datos para revertir.
+
+### Alcance del historial y comprobación en navegador
+
+Recepción puede consultar la agenda y los correos desde el día anterior en Santiago hasta el límite existente de 365 días hacia adelante. Se incluye el día anterior para cerrar servicios nocturnos. El servidor restringe también la edición y los cambios de estado de reservas que terminaron antes de ese intervalo. El historial administrativo mantiene su alcance de 730 días hacia atrás. El plano solo recibe la mesa y el intervalo de cada bloqueo para recepción. Los motivos de bloqueo y la configuración semanal quedan fuera de esa respuesta.
+
+La prueba `tests/reception-browser.py` recorre la agenda, el plano de consulta, el formulario de reserva, la espera y la búsqueda de subcategorías en la carta pública. Ejecutar con Python y Playwright mediante `python tests/reception-browser.py`. La variable opcional `TURNIA_CHROMIUM` permite usar un ejecutable de Chromium local. Las consultas de red se interceptan y las respuestas son sintéticas. Los anchos de 360, 390, 768 y 1280 píxeles cubren el diseño adaptable en Chromium. Quedan pendientes Safari en iPhone, Android físico, Edge y el recorrido con autenticación alojada.

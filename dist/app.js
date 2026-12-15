@@ -95,9 +95,20 @@ const rulesEditor = window.TurniaMarketingRules?.create({root:$('marketingRules'
 const couponEditor = window.TurniaCoupons?.create({root:$('marketingCoupons'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const statsEditor = window.TurniaMarketingStats?.create({root:$('marketingStats'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const staffCouponEditor=window.TurniaCouponStaff?.create({root:$('couponStaffPanel'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
-const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+let receptionAccess={};
+const canUseReception=()=>receptionAccess.allowed===true&&receptionAccess.rid===rid&&receptionAccess.userId===user?.id&&!teamSpace;
+function bookingSessionError(e){
+ if(isMissingSession(e)){expireSession();return;}
+ if(e?.code==='42501'&&!canEdit()){receptionAccess={};updatePermissions();if(tab==='reservations')setTab('access');}
+}
+const bookingStaffEditor=window.TurniaBookingStaff?.create({root:$('bookingStaffPanel'),rpc:call,onSessionError:bookingSessionError,onAccess:(allowed,c)=>{
+ if(c.rid!==rid||c.userId!==user?.id)return;
+ receptionAccess={rid:c.rid,userId:c.userId,allowed};updatePermissions();
+ if(!allowed&&!canEdit()&&tab==='reservations')setTab('access');
+}});
+const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),rpc:call,onSessionError:bookingSessionError});
 const scheduleEditor=window.TurniaBookingSchedule?.create({root:$('reservationsSchedule'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
-const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
+const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:bookingSessionError,onChange:()=>reservationsEditor?.open(true)});
 const extrasEditor=window.TurniaBookingExtras?.create({root:$('reservationsExtras'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
 const titles = {reservations:'Reservas',marketingStats:'Estadísticas comerciales',marketingCoupons:'Cupones digitales',marketingRules:'Automatizaciones',campaigns:'Campañas',marketing:'Marketing',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
@@ -152,8 +163,9 @@ function syncMarketingHub(name) {
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
-  if (['menu','marketing','campaigns','marketingRules','marketingCoupons','marketingStats','reservations'].includes(name) && (!canEdit() || teamSpace)) name='home';
-  if (personalOnly() && !['mytips','access','support'].includes(name)) name = 'mytips';
+  if (['menu','marketing','campaigns','marketingRules','marketingCoupons','marketingStats'].includes(name) && (!canEdit() || teamSpace)) name='home';
+  if(name==='reservations'&&((!canEdit()&&!canUseReception())||teamSpace))name='access';
+  if (personalOnly() && !['mytips','access','support',...(canUseReception()?['reservations']:[])].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
   tab = name;
   syncMarketingHub(name);
@@ -167,7 +179,7 @@ function setTab(name) {
   closeDrawer();
   if (name === 'guide') renderGuide();
   if (name === 'distribution') renderPayouts();
-  if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); }
+  if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); if(typeof bookingStaffEditor!=='undefined')void bookingStaffEditor?.open(); }
   if (name === 'owner') { void loadPlatform(); void loadOwnerSupport(); }
   if (name === 'notifications') void loadOwnerNotifications();
   if (name === 'support') void loadSupport();
@@ -177,7 +189,7 @@ function setTab(name) {
   if (name === 'marketingRules') void rulesEditor?.open();
   if (name === 'marketingCoupons') void couponEditor?.open();
   if (name === 'marketingStats') void statsEditor?.open(true);
-  if (name === 'reservations' && typeof reservationsEditor!=='undefined') { void reservationsEditor?.open(true); if(typeof scheduleEditor!=='undefined')void scheduleEditor?.open(); if(typeof operationsEditor!=='undefined')void operationsEditor?.open(); if(typeof extrasEditor!=='undefined')void extrasEditor?.open(); }
+  if (name === 'reservations' && typeof reservationsEditor!=='undefined') { if(!canEdit())void bookingStaffEditor?.open(); void reservationsEditor?.open(true); if(typeof scheduleEditor!=='undefined')void scheduleEditor?.open(); if(typeof operationsEditor!=='undefined')void operationsEditor?.open(); if(typeof extrasEditor!=='undefined')void extrasEditor?.open(); }
   renderTour();
 }
 function updatePermissions() {
@@ -192,11 +204,12 @@ function updatePermissions() {
   rulesEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   couponEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   statsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
-  $('reservationsNav')?.classList.toggle('hide',!canEdit()||teamSpace||personalOnly());
-  reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  $('reservationsNav')?.classList.toggle('hide',(!canEdit()&&!canUseReception())||teamSpace||(personalOnly()&&!canUseReception()));
+  reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
   scheduleEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
-  operationsEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  operationsEditor?.setContext({rid,userId:user?.id,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
   extrasEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  bookingStaffEditor?.setContext({rid,userId:user?.id,mode:!rid||!user||teamSpace?null:currentRestaurant()?.role==='owner'?'owner':currentRestaurant()?.role==='viewer'&&hasWorkerLink()?'staff':null});
   staffCouponEditor?.setContext({rid,userId:user?.id,mode:!rid||!user||teamSpace?null:canManageTeam()?'owner':currentRestaurant()?.role==='viewer'&&hasWorkerLink()?'staff':null});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
@@ -302,6 +315,7 @@ function setSettingsStatus(text, kind = 'success') {
   target.className = 'notice '+kind;
 }
 function resetData() {
+  receptionAccess={};bookingStaffEditor?.reset();
   $('marketingHub')?.classList.add('hide');
   menuEditor?.reset();
   marketingEditor?.reset();

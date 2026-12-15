@@ -480,3 +480,18 @@
 #roomPlan button[aria-pressed=true],#roomPlan button:focus-visible{outline:3px solid #066e72;outline-offset:1px}
 #roomPlan .floor-grid button[data-slot]{border:1px dashed #719199;background:transparent;font-size:21px}
 #roomPlan .floor-grid button[data-slot]:enabled:hover{background:#d4f4ea}
+
+#reservations .booking-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#reservations .booking-service,#reservations [data-request-id],#bookingStaffPanel p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#reservations .booking-service label,#reservations .booking-service small,#reservations [data-request-id]>p,#reservations [data-request-id]>fieldset{flex:1 0 100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#reservations [data-request-id]>p{margin:0}
+#bookingStaffPanel strong{overflow-wrap:anywhere;min-width:0}
+@media(max-width:800px){
+ #reservations .booking-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+ #reservations .booking-summary .panel{display:flex;flex-direction:column;justify-content:space-between;padding:12px;margin:0;min-width:0}
+ #reservations .booking-summary p{font-size:12px;line-height:1.35;margin-bottom:6px}
+ #reservations .booking-summary h2{margin:0}
+ #reservations .booking-service button,#reservations [data-request-id] button{flex:1 1 auto;min-height:44px}
+ #bookingStaffPanel button,#reservationsAgenda #bookingFloor summary{min-height:44px}
+ #reservations input:not([type=checkbox]),#reservations select,#reservations textarea{font-size:16px;max-width:100%;min-width:0}
+}

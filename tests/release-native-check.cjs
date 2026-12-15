@@ -9,7 +9,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
- for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261214140000_menu_subcategories.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261214140000_menu_subcategories.sql','20261215150000_booking_reception.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -64,6 +64,70 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  assert.match((await waiting).error?.message||'',/Sin permiso/);await db.query('update propina_access set active=true where user_id=$1',[admin]);
  const ambiguous=await val(db.client,"select to_char(t at time zone 'America/Santiago','YYYY-MM-DD\"T\"HH24:MI') value from generate_series(now()+interval '1 day',now()+interval '360 days',interval '30 minutes') t where not propina_private.turnia_booking_unambiguous(t) limit 1");
  assert(ambiguous);await assert.rejects(()=>save(a,uuid(),{...doc,local_start:ambiguous}),/Horario ambiguo/);
+ // Explicit reception grant: operations only, never configuration or financial access.
+ const receptionArea=uuid(),receptionWorker=uuid();
+ await db.query("insert into propina_areas(id,restaurant_id,name,percentage) values($1,$2,'Recepción',0)",[receptionArea,r]);
+ await db.query("insert into propina_workers(id,restaurant_id,area_id,name) values($1,$2,$3,'Recepcionista sintético')",[receptionWorker,r,receptionArea]);
+ await db.query("update propina_access set worker_id=$1,read_scope='personal' where user_id=$2 and restaurant_id=$3",[receptionWorker,viewer,r]);
+ const grant=(client,allow=true)=>val(client,'select turnia_booking_staff_set($1,$2,$3) value',[r,viewer,allow]);
+ const allowed=()=>val(v,'select turnia_booking_staff_allowed($1) value',[r]);
+ assert.equal(await allowed(),false);
+ await assert.rejects(()=>grant(b),/Sin permiso/);await assert.rejects(()=>grant(v),/Sin permiso/);await assert.rejects(()=>grant(o),/Sin permiso/);
+ await grant(a);assert.equal(await allowed(),true);
+ for(const fn of ['turnia_booking_day','turnia_booking_mail_day','turnia_booking_schedule']){
+  const historyQuery='select '+fn+"($1,(now() at time zone 'America/Santiago')::date-2) value";
+  await assert.rejects(()=>val(v,historyQuery,[r]),/rango/);
+  assert(await val(a,historyQuery,[r]),'Admin still has access to past dates');
+  assert(await val(v,historyQuery.replace('date-2','date-1'),[r]),'Reception can finish overnight service');
+ }
+ assert.deepEqual(Object.keys(await val(v,'select turnia_booking_schedule($1,$2) value',[r,day])),['blocks']);
+ assert.equal((await val(a,'select turnia_booking_staff_list($1) value',[r]))[0].allowed,true);
+ await assert.rejects(()=>val(v,'select turnia_booking_staff_list($1) value',[r]),/Sin permiso/);
+ for(const sql of ["select turnia_menu_admin($1) value","select turnia_marketing_admin($1,'','all',0) value","select turnia_booking_metrics($1,30) value","select turnia_booking_room_save($1,null,'No autorizado',true) value","select turnia_booking_hours_save($1,false,'{}') value","select turnia_booking_guarantee_list($1) value"]){await assert.rejects(()=>val(v,sql,[r]),/permiso/i);}
+ await assert.rejects(()=>val(v,'select turnia_floor_move($1,$2,$3,0,1) value',[r,room,table]),/Sin permiso/);
+ await assert.rejects(()=>val(v,'select turnia_booking_day($1,current_date) value',[r2]),/Sin permiso/);
+ await assert.rejects(()=>v.query('select * from propina_private.turnia_bookings'),/permission denied/);
+ assert.equal(await val(v,'select count(*)::int value from propina_restaurants'),0,'Reception does not broaden restaurant RLS');
+ const receptionistBooking=await save(v,uuid(),{...doc,local_start:day+'T16:00',duration_minutes:30});
+ assert((await val(v,'select turnia_booking_day($1,$2) value',[r,day])).bookings.some(x=>x.id===receptionistBooking.id));
+ assert.equal(await val(v,"select turnia_booking_status($1,$2,1,'cancelled') value",[r,receptionistBooking.id]),2);
+ const arrivalTime=await val(db.client,"select to_char((now()-interval '5 minutes') at time zone 'America/Santiago','YYYY-MM-DD\"T\"HH24:MI') value");
+ const arrival=await save(v,uuid(),{...doc,local_start:arrivalTime,duration_minutes:30});
+ assert.equal(await val(v,"select turnia_booking_status($1,$2,1,'seated') value",[r,arrival.id]),2);
+ assert.equal(await val(v,"select turnia_booking_status($1,$2,2,'completed') value",[r,arrival.id]),3);
+ const absent=await save(v,uuid(),{...doc,local_start:arrivalTime,duration_minutes:30});
+ assert.equal(await val(v,"select turnia_booking_status($1,$2,1,'no_show') value",[r,absent.id]),2);
+ assert.equal(await val(db.client,"select actor value from propina_private.turnia_booking_events where booking_id=$1 and action='created'",[receptionistBooking.id]),viewer);
+ assert(Array.isArray((await val(v,'select turnia_booking_schedule($1,$2) value',[r,day])).blocks));
+ assert.equal((await val(v,'select turnia_booking_mail_day($1,$2) value',[r,day])).total,0);
+ const wait=await val(v,'select turnia_booking_waitlist_add($1,$2,$3) value',[r,uuid(),{guest_name:'Espera',guest_contact:'',party_size:2,earliest_local:day+'T16:00',latest_local:day+'T17:00',duration_minutes:30}]);
+ assert((await val(v,'select turnia_booking_waitlist_list($1) value',[r])).some(x=>x.id===wait));
+ assert.equal((await val(v,"select turnia_booking_waitlist_action($1,$2,1,'book',$3,$4) value",[r,wait,day+'T16:00',JSON.stringify([table])])).status,'booked');
+ const webRequest=uuid();await db.query("insert into propina_private.turnia_booking_requests(id,restaurant_id,request_id,guest_name,email,party_size,local_start,duration_minutes,expires_at,email_verified_at) values($1,$2,$3,'Web recepción','reception@example.test',2,$4,30,now()+interval '1 day',now())",[webRequest,r,uuid(),day+'T17:00']);
+ assert((await val(v,'select turnia_booking_request_list($1) value',[r])).requests.some(x=>x.id===webRequest));
+ assert.equal((await val(v,'select turnia_booking_request_review($1,$2,true,null) value',[r,webRequest])).status,'accepted','Automatic assignment uses reception permission');
+ await grant(a,false);assert.equal(await allowed(),false);await assert.rejects(()=>save(v),/Sin permiso/);
+ await grant(a);
+ // Revoke while an operation waits: the second permission check must reject it.
+ await a.query('begin');await a.query("select pg_advisory_xact_lock(hashtextextended('turnia-booking:'||$1,0))",[r]);
+ const receptionWaiting=save(v,uuid(),{...doc,local_start:day+'T14:00'}).then(value=>({value}),error=>({error}));
+ await new Promise(resolve=>setTimeout(resolve,100));await db.query('update propina_workers set active=false where id=$1',[receptionWorker]);await a.query('commit');
+ assert.match((await receptionWaiting).error?.message||'',/Sin permiso/);
+ await db.query('update propina_workers set active=true where id=$1',[receptionWorker]);assert.equal(await allowed(),false,'Reactivating does not restore a removed grant');
+ await grant(a);await db.query('update propina_access set active=false where user_id=$1 and restaurant_id=$2',[viewer,r]);
+ await db.query('update propina_access set active=true where user_id=$1 and restaurant_id=$2',[viewer,r]);assert.equal(await allowed(),false);
+ await grant(a);await db.query('update propina_access set worker_id=null where user_id=$1 and restaurant_id=$2',[viewer,r]);assert.equal(await allowed(),false);
+ await db.query('update propina_access set worker_id=$1 where user_id=$2 and restaurant_id=$3',[receptionWorker,viewer,r]);await grant(a);
+ await db.query('update auth.users set email_confirmed_at=null where id=$1',[viewer]);assert.equal(await allowed(),false);
+ await db.query('update auth.users set email_confirmed_at=now() where id=$1',[viewer]);assert.equal(await allowed(),true);
+ await db.query('update propina_restaurants set active=false where id=$1',[r]);assert.equal(await allowed(),false);
+ await db.query('update propina_restaurants set active=true where id=$1',[r]);
+ await db.query('update propina_restaurants set owner_id=$1 where id=$2',[other,r]);assert.equal(await allowed(),false);
+ await db.query('update propina_restaurants set owner_id=$1 where id=$2',[owner,r]);assert.equal(await allowed(),false,'Ownership changes revoke old grants permanently');
+ await grant(a);await db.query("update propina_access set role='admin' where user_id=$1 and restaurant_id=$2",[viewer,r]);
+ await db.query("update propina_access set role='viewer' where user_id=$1 and restaurant_id=$2",[viewer,r]);assert.equal(await allowed(),false);
+ assert((await db.query('select count(*)::int n from propina_private.turnia_booking_staff_events where restaurant_id=$1',[r])).rows[0].n>=8);
+ assert.equal(await val(a,"select has_function_privilege('anon','public.turnia_booking_staff_allowed(uuid)','execute') value"),false);
  // Concurrent coupon redemption uses the production permission helper and one row lock.
  await db.query("insert into propina_private.turnia_marketing_settings(restaurant_id,consent_version,enabled,coupons_enabled,privacy_url,captcha_site_key) values($1,'test-v1',true,true,'https://example.test/privacy','synthetic-test-site-key')",[r]);
  const contact=uuid();await db.query("insert into propina_private.turnia_marketing_contacts(id,restaurant_id,name,email,status,consent_version,confirmed_at) values($1,$2,'Sintético','customer@example.test','subscribed','test-v1',now())",[contact,r]);

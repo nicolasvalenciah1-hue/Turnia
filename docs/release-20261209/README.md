@@ -35,7 +35,7 @@ Se añadieron dos migraciones aditivas: `20261209194835_marketing_consent_recove
 | Registro y consentimiento | Implementado; probado con simulación y PostgreSQL local | Política aprobada, CAPTCHA/buzón real, gestión de derechos y retención |
 | Campañas y automatizaciones | Implementado; cuotas compartidas probadas en PostgreSQL local | Operación, configuración de cuotas y entregabilidad alojadas |
 | Cupones | Implementado; canje concurrente en PostgreSQL local | Recorrido de garzón con Auth real y piloto |
-| Reservas internas | Concurrencia e idempotencia probadas por API en staging | Roles de recepción, recorrido completo de interfaz y dispositivos |
+| Reservas internas | Base probada por API en staging; recepción delegada implementada y probada localmente | Validación alojada de recepción, recorrido completo de interfaz y dispositivos |
 | Solicitudes y correo de reservas | Implementado; simulación y puertas HTTP Deno | CAPTCHA, correo, cron y conciliación reales |
 | Plano interactivo | Implementado por casillas y probado localmente | Validación alojada y dispositivos; no incluye arrastre |
 | Garantías/Mercado Pago | Probado en simulación, NO operativo | Holds, checkout y webhook integrados, sandbox real, conciliación y devoluciones |

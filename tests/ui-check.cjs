@@ -9,7 +9,7 @@ const flush = () => new Promise(r => setTimeout(r,20));
 const date = new Date().toISOString().slice(0,10);
 function savedCalls(a,scope){return a.calls.filter(c=>c[0]==='turnia_close_day'&&(scope==='DAY'?c[1].p_scope==='DAY':c[1].p_scope!=='DAY')).map(c=>{const p=c[1].p_payload;return [c[0],{...c[1],p_amount:p.gross,p_workers:p.workers,p_entries:p.workers,p_shift:c[1].p_scope,p_modes:p.modes}];});}
 function confirmClosure(a,scope='DAY'){const b=a.d.querySelector(scope==='DAY'?'#specialDAY':'#specialFLEX');const c=b.querySelector('[data-special-confirm]');if(c)c.checked=true;const r=b.querySelector('[data-special-reason]');if(r)r.value='Corrección de prueba acordada';}
-async function app({role='owner', platform=true, restaurant=true, loggedIn=true, completed=true, registered=false, invitationCode='', initialPassword='OldPassword123', initialUrl='https://turnia.test/', restaurantContext={}, rpcOverrides={}, authOverrides={}, dataOverrides={}, userMetadata={}}={}) {
+async function app({role='owner', platform=true, restaurant=true, loggedIn=true, completed=true, registered=false, invitationCode='', initialPassword='OldPassword123', initialUrl='https://turnia.test/', restaurantContext={}, rpcOverrides={}, authOverrides={}, dataOverrides={}, userMetadata={}, extraScripts=[]}={}) {
   const dom = new JSDOM(html,{url:initialUrl,runScripts:'outside-only'}), w=dom.window, d=w.document;
   const calls=[]; let capturedBlob; const errors=[];
   w.addEventListener('error',e=>errors.push(e.error));
@@ -114,7 +114,7 @@ async function app({role='owner', platform=true, restaurant=true, loggedIn=true,
   w.supabase={createClient:()=>sb};
   w.confirm=()=>true; w.URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:mock';};w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){};
-  for(const file of ['vendor/qrcode.js','menu-common.js','menu-admin.js'])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
+  for(const file of ['vendor/qrcode.js','menu-common.js','menu-admin.js','reservations-staff.js',...extraScripts])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
   w.eval(fs.readFileSync(__dirname+'/../dist/special-tips.js','utf8')); w.eval(weeklyExcelCode); w.eval(code.replaceAll('location.replace(', 'window.__navigate(')); await flush();
   return {w,d,calls,errors,dom,authChange,sb,user,context,navigations,blob:()=>capturedBlob};
 }
@@ -124,7 +124,7 @@ if (require.main === module) (async()=>{
   const a=await app();
   const css=fs.readFileSync(__dirname+'/../dist/styles.css','utf8');
   const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
-  assert(html.includes('styles.css?v=plano-20261214-1'),'Styles asset is versioned');
+  assert(html.includes('styles.css?v=reception-20261215-1'),'Styles asset is versioned');
   assert(/<script src="app\.js\?v=[a-z0-9][a-z0-9-]+">/i.test(html),'App asset is versioned');
   assert(!html.includes('app.js?v=menu-20261209-1'),'Marketing release must not reuse the previous app cache key');
   assert(html.includes('weekly-excel.js?v=weekly-settlement-20261012-1'),'Offline XLSX generator is loaded');
