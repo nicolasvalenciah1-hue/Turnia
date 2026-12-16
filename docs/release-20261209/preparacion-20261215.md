@@ -28,3 +28,9 @@ La copia contiene referencias de usuarios para las relaciones. Excluye contrase�
 ## Reversión
 
 Si falla una validación antes del despliegue, mantener la versión vigente. Si ya se desplegó, detener altas y envíos nuevos del módulo afectado, preservar bajas y solicitudes existentes, retirar autorizaciones de recepción si corresponde y recuperar el despliegue conocido de Render. Conservar las tablas y documentos nuevos. No revertir el validador de carta si ello daña subcategorías guardadas. Reconciliar el código de main antes de otra publicación automática. Ante daño de datos, restaurar la copia en aislamiento, comparar cambios posteriores y aprobar por separado la recuperación selectiva. El ensayo transaccional local no prueba la reversión de Render ni una restauración completa de Supabase.
+
+## Actualización del 16 de diciembre
+
+Las [pruebas alojadas ampliadas](staging.md) pasaron con el código de aplicación y las diez migraciones actuales. Se corrigió el cambio de pantalla provocado por la respuesta tardía de membresía y se actualizaron las huellas del manifiesto. La revisión base se conserva como antecedente. El commit que contiene el manifiesto y sus pruebas identifica el candidato actualizado.
+
+El entorno `turnia-validacion-20261215` se pausó conservando datos sintéticos. El sitio QA anterior permanece suspendido. No hay publicación nueva en Render. Los controles externos pendientes descritos en staging.md continúan bloqueando la aprobación completa. Para publicar un subconjunto se requiere preparar su alcance y validar sus dependencias.

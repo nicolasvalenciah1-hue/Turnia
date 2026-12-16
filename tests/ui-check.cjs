@@ -121,6 +121,17 @@ async function app({role='owner', platform=true, restaurant=true, loggedIn=true,
 if (require.main === module) (async()=>{
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]); assert.equal(new Set(ids).size,ids.length,'Unique HTML IDs');
   assert(!code.includes('mercadopago-create-subscription')); assert(!code.includes('propina_renew_membership'),'No self-renewal or charging path');
+  // Opening a tab before membership finishes must win over automatic onboarding.
+  let resumeMembership;
+  const slow=await app({platform:false,completed:false,rpcOverrides:{
+    propina_membership_context:()=>new Promise(resolve=>{resumeMembership=()=>resolve({data:[]});})
+  }});
+  assert.equal(typeof resumeMembership,'function');
+  slow.d.getElementById('reservationsNav').click();
+  assert(!slow.d.getElementById('reservations').classList.contains('hide'));
+  resumeMembership();await flush();
+  assert(!slow.d.getElementById('reservations').classList.contains('hide'),'Keep agenda open after delayed membership response');
+  slow.w.close();
   const a=await app();
   const css=fs.readFileSync(__dirname+'/../dist/styles.css','utf8');
   const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');

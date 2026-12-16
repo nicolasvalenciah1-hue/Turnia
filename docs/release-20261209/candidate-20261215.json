@@ -1,5 +1,4 @@
 {
-  "candidate": "acaef3bae0e5693eca9dd08f8ad11cd0a20b2915",
   "live": "cddbfd2625abcc63556e08fed6850cb11f784d50",
   "pendingSQL": [
     "supabase/migrations/20261209040000_turnia_marketing_foundation.sql",
@@ -25,7 +24,7 @@
     "turnia-marketing-signup"
   ],
   "sha256": {
-    "dist/app.js": "88802d393dd112594d45265334e60efea02d005ba327f394c4abe75bca0caeb2",
+    "dist/app.js": "c3c6b8ff1c4eea79367659943eee17643fdf03864aa320be848c1ff448cd4ddd",
     "dist/carta.html": "f5b9ced9c0381881e2a47bda5af221f3d287a0cd01181a70e8f31a68516368d1",
     "dist/carta.js": "ddf8689a17797bddca937267da0677007b500df13400fba4f8ef20eba247bc2f",
     "dist/comprobar-vendedor.html": "35a7deb72896381e6ba3ab0168fcf7d3eba2afc9e079f41a09e409dc3fb36b02",
@@ -34,7 +33,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "ed6048d700442439e1b99dec5368992b4a4c2eaf8e47fd50e742eceaf036e3da",
+    "dist/index.html": "a9d7dc3bd460947a2aca8011c14590e262723389ddba2623a50c19f273717750",
     "dist/invitacion.html": "0411a8c6973fd0846db5271611b10a562149c86c8942137c377d7480ff59f0a7",
     "dist/invitacion.js": "332c77cfeba4d405675f7acfd26da9e17338c8fd6d8579724f7377c826c8e688",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -136,5 +135,7 @@
     "supabase/migrations/20261214130000_booking_notifications.sql": "2deace574494d1005d91d48ef5b2ec89af7f39c312142276074948cd718f5f52",
     "supabase/migrations/20261214140000_menu_subcategories.sql": "ae33e2f27fdfc8d03750ebb458ecc4976bff35135da9cb4edd502efb7f7124fe",
     "supabase/migrations/20261215150000_booking_reception.sql": "f5b0ae0c781724c0ced4695c839aa37760d92dc466dd5fca3e37cb9ffad3974b"
-  }
+  },
+  "candidate_base": "acaef3bae0e5693eca9dd08f8ad11cd0a20b2915",
+  "candidate_note": "Las huellas incluyen la correcci\u00f3n de navegaci\u00f3n del 16 de diciembre. El commit que contiene este manifiesto identifica la versi\u00f3n candidata."
 }

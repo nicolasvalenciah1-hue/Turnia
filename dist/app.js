@@ -160,6 +160,7 @@ function syncMarketingHub(name) {
   const show=marketingTabs.has(name)&&canEdit()&&!teamSpace&&!personalOnly();
   $('marketingHub')?.classList.toggle('hide',!show);
 }
+let navigationVersion=0;
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
@@ -167,6 +168,7 @@ function setTab(name) {
   if(name==='reservations'&&((!canEdit()&&!canUseReception())||teamSpace))name='access';
   if (personalOnly() && !['mytips','access','support',...(canUseReception()?['reservations']:[])].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
+  navigationVersion++;
   tab = name;
   syncMarketingHub(name);
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('hide', el.id !== name));
@@ -471,6 +473,7 @@ async function init() {
   updatePermissions();
   if(tab==='notifications' && !canViewNotifications()) setTab('home');
   readGuideProgress();
+  const navigationAtLoad=navigationVersion;
   if (rid) await load(); else resetData();
   if (version !== authVersion) return;
   if (tab === 'access') void loadTeam();
@@ -479,6 +482,8 @@ async function init() {
     setTab('access');
     msg(context.can_create ? 'Tu acceso está aprobado. Crea tu restaurante para comenzar.' : 'Activa tu código de invitación para entrar al restaurante autorizado.');
   }
+  // Preserve a deliberate choice made while data loaded, rechecking access first.
+  if (rid && navigationAtLoad!==navigationVersion) { setTab(tab); return; }
   if (personalOnly()) setTab(tab === 'access' ? 'access' : 'mytips');
   else if (tab === 'mytips' && !hasWorkerLink()) setTab('home');
   else if (!guideDone && teamSpace) setTab('staff');

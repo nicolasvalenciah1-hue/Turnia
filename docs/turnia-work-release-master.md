@@ -53,3 +53,7 @@ La vista de lista complementa el plano y mantiene la consulta de recepción sin 
 ## Control de salida y reversión del 15 de diciembre
 
 Consultar [el informe actualizado](release-20261209/preparacion-20261215.md) antes de integrar. Se verificó una copia lógica cifrada de la aplicación y sus imágenes. El ensayo de restauración local y migraciones pasó. La autorización de lanzamiento y las validaciones externas siguen pendientes. No reactivar los recursos temporales cerrados.
+
+## Retoma del 16 de diciembre de 2026
+
+Se completó la validación alojada parcial de recepción, carta y reservas, con evidencia en [el registro de staging](release-20261209/staging.md). Se corrigió un fallo de navegación bajo latencia. Los resultados distinguen el navegador conectado al backend real, los ensayos SQL transaccionales y los proveedores todavía pendientes. Consultar ese registro antes de repetir trabajos o reactivar recursos.

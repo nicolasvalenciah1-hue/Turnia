@@ -28,3 +28,17 @@ Se crearon tres identidades sintéticas usando Auth Admin, confirmadas para prue
 6. Gateway real de nueve Edge Functions: rechazo sin permisos/configuración; endpoint temporal de fixtures cerrado.
 
 No equivalen a la prueba completa de los 22 recorridos solicitados. Siguen pendientes interfaz alojada/dispositivos, registro con email y CAPTCHA, campañas y entregabilidad, cupones completos en staging, pagos sandbox y respaldo/restauración de datos productivos.
+
+## Validación del 15 y 16 de diciembre de 2026
+
+Se cotizó un proyecto separado a USD 0 mensual en Mutavia y se creó `turnia-validacion-20261215`, ref `ugcmnzhgxxomyzlscfjp`. Se cargaron el esquema aislado, Storage y las diez migraciones de la versión actual. Las tres cuentas son sintéticas y fueron confirmadas mediante Auth Admin sin correo. La función temporal de creación responde HTTP 410.
+
+La [evidencia alojada](evidence/staging-20261216.txt) cubre aislamiento entre restaurantes, publicación y traslado de productos conservando foto/precio/QR, concurrencia e idempotencia de reservas, autorización y revocación de recepción, restricciones de configuración y revisión comercial de campañas. Los nueve endpoints Edge nuevos rechazaron solicitudes anónimas sin configuración. El ensayo transaccional en la base alojada cubrió además propinas especiales, espera y cupones. No hubo envíos ni pagos.
+
+La interfaz del propietario se ejecutó en Chromium a 390 píxeles con HTML local y solicitudes Auth/RPC transmitidas por HTTPS al proyecto alojado. La primera ejecución detectó que una respuesta tardía de membresía abría la guía sobre la agenda elegida. El cambio conserva la navegación y vuelve a comprobar los permisos. La repetición pasó. No se comprobó un nuevo sitio alojado en Render ni Safari o Android físicos.
+
+El proyecto nuevo se pausó el 16 de diciembre conservando sus datos y versiones. Los recursos anteriores permanecen detenidos. No reactivar ningún entorno como efecto de ejecutar las pruebas. `tests/hosted-staging-check.py` ahora identifica exclusivamente el nuevo proyecto y requiere un entorno autorizado activo con fixtures compatibles. El archivo de resultados incluye operaciones ejecutadas en dos sesiones, con el control del gateway completado por separado.
+
+La revisión automática de Supabase señaló tablas privadas sin políticas directas, funciones SECURITY DEFINER ejecutables por authenticated y protección de contraseñas filtradas desactivada. Las tablas privadas están destinadas al acceso mediante funciones con permisos y aislamiento comprobados. Mantener revisión individual de las funciones y configurar la protección de Auth antes del lanzamiento según la disponibilidad del plan. No se contrató una ampliación.
+
+Quedan pendientes CAPTCHA y correo real de extremo a extremo, proveedores, pruebas físicas, revisión jurídica, pagos integrados en sandbox y recuperación completa de los servicios gestionados. La prueba alojada parcial no autoriza publicar todo el PR.
