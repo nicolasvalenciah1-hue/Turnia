@@ -9,7 +9,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
- for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261214140000_menu_subcategories.sql','20261215150000_booking_reception.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261214140000_menu_subcategories.sql','20261215150000_booking_reception.sql','20261216213000_booking_request_retries.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -148,6 +148,19 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  // Shared provider capacity across two restaurants. No external network.
  const service=async()=>{const c=await db.connection();connections.push(c);await c.query('set role service_role');return c;};
  const svc1=await service(),svc2=await service();
+ // Two independent service connections submit one guest request concurrently.
+ const guestRoom=await val(o,"select turnia_booking_room_save($1,null,'Terraza web',true) value",[r2]);
+ await val(o,"select turnia_booking_table_save($1,null,$2,'Mesa web',4,true) value",[r2,guestRoom]);
+ await o.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(Array.from({length:7},()=>[[720,1320]]))]);
+ const guestCode=await val(db,"update propina_private.turnia_booking_settings set requests_enabled=true,transactional_mail_enabled=true,privacy_url='https://example.test/privacy',captcha_site_key='test-key' where restaurant_id=$1 returning request_code value",[r2]);
+ const publicId=uuid();
+ const submitGuest=(client,hour)=>val(client,"select turnia_booking_guest_request($1,$2,'Persona','guest@example.test',2,$3) value",[guestCode,publicId,day+'T'+hour]);
+ const raced=await Promise.all([submitGuest(svc1,'15:00'),submitGuest(svc2,'16:00')]);
+ assert.equal(raced.filter(Boolean).length,1);
+ const savedHour=raced[0]?'15:00':'16:00';
+ assert.deepEqual(await Promise.all([submitGuest(svc1,savedHour),submitGuest(svc2,savedHour)]),[true,true]);
+ assert.equal(await val(db,"select count(*)::int value from propina_private.turnia_booking_requests q join propina_private.turnia_booking_mail_queue m on m.request_id=q.id and m.restaurant_id=q.restaurant_id where q.restaurant_id=$1 and q.request_id=$2 and m.kind='verify' and q.local_start=$3",[r2,publicId,day+'T'+savedHour]),1);
+ console.log('PASS PostgreSQL guest retry: conflicting hours rejected, identical retries share a single verification job.');
  const nextMail=c=>val(c,'select turnia_confirmation_claim() value');
  const claimPromo=c=>val(c,'select turnia_promo_claim($1) value',[r]);
  const planPromo=c=>val(c,'select turnia_promo_plan($1) value',[r]);

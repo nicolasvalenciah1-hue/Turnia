@@ -24,11 +24,12 @@ Deno.serve(async(req:Request)=>{
   let size=0;const chunks:Uint8Array[]=[];
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return reply(413);}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
-  const b=JSON.parse(new TextDecoder().decode(bytes));
-  if(!b||typeof b!=="object"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.code||""))||
+  let b;
+  try{b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return reply(400);}
+  if(!b||typeof b!=="object"||typeof b.code!=="string"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.code||""))||
    typeof b.name!=="string"||b.name.trim().length<1||b.name.length>100||
    typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()))||
-   b.consent!==true||typeof b.version!=="string"||b.version.length>100||typeof b.captcha!=="string"||b.captcha.length<1||b.captcha.length>2048)return reply(400);
+   b.consent!==true||typeof b.version!=="string"||!b.version.trim()||b.version.length>100||typeof b.captcha!=="string"||b.captcha.length<1||b.captcha.length>2048)return reply(400);
   if(!((b.month===null&&b.day===null)||(Number.isInteger(b.month)&&Number.isInteger(b.day)&&b.month>=1&&b.month<=12&&b.day>=1&&b.day<=[31,29,31,30,31,30,31,31,30,31,30,31][b.month-1])))return reply(400);
   const captcha=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:b.captcha}),signal:AbortSignal.timeout(8000)});
   if(!captcha.ok)return reply(503);

@@ -4,7 +4,7 @@
  const search=$('bookingGuestSearch'),request=$('bookingGuestRequest'),notice=$('bookingGuestNotice'),content=$('bookingGuestContent');
  const endpoint='https://kfaolqnrqlypoyzkejlt.supabase.co/functions/v1/turnia-booking-guest';
  const key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
- const resend=$('bookingGuestResend');let resendToken='',resendWidget,lastRequest=null;
+ const resend=$('bookingGuestResend');let resendToken='',resendWidget,lastRequest=null,unresolved=null;
  let cfg,searchToken='',requestToken='',searchWidget,requestWidget,requestId,party=0,busy=false;
  const say=(t,reveal=true)=>{notice.textContent=t;if(reveal)notice.focus();};
  const captchaSize=()=>document.querySelector('.reservation-guest').clientWidth<350?'compact':'normal';
@@ -40,10 +40,31 @@
  say('Elige un horario y completa tu solicitud.',false);selected.focus();
  }catch{request.hidden=true;requestId=null;say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';window.turnstile.reset(searchWidget);toggle(false);}});
  request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
- try{const r=await api('request',{request_id:requestId,guests:party,start:request.elements.start.value,name:request.elements.name.value,email:request.elements.email.value,privacy_ack:request.elements.privacy.checked,captcha:requestToken});if(r.received!==true||r.confirmed!==false)throw Error('invalid');lastRequest={request_id:requestId,email:request.elements.email.value};request.reset();search.reset();content.hidden=true;resend.hidden=false;
+ const details={guests:party,start:request.elements.start.value,name:request.elements.name.value.trim(),email:request.elements.email.value.trim()};
+ if(!details.name){toggle(false);say('Ingresa tu nombre para enviar la solicitud.');return;}
+ // Keep only the latest ambiguous attempt in memory. Never persist contact details.
+ const signature=JSON.stringify({...details,email:details.email.toLowerCase()});
+ if(unresolved?.signature===signature)requestId=unresolved.id;
+ else if(unresolved?.id===requestId){
+  toggle(false);
+  say('Cambiaste los datos después del envío. Revisa tu correo y vuelve a buscar horarios antes de hacer otra solicitud.');
+  return;
+ }
+ try{
+ const r=await api('request',{request_id:requestId,...details,privacy_ack:request.elements.privacy.checked,captcha:requestToken});
+ if(r.received!==true||r.confirmed!==false)throw Error('invalid');
+ unresolved=null;lastRequest={request_id:requestId,email:details.email};request.reset();search.reset();content.hidden=true;resend.hidden=false;
  try{resendWidget=window.turnstile.render('#bookingResendCaptcha',{sitekey:cfg.captcha_site_key,size:captchaSize(),action:'booking_resend',callback:t=>resendToken=t,'expired-callback':()=>resendToken='','error-callback':()=>resendToken=''});}catch{resend.hidden=true;}
  say('Solicitud recibida. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
- catch{say('No pudimos registrar la solicitud. Verifica los horarios y vuelve a intentarlo. La reserva sigue sin confirmar.');}finally{requestToken='';window.turnstile.reset(requestWidget);toggle(false);}});
+ catch(error){
+  if(error.message==='409'){
+   unresolved=null;resetRequest();
+   say('No se pudo registrar la solicitud. Revisa tu correo si ya la enviaste y vuelve a buscar horarios. La reserva sigue sin confirmar.');
+   return;
+  }
+  unresolved={id:requestId,signature};
+  say('No pudimos comprobar si llegó la solicitud. Revisa tu correo o reintenta con los mismos datos. La reserva sigue sin confirmar.');
+ }finally{toggle(false);if(!request.hidden){requestToken='';window.turnstile.reset(requestWidget);}}});
  resend.addEventListener('submit',async e=>{e.preventDefault();if(busy||!lastRequest||!resendToken){say('Completa la verificación de seguridad.');return;}
  busy=true;const b=resend.querySelector('button');b.disabled=true;try{await api('resend',{...lastRequest,captcha:resendToken});say('Si tu solicitud sigue vigente y cumple el plazo de reenvío, recibirás otro correo. Revisa también spam.');}catch{say('No se pudo procesar el reenvío. Intenta nuevamente.');}finally{resendToken='';window.turnstile.reset(resendWidget);busy=false;b.disabled=false;}});
  void init();

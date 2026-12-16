@@ -8,6 +8,7 @@ const {PGlite}=require('./helpers/database.cjs'),assert=require('node:assert/str
  await db.exec(fs.readFileSync('supabase/migrations/20261209050000_turnia_reservations_foundation.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261214043000_booking_floor.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261214130000_booking_notifications.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261216213000_booking_request_retries.sql','utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);}
  const identity=u=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
@@ -98,8 +99,17 @@ const {PGlite}=require('./helpers/database.cjs'),assert=require('node:assert/str
  await db.exec('set role service_role');
  assert.equal((await guestConfig()).duration_minutes,90);
  const webSlots=await guestSlots();assert(webSlots.slots.includes(day+'T14:00'));assert(!JSON.stringify(webSlots).includes(table1));
+ assert.equal(await guestRequest(uuid(),'14:00:05'),false);
  const webReq=uuid();assert.equal(await guestRequest(webReq,'14:00'),true);assert.equal(await guestRequest(webReq,'14:00'),true);assert.equal(await guestRequest(uuid(),'16:00'),false);
- await db.exec('reset role');await db.exec('set role authenticated');
+ const retry=(name,email,size,start)=>call('select turnia_booking_guest_request($1,$2,$3,$4,$5,$6) result',[requestCode,webReq,name,email,size,day+'T'+start]);
+ assert.equal(await retry(' Cliente web ',' WEB@example.test ',4,'14:00'),true);
+ assert.equal(await retry('Cliente web','web@example.test',4,'14:30'),false);
+ assert.equal(await retry('Cliente web','web@example.test',3,'14:00'),false);
+ assert.equal(await retry('Cliente web','otro@example.test',4,'14:00'),false);
+ assert.equal(await retry('Otra persona','web@example.test',4,'14:00'),false);
+ await db.exec('reset role');
+ assert.equal(await call('select count(*)::int result from propina_private.turnia_booking_requests where restaurant_id=$1 and request_id=$2',[r1,webReq]),1);
+ await db.exec('set role authenticated');
  const inbox=()=>call('select turnia_booking_request_list($1) result',[r1]);
  assert.equal((await inbox()).requests.length,0,'Unverified email is hidden from operator');
  const mailDay=(restaurant=r1,date=day)=>call('select turnia_booking_mail_day($1,$2) result',[restaurant,date]);
@@ -135,6 +145,9 @@ const {PGlite}=require('./helpers/database.cjs'),assert=require('node:assert/str
  assert.equal((await inbox()).requests.length,0);assert((await agenda(r1)).bookings.some(b=>b.guest_name==='Cliente web'));
  await assert.rejects(()=>review(r1,[table1]),/Solicitud no disponible/);
  await assert.rejects(()=>guestConfig(),/permission denied/);
+ await db.exec('reset role');await db.exec('set role service_role');
+ assert.equal(await guestRequest(webReq,'14:00'),false,'An accepted request cannot re-enter verification');
+ await db.exec('reset role');await db.exec('set role authenticated');
  const waitingDoc={guest_name:'Espera prueba',guest_contact:'',party_size:4,earliest_local:day+'T14:30',latest_local:day+'T15:00',duration_minutes:60};
  const waitReq=uuid();const waitAdd=()=>call('select turnia_booking_waitlist_add($1,$2,$3) result',[r1,waitReq,waitingDoc]);
  const wid=await waitAdd();assert.equal(await waitAdd(),wid);

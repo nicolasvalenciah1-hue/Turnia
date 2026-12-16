@@ -20,7 +20,7 @@ for(const file of all){
 }
 const sql=all.filter(p=>p.startsWith('supabase/migrations/202612'));
 assert.deepEqual(sql,manifest.pendingSQL);
-assert.equal(sql.length,10);
+assert.equal(sql.length,11);
 assert.equal(manifest.pendingEdge.length,9);
 for(const slug of manifest.pendingEdge)assert(all.includes('supabase/functions/'+slug+'/index.ts'));
 console.log('Integridad local verificada.',all.length,'archivos,',sql.length,'migraciones y',manifest.pendingEdge.length,'funciones pendientes. Publicación bloqueada hasta completar los controles externos.');

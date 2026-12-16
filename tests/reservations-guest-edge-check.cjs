@@ -19,12 +19,26 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal((await handler(req({action:'config'}))).status,503);assert.equal(calls.length,0);
  env.set('TURNIA_BOOKING_REQUESTS_READY','true');
  assert.equal((await handler(req({action:'config'},'https://evil.test'))).status,403);assert.equal(calls.length,0);
+ env.delete('TURNSTILE_SECRET_KEY');
+ assert.equal((await handler(req({action:'config'}))).status,503);
+ assert.equal(calls.length,0);
+ env.set('TURNSTILE_SECRET_KEY','synthetic');
  assert.equal((await handler(req({action:'config'}))).status,200);
  const slots={action:'slots',date:'2099-01-01',guests:2,captcha:'synthetic'};
+ const initialCalls=calls.length;
+ for(const date of ['2099-02-29','2099-04-31','2099-13-01']){
+  assert.equal((await handler(req({...slots,date}))).status,400);
+ }
+ assert.equal(calls.length,initialCalls);
  verified=false;assert.equal((await handler(req(slots))).status,400);assert(!calls.some(c=>c.url.endsWith('/turnia_booking_guest_slots')));
  verified=true;const available=await handler(req(slots));assert.equal(available.status,200);assert.deepEqual((await available.json()).slots,['2099-01-01T19:00']);
  action='booking_request';const booking={action:'request',guests:2,captcha:'synthetic',start:'2099-01-01T19:00',request_id,name:'Test',email:'test@example.test',privacy_ack:true};
+ const beforeInvalid=calls.length;
  assert.equal((await handler(req({...booking,privacy_ack:false}))).status,400);
+ for(const start of ['2099-02-29T14:00','2099-04-31T15:00','2099-12-31T24:00','2099-01-01T14:60']){
+  assert.equal((await handler(req({...booking,start}))).status,400);
+ }
+ assert.equal(calls.length,beforeInvalid);
  const accepted=await handler(req(booking));assert.equal(accepted.status,202);assert.deepEqual(await accepted.json(),{received:true,confirmed:false});
  const sent=JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_guest_request')).at(-1).body);assert.equal(sent.p_request,request_id);assert.equal(sent.p_email,'test@example.test');assert(!('captcha' in sent));
  requestOk=false;assert.equal((await handler(req(booking))).status,409);

@@ -35,6 +35,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  const before=requests.length;
  assert.equal((await webhook(event(body+' ',stamp,sign(body)))).status,401);
  const stale=String(Number(stamp)-600);assert.equal((await webhook(event(body,stale))).status,401);assert.equal(requests.length,before);
+ const invalidEvent=body.replace('provider-synthetic','   ');
+ assert.equal((await webhook(event(invalidEvent))).status,400);assert.equal(requests.length,before);
  respond=()=> 'recorded';assert.equal((await webhook(event())).status,204);
  assert.equal(requests.at(-1).data.p_provider_id,'provider-synthetic');assert(!JSON.stringify(requests.at(-1).data).includes('private@example.test'));
  respond=()=> 'duplicate';assert.equal((await webhook(event())).status,204);
@@ -47,7 +49,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  assert.equal((await worker(run())).status,503);assert.equal(requests.length,count);
  env.set('TURNIA_MARKETING_MAIL_ENABLED','true');env.set('TURNIA_MARKETING_PROMOTIONS_ENABLED','true');
  env.set('TURNIA_MARKETING_RESEND_KEY','synthetic-provider-key');env.set('TURNIA_MARKETING_FROM','Turnia <test@example.test>');env.set('TURNIA_MARKETING_SITE_URL','https://menu.example.test');
- let prepare=true,providerStatus=200;
+ let prepare=true,providerStatus=200,providerId='synthetic-delivery';
  respond=url=>url.endsWith('/turnia_promo_plan')?0:{deferred:true,reason:'budget'};
  const limitStart=requests.length;
  assert.deepEqual(await (await worker(run())).json(),{ok:true,processed:0,deferred:true,reason:'budget'});
@@ -57,7 +59,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
   if(url.endsWith('/turnia_promo_claim'))return {id:'job',attempt_id:'attempt',email:'synthetic@example.test',name:'<b>Cliente</b>',restaurant_name:'Local',public_code:rid,subject:'Beneficio',body:'<img src=x>',cta:'menu',accent:'#167566'};
   if(url.endsWith('/turnia_promo_prepare_coupon'))return prepare?{ok:true,coupon:{code:'a'.repeat(32),discount:10,terms:'Una visita',expires_at:'2099-01-01T00:00:00Z'}}:null;
   if(url.endsWith('/turnia_promo_finish'))return true;
-  if(url==='https://api.resend.com/emails')return Response.json({id:'synthetic-delivery'},{status:providerStatus});
+  if(url==='https://api.resend.com/emails')return Response.json({id:providerId},{status:providerStatus});
   throw Error('Unexpected fake endpoint');
  };
  prepare=false;assert.equal((await (await worker(run())).json()).outcome,'skipped');assert.equal(requests.filter(r=>r.url==='https://api.resend.com/emails').length,0);
@@ -67,6 +69,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  const link=new URL(sent.data.headers['List-Unsubscribe'].slice(1,-1));assert.equal(sha(link.searchParams.get('token')),prepared.data.p_hash);
  assert.match(sent.data.html,/10% de descuento/);assert.match(sent.data.html,/aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa/);assert(!sent.data.html.includes('<img src=x>'));
  assert.equal(sent.headers['Idempotency-Key'],'turnia-promo-job');
+ for(const invalidId of ['', '   ', 'id with spaces', 'id\n', 'x'.repeat(201), null]){
+  providerId=invalidId;
+  assert.equal((await (await worker(run())).json()).outcome,'uncertain');
+  assert.equal(requests.at(-1).data.p_provider_id,null);
+  assert.equal(requests.at(-1).data.p_outcome,'uncertain');
+ }
  providerStatus=500;assert.equal((await (await worker(run())).json()).outcome,'uncertain');
  providerStatus=422;assert.equal((await (await worker(run())).json()).outcome,'failed');
  // Each explicit confirmation request uses its own idempotency identity.
@@ -78,7 +86,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  respond=(url,data)=>{
   if(url.endsWith('/turnia_confirmation_claim'))return {contact_id:'person',attempt_id:attempt,email:'synthetic@example.test',name:'Person',restaurant_name:'Local'};
   if(url.endsWith('/turnia_confirmation_prepare')||url.endsWith('/turnia_confirmation_finish'))return true;
-  if(url==='https://api.resend.com/emails')return Response.json({id:'confirmation-'+attempt});
+  if(url==='https://api.resend.com/emails')return Response.json({id:attempt==='empty'?'':'confirmation-'+attempt});
   throw Error('Unexpected confirmation endpoint');
  };
  assert.equal((await (await confirmation(run())).json()).outcome,'accepted');
@@ -88,5 +96,39 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  assert.equal(firstConfirmation.headers['Idempotency-Key'],'turnia-confirm-person-attempt-one');
  assert.equal(secondConfirmation.headers['Idempotency-Key'],'turnia-confirm-person-attempt-two');
  assert.notEqual(firstConfirmation.data.html,secondConfirmation.data.html);
+ attempt='empty';
+ assert.equal((await (await confirmation(run())).json()).outcome,'uncertain');
+ assert.equal(requests.at(-1).data.p_provider_id,null);
+ assert.equal(requests.at(-1).data.p_outcome,'uncertain');
+ const signup=await load('turnia-marketing-signup');
+ env.set('TURNIA_MARKETING_ALLOWED_ORIGINS','https://menu.example.test');
+ const signupBody={code:rid,name:'Prueba',email:'client@example.test',month:2,day:29,consent:true,version:'v1',captcha:'captcha-test'};
+ const register=(overrides={})=>signup(new Request('https://db.example.test/signup',{method:'POST',headers:{origin:'https://menu.example.test','content-type':'application/json'},body:JSON.stringify({...signupBody,...overrides})}));
+ let check={success:true,hostname:'menu.example.test',action:'marketing_signup'},captchaCalls=0,writes=[];
+ globalThis.fetch=async (url,options)=>{
+  if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){
+   captchaCalls++;
+   assert.deepEqual([...options.body.keys()].sort(),['response','secret']);
+   return Response.json(check);
+  }
+  assert.equal(url,'https://db.example.test/rest/v1/rpc/turnia_marketing_request');
+  writes.push(JSON.parse(options.body));
+  return Response.json(true);
+ };
+ env.set('TURNSTILE_SECRET_KEY','synthetic');
+ assert.equal((await register()).status,503);
+ env.set('TURNIA_MARKETING_CONFIRMATION_READY','true');
+ for(const invalid of [{consent:false},{day:30},{day:null},{version:' '},{code:[rid]}]){
+  assert.equal((await register(invalid)).status,400);
+ }
+ assert.equal(captchaCalls,0);
+ for(const mismatch of [{hostname:'another.test'},{action:'booking_request'},{success:false}]){
+  const original=check;check={...original,...mismatch};
+  assert.equal((await register()).status,400);check=original;
+ }
+ assert.equal(writes.length,0);
+ assert.equal((await register()).status,202);
+ assert.deepEqual(writes,[{p_code:rid,p_name:signupBody.name,p_email:signupBody.email,p_month:2,p_day:29,p_consent:true,p_version:'v1'}]);
+ console.log('PASS marketing signup: voluntary consent, leap day, CAPTCHA domain/action and no token forwarded to database.');
  console.log('PASS marketing Edge simulation: signed webhook, one-click opt-out, disabled gates, coupon approval, provider outcomes; no real network');
 })().catch(e=>{console.error(e);process.exitCode=1;});

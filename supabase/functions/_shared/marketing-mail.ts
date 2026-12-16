@@ -1,4 +1,8 @@
 // Server only. Do not log request bodies, tokens or provider responses.
+// A successful HTTP status alone cannot identify a message for reconciliation.
+export function validProviderId(value:unknown):value is string{
+ return typeof value==="string"&&value.length>0&&value.length<=200&&!/[\s\x00-\x1f\x7f]/.test(value);
+}
 export const env=(name:string)=>Deno.env.get(name)||"";
 export const hex=(b:Uint8Array)=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
 export const randomToken=()=>hex(crypto.getRandomValues(new Uint8Array(32)));

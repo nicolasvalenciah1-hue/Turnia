@@ -12,7 +12,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   render(id,opts){widgets.set(id,opts);opts.callback('synthetic');return id;},
   reset(id){widgets.get(id).callback('synthetic');}
  };
- let failOnce=true;
+ let failOnce=true,conflict=false;
  w.fetch=async(url,opts)=>{
   const b=JSON.parse(opts.body);
   calls.push(b);
@@ -22,6 +22,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
    request:{received:true,confirmed:false}
   };
   if(b.action==='request'&&failOnce){failOnce=false;throw Error('offline');}
+  if(b.action==='request'&&conflict)return {ok:false,status:409};
   return {ok:true,json:async()=>result[b.action]};
  };
  w.eval(fs.readFileSync('dist/reservations-guest.js','utf8'));await tick();
@@ -46,11 +47,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(d.activeElement,$('bookingGuestNotice'));
  assert.match(d.activeElement.textContent,/sin confirmar/);
  assert.equal(request.hidden,false);
+ request.elements.email.value='otro@example.test';
  await submit(request);
- assert.equal(calls[3].request_id,calls[4].request_id);
- assert.equal(calls[4].guests,3);
- assert.equal(calls[4].privacy_ack,true);
- assert(!('consent' in calls[4]));
+ assert.equal(calls.length,4,'Changed details cannot silently reuse the first request');
+ assert.match($('bookingGuestNotice').textContent,/cambiaste/i);
+ request.elements.email.value='test@example.test';
+ await submit(search);
+ conflict=true;
+ await submit(request);
+ assert.equal(calls[5].request_id,calls[3].request_id,'Keep original ID even after refreshing availability');
+ assert.equal(request.hidden,true);
+ assert.match($('bookingGuestNotice').textContent,/horarios/i);
+ conflict=false;
+ await submit(search);
+ await submit(request);
+ assert.notEqual(calls[7].request_id,calls[5].request_id);
+ assert.equal(calls[7].guests,3);
+ assert.equal(calls[7].privacy_ack,true);
+ assert(!('consent' in calls[7]));
  assert.equal($('bookingGuestResend').hidden,false);
  assert.match($('bookingGuestNotice').textContent,/espera la confirmación/);
  dom.window.close();

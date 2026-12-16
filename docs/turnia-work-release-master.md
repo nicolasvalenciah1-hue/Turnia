@@ -57,3 +57,7 @@ Consultar [el informe actualizado](release-20261209/preparacion-20261215.md) ant
 ## Retoma del 16 de diciembre de 2026
 
 Se completó la validación alojada parcial de recepción, carta y reservas, con evidencia en [el registro de staging](release-20261209/staging.md). Se corrigió un fallo de navegación bajo latencia. Los resultados distinguen el navegador conectado al backend real, los ensayos SQL transaccionales y los proveedores todavía pendientes. Consultar ese registro antes de repetir trabajos o reactivar recursos.
+
+## Reintentos y respuestas de correo del 16 de diciembre
+
+El [informe posterior al ensayo alojado](release-20261209/evidence/reintentos-20261216.md) describe la migración 11, las comprobaciones de correo y CAPTCHA y las pruebas con dos conexiones PostgreSQL. Estos cambios aún requieren verificación alojada. Usar el manifiesto actualizado para preparar el orden de instalación.

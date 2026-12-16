@@ -42,3 +42,5 @@ El proyecto nuevo se pausó el 16 de diciembre conservando sus datos y versiones
 La revisión automática de Supabase señaló tablas privadas sin políticas directas, funciones SECURITY DEFINER ejecutables por authenticated y protección de contraseñas filtradas desactivada. Las tablas privadas están destinadas al acceso mediante funciones con permisos y aislamiento comprobados. Mantener revisión individual de las funciones y configurar la protección de Auth antes del lanzamiento según la disponibilidad del plan. No se contrató una ampliación.
 
 Quedan pendientes CAPTCHA y correo real de extremo a extremo, proveedores, pruebas físicas, revisión jurídica, pagos integrados en sandbox y recuperación completa de los servicios gestionados. La prueba alojada parcial no autoriza publicar todo el PR.
+
+La migración de reintentos del 16 de diciembre se agregó después de pausar el proyecto. Su validación está documentada en [pruebas locales de reintentos y correo](evidence/reintentos-20261216.md).

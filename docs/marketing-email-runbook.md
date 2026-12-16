@@ -60,3 +60,7 @@ Esta sección actualiza las fases históricas. No activa envíos ni instala un p
 5. Para detener el servicio, deshabilitar los interruptores de servidor y detener las invocaciones. Para revertir la interfaz se puede recuperar el cliente anterior. Mantener los procesos compatibles con deferred o detenerlos. No retirar el control de cuota ni borrar colas para volver a la versión anterior.
 
 Pruebas reproducibles con npm test, npm run test:postgres, npm run check:edge y npm run test:edge-runtime. Los dobles de proveedor no acreditan entregabilidad real. Antes de habilitar se requiere verificar el remitente y los enlaces, el programador y su frecuencia, los límites efectivos y la recepción en un buzón autorizado. Nunca usar contactos reales en las pruebas.
+
+## Respuestas sin identificador válido
+
+Los procesos de confirmación, promociones y reservas solo registran aceptación si la respuesta satisfactoria contiene un identificador de 1 a 200 caracteres sin espacios ni caracteres de control ASCII. Una respuesta satisfactoria sin ese dato deja el envío en estado incierto. Revisar el intento en el proveedor antes de decidir cualquier reenvío. Un evento firmado con identificador de correo inválido se rechaza antes de registrar la entrega. El uso de Resend por invitaciones no verifica el remitente ni la configuración de los demás módulos.

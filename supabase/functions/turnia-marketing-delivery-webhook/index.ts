@@ -1,4 +1,4 @@
-import {env,rpc} from "../_shared/marketing-mail.ts";
+import {validProviderId,env,rpc} from "../_shared/marketing-mail.ts";
 // Verify exact bytes with Web Crypto, timestamp tolerance and provider message ID.
 Deno.serve(async(req:Request)=>{
  const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
  const kind=typeof event?.type==="string"&&event.type.startsWith("email.")?event.type.slice(6):"";
  if(!["delivered","delivery_delayed","bounced","complained","failed","suppressed"].includes(kind))return reply(204);
  const pid=event?.data?.email_id,occurred=event?.created_at;
- if(typeof pid!=="string"||pid.length<1||pid.length>200||typeof occurred!=="string"||!Number.isFinite(Date.parse(occurred)))return reply(400);
+ if(!validProviderId(pid)||typeof occurred!=="string"||!Number.isFinite(Date.parse(occurred)))return reply(400);
  try{
  const result=await rpc("turnia_delivery_record",{p_event_id:id,p_provider_id:pid,p_kind:kind,p_occurred_at:occurred});
  if(result==="recorded"||result==="duplicate")return reply(204);

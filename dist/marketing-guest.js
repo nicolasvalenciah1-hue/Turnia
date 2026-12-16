@@ -27,7 +27,7 @@
   try{
    const response=await fetch(base+'/rest/v1/rpc/turnia_marketing_config',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_code:code}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error('config');const next=await response.json();if(n!==version)return;
-   if(!next||typeof next.consent_version!=='string'||typeof next.captcha_site_key!=='string'||!next.captcha_site_key){clear();return;}
+   if(!next||typeof next.consent_version!=='string'||!next.consent_version.trim()||typeof next.captcha_site_key!=='string'||!next.captcha_site_key){clear();return;}
    const url=new URL(next.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw Error('privacy');
    if(cfg&&(cfg.consent_version!==next.consent_version||cfg.captcha_site_key!==next.captcha_site_key||cfg.privacy_url!==next.privacy_url))clear();
    if(!cfg)cfg=next;
@@ -48,7 +48,7 @@
   busy=true;sync();status.textContent='Procesando solicitud…';
   try{
    const response=await fetch(base+'/functions/v1/turnia-marketing-signup',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code,name:$('marketingName').value.trim(),email:$('marketingEmail').value.trim(),month:m,day:d,consent:true,version:cfg.consent_version,captcha:token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
-   if(!response.ok)throw Error('signup');
+   if(response.status!==202||(await response.json())?.ok!==true)throw Error('signup');
    if(cfg!==active)return;
    complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;status.focus();
   }catch{if(cfg===active)status.textContent='No pudimos procesar la solicitud. Intenta nuevamente o continúa viendo la carta.';}

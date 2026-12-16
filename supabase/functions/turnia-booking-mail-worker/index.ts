@@ -1,4 +1,4 @@
-import {env,rpc,randomToken,hash,escape} from "../_shared/marketing-mail.ts";
+import {validProviderId,env,rpc,randomToken,hash,escape} from "../_shared/marketing-mail.ts";
 function same(a:string,b:string){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
 Deno.serve(async(req:Request)=>{
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{"Cache-Control":"no-store","Content-Type":"application/json"}});
@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
  const text="Hola "+name+",\n\n"+message+(link?"\n\n"+linkLabel+": "+link.href:"")+"\n\nMensaje de gestión de reservas de Turnia; no es una promoción.";
  const html='<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px"><h1>'+escape(restaurant)+'</h1><p>Hola '+escape(name)+',</p><p>'+escape(message)+'</p>'+(link?'<p><a href="'+escape(link.href)+'">'+escape(linkLabel)+'</a></p>':'')+'<hr><small>Mensaje transaccional de reservas de Turnia.</small></div>';
  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+provider,"Content-Type":"application/json","Idempotency-Key":"turnia-booking-"+job.id},body:JSON.stringify({from,to:[job.email],subject,text,html}),signal:AbortSignal.timeout(15000)});
- if(r.ok){const b=await r.json();if(typeof b.id==="string"&&b.id.length>0&&b.id.length<=200){outcome="accepted";remote=b.id;}}
+ if(r.ok){const b=await r.json();if(validProviderId(b?.id)){outcome="accepted";remote=b.id;}}
  else if([400,401,403,422,429].includes(r.status))outcome="failed";
  }
  }catch{/* Ambiguous provider result: do not automatically retry. */}

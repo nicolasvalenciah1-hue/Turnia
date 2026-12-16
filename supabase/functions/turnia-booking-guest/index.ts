@@ -1,5 +1,10 @@
 import {env,rpc} from "../_shared/marketing-mail.ts";
 const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+function validDate(v:unknown):v is string{
+ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v.startsWith("0000"))return false;
+ const date=new Date(v+"T00:00:00Z");
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===v;
+}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"",allowed=env("TURNIA_BOOKING_ALLOWED_ORIGINS").split(",").map(x=>x.trim()).filter(Boolean);
  const headers:Record<string,string>={"Cache-Control":"no-store","Vary":"Origin","Content-Type":"application/json"};
@@ -8,28 +13,34 @@ Deno.serve(async(req:Request)=>{
  if(!allowed.includes(origin))return reply(403);
  if(req.method==="OPTIONS")return reply(204);
  if(req.method!=="POST")return reply(405);
- if(env("TURNIA_BOOKING_REQUESTS_READY")!=="true")return reply(503);
+ const secret=env("TURNSTILE_SECRET_KEY");
+ if(env("TURNIA_BOOKING_REQUESTS_READY")!=="true"||!secret)return reply(503);
  try{
  if(!req.headers.get("content-type")?.startsWith("application/json"))return reply(415);
  const reader=req.body?.getReader();if(!reader)return reply(400);let size=0;let raw="";const decoder=new TextDecoder();
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return reply(413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
- const b=JSON.parse(raw);if(!b||!uuid(b.code))return reply(400);
+ let b;
+ try{b=JSON.parse(raw);}catch{return reply(400);}
+ if(!b||!uuid(b.code))return reply(400);
  if(b.action==="config"){const cfg=await rpc("turnia_booking_guest_config",{p_code:b.code});return cfg?reply(200,cfg):reply(404);}
  if(!["slots","request","resend"].includes(b.action)||(b.action!=="resend"&&(!Number.isInteger(b.guests)||b.guests<1||b.guests>40))||typeof b.captcha!=="string"||!b.captcha||b.captcha.length>2048)return reply(400);
- const secret=env("TURNSTILE_SECRET_KEY");if(!secret)return reply(503);
+ if(b.action==="slots"){
+  if(!validDate(b.date))return reply(400);
+ }else{
+  if(!uuid(b.request_id)||typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())))return reply(400);
+  if(b.action==="request"&&(typeof b.name!=="string"||!b.name.trim()||b.name.length>100||b.privacy_ack!==true||
+    typeof b.start!=="string"||!validDate(b.start.slice(0,10))||!/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.start.slice(10))))return reply(400);
+ }
  const verification=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:b.captcha}),signal:AbortSignal.timeout(8000)});
  if(!verification.ok)return reply(503);
  const verified=await verification.json();if(verified.success!==true||verified.hostname!==new URL(origin).hostname||verified.action!=="booking_"+b.action)return reply(400);
  if(b.action==="resend"){
- if(!uuid(b.request_id)||typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())))return reply(400);
  await rpc("turnia_booking_guest_resend",{p_code:b.code,p_request:b.request_id,p_email:b.email});
  return reply(202,{received:true});
  }
  if(b.action==="slots"){
- if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return reply(400);
  const result=await rpc("turnia_booking_guest_slots",{p_code:b.code,p_date:b.date,p_guests:b.guests});return result?reply(200,result):reply(400);
  }
- if(!uuid(b.request_id)||typeof b.name!=="string"||!b.name.trim()||b.name.length>100||typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()))||typeof b.start!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.start)||b.privacy_ack!==true)return reply(400);
  const result=await rpc("turnia_booking_guest_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_email:b.email,p_guests:b.guests,p_start:b.start});
  return result===true?reply(202,{received:true,confirmed:false}):reply(409,{received:false});
  }catch{return reply(503);}
