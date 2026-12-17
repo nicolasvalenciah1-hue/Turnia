@@ -8,13 +8,20 @@ module.exports=async function testOwnerMemberships(){
  const data={as_of:'2026-12-17T18:00:00Z',users:7,open_tickets:2,restaurants};
  const history=[{starts_at:data.as_of,expires_at,days:90,payment:'trial',renewal:false}];
  let summary=async()=>({data}),periods=async()=>({data:history});
+ let ops={at:data.as_of,plans:6,menus:3,incidents:2,queues:['booking','club','promo','support'].map(channel=>({channel,waiting:3,failed:0,uncertain:channel==='support'?null:1}))};
  const a=await app({rpcOverrides:{
    propina_platform_snapshot:async()=>({data:{restaurants:[],invitations:[]}}),
+   turnia_owner_operations:async()=>({data:ops}),
    turnia_owner_memberships:({rid})=>rid?periods(rid):summary(),
    turnia_issue_trial:async({invitee_email})=>({data:{email:invitee_email,token:'a'.repeat(64),expires_at,duration_days:90,payment_status:'trial',price_clp:0}})
  }});
  const el=id=>a.d.getElementById(id),change=(id,value,ev='change')=>{el(id).value=value;el(id).dispatchEvent(new a.w.Event(ev));};
  el('ownerNav').click();await flush();
+ assert.match(el('operationsCounts').textContent,/3Cartas publicadas2Incidencias abiertas6Consultas/);
+ assert.equal(el('operationsQueues').children.length,4);
+ assert.match(el('operationsSummary').textContent,/sin confirmar/);
+ ops.queues[0].channel='<img src=x>';el('refreshOperations').click();await flush();
+ assert.match(el('operationsSummary').textContent,/No se pudo/);assert(!el('operationsQueues').childElementCount);
  assert.equal(el('membershipRows').children.length,10);
  assert.equal(el('membershipRows').querySelector('img'),null);
  assert.match(el('membershipMetrics').textContent,/10Locales activos7Cuentas únicas1Pruebas activas1Vencen en 7 días2Tickets abiertos/);
@@ -54,7 +61,8 @@ module.exports=async function testOwnerMemberships(){
  restricted.d.getElementById('ownerNav').click();await flush();
  assert(restricted.d.getElementById('trial90Option').disabled);
  assert(restricted.d.getElementById('membershipsPanel').classList.contains('hide'));
- assert(!restricted.calls.some(c=>c[0]==='turnia_owner_memberships'));
+ assert(!restricted.calls.some(c=>['turnia_owner_memberships','turnia_owner_operations'].includes(c[0])));
+ assert(restricted.d.getElementById('operationsPanel').classList.contains('hide'));
  restricted.w.close();
  console.log('PASS simulated dashboard, filters, history, private trial offer and stale responses.');
 };

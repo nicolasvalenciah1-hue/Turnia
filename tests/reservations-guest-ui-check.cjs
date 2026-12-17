@@ -18,7 +18,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   calls.push(b);
   const result={
    config:{name:'Local de prueba',privacy_url:'https://example.test/privacy',advance_days:30,captcha_site_key:'test'},
-   slots:{slots:[b.date+'T19:00']},
+   slots:{duration_minutes:90,slots:[b.date+'T19:00',b.date+'T19:00',b.date+'T24:70','2001-01-01T10:00',null]},
    request:{received:true,confirmed:false}
   };
   if(b.action==='request'&&failOnce){failOnce=false;throw Error('offline');}
@@ -32,6 +32,12 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  await submit(search);
  assert.match($('bookingSelection').textContent,/2 personas/);
  assert.equal(d.activeElement,$('bookingSelection'));
+ assert.equal(request.elements.start.options.length,1);
+ assert.match($('bookingReview').textContent,/19:00.*90 min/);
+ request.elements.privacy.checked=true;
+ search.elements.date.dispatchEvent(new w.Event('input',{bubbles:true}));
+ assert(!request.elements.privacy.checked&&request.hidden);
+ assert.equal($('bookingReview').textContent,'');
  search.elements.guests.value='3';
  search.elements.guests.dispatchEvent(new w.Event('input',{bubbles:true}));
  assert(request.hidden);

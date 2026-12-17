@@ -6,7 +6,7 @@ function stagingOrigin(url){
  const origin=new URL(url);
  const ref=origin.hostname.split('.')[0];
  if(!/^[a-z0-9]{20}$/.test(ref)||origin.origin!=='https://'+ref+'.supabase.co'||origin.pathname!=='/'||
-    origin.username||origin.password||origin.search||origin.hash||ref===production||ref===previous)
+    origin.username||origin.password||origin.search||origin.hash||ref===production||ref===previous||ref==='ugcmnzhgxxomyzlscfjp')
    throw Error('Se necesita un proyecto aislado distinto del productivo y del temporal cerrado.');
  return origin;
 }

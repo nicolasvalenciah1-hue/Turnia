@@ -28,3 +28,17 @@
  .public-menu .menu-dish{gap:12px;padding:14px}
  .public-menu .menu-reserve-link{width:100%}
 }
+
+.menu-refine{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;font-size:14px;color:#334c40}
+.menu-refine label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.menu-refine input{width:19px;height:19px;accent-color:#235b42}
+.menu-refine span{font-variant-numeric:tabular-nums}
+.menu-refine button{margin-left:auto}
+.marketing-club .birthday-tip{font-size:14px;margin:2px 0 10px}
+.public-menu :focus-visible{outline:3px solid #176c5d;outline-offset:3px}
+.public-menu .menu-pills button:focus-visible{outline-offset:-4px}
+.public-menu .menu-pills button[aria-pressed=true]:focus-visible{outline-color:#fff}
+.public-menu .menu-dish-copy{min-width:0;overflow-wrap:anywhere}
+.public-menu .menu-pills button{max-width:min(82vw,420px);white-space:normal;flex:none;overflow-wrap:anywhere}
+.public-menu .marketing-consent input{min-width:20px;min-height:20px;accent-color:#235b42}
+@media(max-width:420px){.public-menu .menu-refine{gap:4px 10px}.public-menu .menu-refine button{padding:9px}.public-menu .menu-filter-bar input{font-size:16px}}

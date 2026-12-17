@@ -89,3 +89,23 @@ El propietario de un restaurante activo puede abrir **Accesos y ajustes → Soli
 En **Panel de propietario → Solicitudes de membresía**, la cuenta privada designada de MUTAVIA ve las consultas abiertas, primero las más antiguas, y las últimas veinte cerradas. Marca una consulta en revisión o escribe y confirma una respuesta. Confirma el nombre del local antes de responder. Evita datos bancarios o personales en el texto. El borrador no se guarda al cerrar sesión o salir de la pantalla.
 
 La respuesta cierra la consulta. El contrato, el vencimiento y los permisos del plan se mantienen. La aplicación no envía correos ni cobra por este trámite.
+
+## Novedades en revisión · 17 de diciembre de 2026
+
+### Propietario del restaurante
+
+En el apartado de acceso verifica el nombre del local y la vigencia de su membresía. Elige la consulta de plan, revisa el resumen y envíala una vez. Puedes actualizar la bandeja, leer la respuesta o retirar una solicitud abierta. Retirar la consulta mantiene el contrato. Si el resultado queda incierto, actualiza antes de repetir.
+
+Solo para pruebas autorizadas, una propuesta muestra el plan, los límites de contactos y correos, las reglas recurrentes y la vigencia. En una prueba activa el cambio conserva el vencimiento. Una renovación de evaluación requiere una prueba vencida con un nivel elegible y extiende el acceso 30 días desde la aceptación. Verifica los límites y el local antes de aceptar. No se pedirá tarjeta. La aceptación no enciende campañas ni publica formularios.
+
+### Personal y atención al cliente
+
+En la carta usa **Solo disponibles** para excluir agotados y **Limpiar filtros** para recuperar la carta completa. Se puede continuar sin registrar datos. Si la política o el local cambian, el cliente debe revisar la autorización nueva. El personal nunca debe marcarla en su nombre.
+
+Al solicitar una mesa revisa personas, fecha, hora local y duración cuando esté disponible. Un cambio de fecha o de personas exige buscar de nuevo. La recepción de la solicitud y su verificación por correo no garantizan mesa. Antes de anunciar una reserva, comprueba el estado confirmado en la agenda. Si hubo un corte, revisa el correo y la agenda antes de duplicar la gestión.
+
+### Responsable autorizado de MUTAVIA
+
+Actualiza el bloque de operación para consultar cartas publicadas, incidencias y solicitudes de plan abiertas. Las filas de reservas, club, promociones y soporte cuentan mensajes en espera, fallidos o sin confirmación. El guion indica un dato no disponible. Un fallo de consulta no equivale a cero. Si hay envíos inciertos, contrasta el evento con el proveedor antes de reintentar. Filtra las incidencias en soporte y conserva el seguimiento en el ticket.
+
+Para una propuesta de evaluación comprueba el local y los límites. El botón aparece solo cuando el servidor devuelve condiciones elegibles. El propietario debe aceptarlas por separado. Para cualquier cliente real, responde la consulta por la bandeja y conserva sus condiciones actuales. No solicites datos bancarios.

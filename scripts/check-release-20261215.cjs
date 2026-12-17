@@ -15,12 +15,12 @@ for(const file of all){
  const bytes=fs.readFileSync(full(file));
  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.sha256[file],file+' cambió desde la validación');
  if(file.startsWith('dist/')){
-  assert(!bytes.includes('nyqbftnnbdqiiipvkixo')&&!bytes.includes('data-turnia-staging')&&!bytes.includes('sb_secret_'),file+' contiene referencias no publicables');
+  assert(!bytes.includes('nyqbftnnbdqiiipvkixo')&&!bytes.includes('ugcmnzhgxxomyzlscfjp')&&!bytes.includes('data-turnia-staging')&&!bytes.includes('sb_secret_'),file+' contiene referencias no publicables');
  }
 }
 const sql=all.filter(p=>p.startsWith('supabase/migrations/202612'));
 assert.deepEqual(sql,manifest.pendingSQL);
-assert.equal(sql.length,14);
+assert.equal(sql.length,15);
 assert.equal(manifest.pendingEdge.length,9);
 for(const slug of manifest.pendingEdge)assert(all.includes('supabase/functions/'+slug+'/index.ts'));
 console.log('Integridad local verificada.',all.length,'archivos,',sql.length,'migraciones y',manifest.pendingEdge.length,'funciones pendientes. Publicación bloqueada hasta completar los controles externos.');

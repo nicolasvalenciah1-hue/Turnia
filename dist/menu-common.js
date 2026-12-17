@@ -5,7 +5,7 @@
  const imageURL=value=>typeof value==='string'&&value.startsWith(imageBase)&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(value.slice(imageBase.length))?value:'';
  const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
  const blank=name=>({name:name||'',intro:'',footer:'',accent:'#167566',logo:'',categories:[]});
- function render(root,doc,{search='',category=''}={}){
+ function render(root,doc,{search='',category='',availableOnly=false}={}){
   const color=/^#[a-f0-9]{6}$/i.test(doc.accent)?doc.accent:'#167566';root.style.setProperty('--menu-accent',color);
   const normalized=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
   const term=normalized(search.trim());
@@ -16,7 +16,7 @@
   };
   const blocks=cats.map(c=>{
    const subs=c.subcategories||[];
-   const items=(c.items||[]).filter(i=>i.visible!==false&&(!term||normalized(i.name+' '+i.description+' '+(subs.find(s=>s.id===i.subcategory_id)?.name||'')).includes(term)));
+   const items=(c.items||[]).filter(i=>i.visible!==false&&(!availableOnly||i.available===true)&&(!term||normalized(c.name+' '+i.name+' '+(i.description||'')+' '+(subs.find(s=>s.id===i.subcategory_id)?.name||'')).includes(term)));
    if(!items.length)return '';
    const ungrouped=items.filter(i=>!subs.some(s=>s.id===i.subcategory_id));
    const groups=subs.map(s=>{
@@ -26,7 +26,7 @@
    return `<section class="menu-category"><div class="menu-category-heading"><h2>${escape(c.name)}</h2><span>${items.length} ${items.length===1?'opción':'opciones'}</span></div>`+
     (ungrouped.length?'<div class="menu-dishes">'+ungrouped.map(i=>dish(i)).join('')+'</div>':'')+groups+'</section>';
   }).join('');
-  root.innerHTML=blocks||'<p class="menu-empty">'+(search||category?'No encontramos productos con ese filtro.':'La carta aún no tiene productos para mostrar.')+'</p>';
+  root.innerHTML=blocks||'<p class="menu-empty">'+(search||category||availableOnly?'No encontramos productos con ese filtro.':'La carta aún no tiene productos para mostrar.')+'</p>';
   root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.remove(),{once:true}));
  }
  function header(root,doc){

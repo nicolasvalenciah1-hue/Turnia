@@ -8,9 +8,11 @@ module.exports=async function(){
    if(p_action==='list')return {data:structuredClone(p_restaurant==='r2'?[]:list)};
    if(p_action==='request')list.unshift({id:p_id,choice:p_value,restaurant:'Café <img src=x>',created_at:'2026-12-17T18:00:00Z'});
    const item=list.find(row=>row.id===p_id);
-   item.status=({request:'pending',answer:'answered',withdraw:'withdrawn',review:'review'})[p_action];
+   item.status=({request:'pending',answer:'answered',withdraw:'withdrawn',review:'review',offer:'review',accept:'answered'})[p_action];
    if(p_action==='answer')item.response=p_value;
-   return {data:{id:p_id,status:item.status}};
+   if(p_action==='offer'){item.offer=item.eligible;delete item.eligible;}
+   if(p_action==='accept'){item.applied=true;item.response='Activada sin costo';}
+   return {data:{id:p_id,status:item.status,applied:item.applied}};
  }};
  const a=await app({platform:false,rpcOverrides}),b=await app({platform:true,rpcOverrides});
  const local=a.d.getElementById('restaurantMembershipInbox'),central=b.d.getElementById('ownerMembershipInbox');
@@ -31,6 +33,14 @@ module.exports=async function(){
  assert.match(local.textContent,/Respuesta privada/);assert.equal(local.querySelector('img'),null);
  local.querySelector('select').value='renew';await press(local,'request');await press(local,'withdraw');
  assert.match(local.textContent,/Retirada/);
+ local.querySelector('select').value='growth';await press(local,'request');
+ list[0].eligible={label:'Crecimiento',contacts:500,promos:2000,recurring:true,end_at:'2027-01-05T14:00:00Z'};
+ await press(central,'refresh');assert.match(central.textContent,/500 contactos/);
+ b.w.confirm=()=>true;await press(central,'offer');await press(local,'refresh');
+ assert.match(local.textContent,/Conserva el vencimiento/);
+ a.w.confirm=()=>false;await press(local,'accept');assert(!list[0].applied);
+ a.w.confirm=()=>true;await press(local,'accept');assert(list[0].applied);
+ assert.match(local.textContent,/Activada sin costo/);assert(!local.querySelector('[data-inquiry="accept"]'));
  delay=true;local.querySelector('[data-inquiry="refresh"]').click();await flush();
  const finish=resume;delay=false;
  const select=a.d.querySelector('#restaurant');select.value='r2';select.dispatchEvent(new a.w.Event('change'));await flush();

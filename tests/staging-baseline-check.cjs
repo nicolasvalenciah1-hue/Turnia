@@ -2,7 +2,7 @@
 const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {buildSchema}=require('../scripts/staging/schema.cjs');
 const ref='abcdefghijklmnopqrst',origin='https://'+ref+'.supabase.co';
-for(const invalid of ['https://kfaolqnrqlypoyzkejlt.supabase.co','https://nyqbftnnbdqiiipvkixo.supabase.co',origin+':5443',origin+'.example',origin+'/test','http://'+ref+'.supabase.co'])assert.throws(()=>buildSchema(invalid));
+for(const invalid of ['https://kfaolqnrqlypoyzkejlt.supabase.co','https://nyqbftnnbdqiiipvkixo.supabase.co','https://ugcmnzhgxxomyzlscfjp.supabase.co',origin+':5443',origin+'.example',origin+'/test','http://'+ref+'.supabase.co'])assert.throws(()=>buildSchema(invalid));
 const baseline=buildSchema(origin);
 assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrqlypoyzkejlt'));
 (async()=>{const db=new NativeDatabase();try{
@@ -36,11 +36,13 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  const before=await readExisting();assert.equal(before.length,1);
  await db.exec(membershipSQL);
  await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  assert.deepEqual(await readExisting(),before);
  await db.exec('rollback');
  assert.equal((await db.query("select to_regprocedure('public.turnia_issue_trial(text)') is null as gone")).rows[0].gone,true);
  await db.exec(membershipSQL);
  await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  await require('./helpers/owner-memberships.cjs')(db,owner,admin);
  console.log('PASS empty staging bootstrap: 30 production-shaped tables, 110 function definitions including the anonymous menu reader, ACL/RLS and all release migrations; no production rows or mocked hosted Auth claimed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

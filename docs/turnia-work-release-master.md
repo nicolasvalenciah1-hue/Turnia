@@ -73,3 +73,9 @@ La migración 13 incorpora la oferta gratuita explícita de 90 días y el panel 
 ## Consultas privadas de plan · 17 de diciembre de 2026
 
 La migración 14 incorpora solicitudes de renovación y consultas sobre los tres planes propuestos. El propietario de cada local puede retirarlas y la cuenta designada de MUTAVIA puede revisarlas y responder. No se cobran importes ni se modifica la vigencia. [Alcance y pruebas](release-20261209/evidence/solicitudes-plan-20261217.md).
+
+## Actualización del 17 de diciembre de 2026 · alcance 1 a 7
+
+El [informe del candidato](release-20261209/evidence/cierre-1-7-20261217.md) actualiza el inventario anterior. El PR #54 continúa en borrador. La publicación en Render está ligada a main. Mantener el dominio y Mercado Pago para una etapa posterior. La evaluación de planes permite ofertas y aceptación únicamente en locales sintéticos habilitados. No aplica cambios de precio, cobros o renovaciones automáticas a clientes.
+
+La revisión del [marco normativo](release-20261209/legal-borradores.md) corrige la fecha de transición de la Ley 21.719. Consultar la [preparación del piloto](release-20261209/preparacion-20261215.md) antes de cualquier despliegue. Desde la raíz, ejecutar `node scripts/check-release-20261215.cjs` y `node scripts/verify-pilot.cjs internal`. El segundo comando sin expediente informa los controles pendientes y termina con código 1. No autoriza ni ejecuta cambios.

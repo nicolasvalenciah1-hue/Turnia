@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id), code=new URL(location.href).searchParams.get('c');
  const base='https://kfaolqnrqlypoyzkejlt.supabase.co',key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
- let cfg=null,token='',widget=null,version=0,skipped=false,complete=false,busy=false,scriptPromise=null;
+ let identity='',cfg=null,token='',widget=null,version=0,skipped=false,complete=false,busy=false,scriptPromise=null;
  const form=$('marketingForm'), club=$('marketingClub'), status=$('marketingStatus');
  for(let i=0;i<12;i++){const o=document.createElement('option');o.value=String(i+1);o.textContent=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2020,i,1)));$('marketingMonth').append(o);}
  function sync(){ $('marketingSubmit').disabled=busy||!cfg||!token||!$('marketingConsent').checked; }
@@ -21,7 +21,7 @@
    if(widget===null)widget=window.turnstile.render($('marketingCaptcha'),{sitekey:cfg.captcha_site_key,action:'marketing_signup',size:$('marketingCaptcha').clientWidth<300?'compact':'normal',callback:t=>{token=t;sync();},'expired-callback':()=>{token='';sync();},'error-callback':()=>{token='';sync();status.textContent='No pudimos verificar el registro. Puedes continuar viendo la carta.';}});
   }catch{status.textContent='No pudimos cargar la verificación. Puedes continuar viendo la carta.';}
  }
- function clear(){cfg=null;token='';if(widget!==null&&window.turnstile)window.turnstile.remove(widget);widget=null;form.reset();status.textContent='';close();sync();}
+ function clear(){identity='';cfg=null;token='';complete=false;form.hidden=false;$('marketingSkip').textContent='Continuar sin registrarme';$('marketingPrivacy').removeAttribute('href');$('marketingConsentText').textContent='';if(widget!==null&&window.turnstile)window.turnstile.remove(widget);widget=null;form.reset();status.textContent='';close();sync();}
  async function ready(e){
   const n=++version;
   try{
@@ -29,8 +29,8 @@
    if(!response.ok)throw Error('config');const next=await response.json();if(n!==version)return;
    if(!next||typeof next.consent_version!=='string'||!next.consent_version.trim()||typeof next.captcha_site_key!=='string'||!next.captcha_site_key){clear();return;}
    const url=new URL(next.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw Error('privacy');
-   if(cfg&&(cfg.consent_version!==next.consent_version||cfg.captcha_site_key!==next.captcha_site_key||cfg.privacy_url!==next.privacy_url))clear();
-   if(!cfg)cfg=next;
+   if(cfg&&(identity!==String(e.detail.name)||cfg.consent_version!==next.consent_version||cfg.captcha_site_key!==next.captcha_site_key||cfg.privacy_url!==next.privacy_url))clear();
+   if(!cfg)cfg=next;identity=String(e.detail.name);
    $('marketingConsentText').textContent='Acepto recibir promociones, novedades y beneficios por correo electrónico de '+String(e.detail.name)+', según su política de privacidad. Puedo cancelar mi suscripción en cualquier momento.';
    $('marketingPrivacy').href=url.href;
    if(!complete){if(skipped)close();else void open();}sync();
@@ -41,18 +41,21 @@
  $('marketingConsent').onchange=sync;
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||!cfg||!token||!form.reportValidity()||!$('marketingConsent').checked)return;
+  if(!$('marketingName').value.trim()){status.textContent='Indica tu nombre para unirte al club.';$('marketingName').focus();return;}
   const day=$('marketingDay').value,month=$('marketingMonth').value;
   const d=day?Number(day):null,m=month?Number(month):null;
   if((d===null)!==(m===null)||(m!==null&&(!Number.isInteger(d)||!Number.isInteger(m)||m<1||m>12||d<1||d>[31,29,31,30,31,30,31,31,30,31,30,31][m-1]))){status.textContent='Ingresa un cumpleaños válido o deja ambos campos vacíos.';return;}
   const active=cfg;
+  const fields=form.querySelectorAll('input,select');
+  fields.forEach(el=>el.disabled=true);
   busy=true;sync();status.textContent='Procesando solicitud…';
   try{
    const response=await fetch(base+'/functions/v1/turnia-marketing-signup',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code,name:$('marketingName').value.trim(),email:$('marketingEmail').value.trim(),month:m,day:d,consent:true,version:cfg.consent_version,captcha:token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(response.status!==202||(await response.json())?.ok!==true)throw Error('signup');
    if(cfg!==active)return;
-   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;status.focus();
+   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;if(!club.hidden)status.focus();else close();
   }catch{if(cfg===active)status.textContent='No pudimos procesar la solicitud. Intenta nuevamente o continúa viendo la carta.';}
-  finally{busy=false;resetCaptcha();}
+  finally{fields.forEach(el=>el.disabled=false);busy=false;resetCaptcha();}
  };
  window.addEventListener('turnia:menu-ready',ready);
  window.addEventListener('turnia:menu-unavailable',()=>{version++;clear();});

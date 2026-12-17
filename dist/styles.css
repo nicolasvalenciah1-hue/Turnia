@@ -537,3 +537,14 @@
 #restaurantMembershipInbox .grid{align-items:end;gap:12px}
 #restaurantMembershipInbox select{margin-top:8px}
 #restaurantMembershipInbox .grid button{margin-top:0}
+.incidents-filter{display:flex;align-items:center;gap:10px;min-height:44px}
+.incidents-filter input{width:20px;height:20px;accent-color:var(--teal)}
+#operationsPanel summary{cursor:pointer;font-weight:700;padding:12px 0}
+#operationsPanel .scroll{max-width:100%;overflow:auto}
+#operationsPanel button,#operationsPanel summary{min-height:44px}
+#operationsPanel table{min-width:480px}
+#operationsPanel td{text-align:center;font-variant-numeric:tabular-nums}
+#operationsPanel th{text-transform:none;letter-spacing:normal}
+#operationsPanel thead th:not(:first-child){text-align:center}
+#operationsPanel tbody th{background:transparent}
+#ownerMembershipInbox [data-inquiry=offer],#restaurantMembershipInbox [data-inquiry=accept]{margin:12px 8px 12px 0}

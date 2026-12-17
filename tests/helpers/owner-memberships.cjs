@@ -90,6 +90,7 @@ module.exports=async function checkOwnerMemberships(db,owner,admin) {
    assert.deepEqual(await val(db,"select to_jsonb(m) value from propina_private.memberships m where restaurant_id=$1",[rid]),trial);
    assert.equal(await val(db,"select count(*)::int value from propina_private.access_audit where action='issue_restaurant_trial_90' and target=$1",[offer.id]),1);
    assert.equal(await val(db,"select count(*)::int value from propina_private.access_audit where action='view_membership_history' and target=$1",[second]),1);
+   await require("./plan-cycle.cjs")({a,b,db,guest,limited,client,rid,second,login,val,denied});
    await db.query("update propina_private.platform_admins set active=false where user_id=$1",[owner]);
    await denied(()=>summary(a));await denied(()=>issue(b,'restricted@example.test'));
    console.log('PASS PostgreSQL: concurrent trial issuance, single redemption, zero-price 90-day restaurant, legacy invitation, privacy, current term, history, audit and revocation.');

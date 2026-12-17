@@ -5,3 +5,6 @@
 .reservation-guest #bookingSelection{padding:14px;background:#edf6f2;border-radius:10px;line-height:1.5}
 .reservation-guest :focus-visible{outline:3px solid #176c5d;outline-offset:3px}
 .reservation-guest [id$=Captcha]{overflow:auto}
+#bookingReview:not(:empty){background:#f6f5ec;padding:15px;border-radius:12px;font-weight:600;line-height:1.5}
+.reservation-guest .booking-check input{width:20px;height:20px;vertical-align:middle;accent-color:#176c5d}
+.reservation-guest #bookingGuestNotice{line-height:1.5;scroll-margin:16px}
