@@ -64,3 +64,13 @@ Pruebas reproducibles con npm test, npm run test:postgres, npm run check:edge y 
 ## Respuestas sin identificador válido
 
 Los procesos de confirmación, promociones y reservas solo registran aceptación si la respuesta satisfactoria contiene un identificador de 1 a 200 caracteres sin espacios ni caracteres de control ASCII. Una respuesta satisfactoria sin ese dato deja el envío en estado incierto. Revisar el intento en el proveedor antes de decidir cualquier reenvío. Un evento firmado con identificador de correo inválido se rechaza antes de registrar la entrega. El uso de Resend por invitaciones no verifica el remitente ni la configuración de los demás módulos.
+
+## Control conjunto de Reservas y Marketing del 17 de diciembre
+
+La migración 20261216220000_shared_mail_budget.sql extiende el presupuesto anterior a los tres procesos. Revoca el acceso de servicio a la función antigua de Reservas y conserva los argumentos de la función pública. El control bloquea la fila de presupuesto antes de reclamar un trabajo. Cada intento consume un cupo aunque la preparación posterior se descarte o el resultado sea incierto. Una cola vacía y un trabajo omitido antes de asignar intento no lo consumen.
+
+- Sin fila de configuración, los procesos devuelven deferred con motivo not_configured. Al alcanzar un límite, devuelven budget y mantienen el trabajo en cola. El programador debe espaciar las comprobaciones y respetar la caducidad de los mensajes.
+- per_second limita la adjudicación en una ventana de un segundo. El valor inicial de cinco es una decisión conservadora de la aplicación y se puede ajustar. El ritmo de llamadas externas también depende de la duración de la preparación.
+- booking_reserve_day y booking_reserve_31_days protegen capacidad de las últimas 24 y 744 horas. Se inicia en cero para ambas. Por ejemplo, con tope 80 y reserva 20, Marketing puede utilizar 60 intentos y Reservas puede usar el resto hasta el tope global. Configurar tras valorar la demanda real de cada canal.
+- El presupuesto excluye otros usos de la cuenta, en particular soporte y avisos complementarios de invitación. Dejar margen para esos usos y contrastar con el panel de Resend. Las ventanas móviles de Turnia y el ciclo del proveedor son conceptos distintos.
+- El resumen privado solo permite consulta a la cuenta individual autorizada para Notificaciones. No ofrece acciones de envío, contratación ni modificación de límites. Las alertas al 80 % se calculan al abrir o actualizar el panel.

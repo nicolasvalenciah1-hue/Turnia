@@ -2,12 +2,12 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
 (async()=>{
  let handler;const env=new Map([['SUPABASE_URL','https://db.example.test'],['SUPABASE_SERVICE_ROLE_KEY','synthetic'],['TURNIA_BOOKING_ALLOWED_ORIGINS','https://turnia.test'],['TURNIA_BOOKING_WORKER_SECRET','x'.repeat(32)]]);
  globalThis.Deno={env:{get:k=>env.get(k)},serve:f=>{handler=f;}};
- const requests=[];let kind='verify',updated=false,prepare=true,providerStatus=200,providerId="provider-test",cancelLink=true;
+ const requests=[];let deferred=null,kind='verify',updated=false,prepare=true,providerStatus=200,providerId="provider-test",cancelLink=true;
  const sha=t=>createHash('sha256').update(t).digest('hex');
  globalThis.fetch=async(url,opts)=>{const u=new URL(url),body=JSON.parse(opts.body);requests.push({url:String(url),body,headers:opts.headers});
  if(u.origin==='https://api.resend.com')return Response.json({id:providerId},{status:providerStatus});
  assert.equal(u.origin,'https://db.example.test');
- if(u.pathname.endsWith('/turnia_booking_mail_claim'))return Response.json({id:'job',attempt_id:'attempt',kind,updated,name:'<img src=x>',email:'test@example.test',party_size:4,local_start:'2099-01-01 19:00',restaurant_name:'Local'});
+ if(u.pathname.endsWith('/turnia_booking_mail_claim'))return Response.json(deferred||{id:'job',attempt_id:'attempt',kind,updated,name:'<img src=x>',email:'test@example.test',party_size:4,local_start:'2099-01-01 19:00',restaurant_name:'Local'});
  if(u.pathname.endsWith('/turnia_booking_mail_prepare'))return Response.json(prepare?{ok:true,cancel_link:cancelLink}:null);
  if(u.pathname.endsWith('/turnia_booking_mail_finish'))return Response.json(true);
  if(u.pathname.endsWith('/turnia_booking_consume'))return Response.json(true);
@@ -18,6 +18,13 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  const run=(key='x'.repeat(32))=>new Request('https://db.example.test/worker',{method:'POST',headers:{'x-turnia-worker-secret':key},body:JSON.stringify({restaurant_id:rid})});
  assert.equal((await worker(run('wrong'))).status,403);assert.equal((await worker(run())).status,503);assert.equal(requests.length,0);
  env.set('TURNIA_BOOKING_MAIL_ENABLED','true');env.set('TURNIA_BOOKING_RESEND_KEY','synthetic');env.set('TURNIA_BOOKING_FROM','Turnia <test@example.test>');env.set('TURNIA_BOOKING_SITE_URL','https://turnia.test');
+ for(const reason of ['not_configured','budget']){
+  deferred={deferred:true,reason};
+  const before=requests.length;
+  assert.deepEqual(await (await worker(run())).json(),{ok:true,processed:0,deferred:true,reason});
+  assert.equal(requests.length,before+1,'Deferred jobs must not prepare tokens or send mail');
+ }
+ deferred=null;
  prepare=false;assert.equal((await (await worker(run())).json()).outcome,'skipped');assert(!requests.some(r=>r.url==='https://api.resend.com/emails'));
  prepare=true;assert.equal((await (await worker(run())).json()).outcome,'accepted');
  let sent=requests.filter(r=>r.url==='https://api.resend.com/emails').at(-1);

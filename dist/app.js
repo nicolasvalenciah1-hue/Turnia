@@ -35,6 +35,7 @@ let selectedWeeklyPerson = '';
 let authVersion = 0, teamVersion = 0, platformVersion = 0;
 let teamMembers = [], teamInvitations = [], platformRestaurants = [], platformInvitations = [];
 let supportTickets = [], ownerSupportTickets = [], selectedSupportTicket = null, supportVersion = 0, ownerSupportVersion = 0;
+let usageVersion = 0;
 let ownerNotificationItems = [], ownerNotificationVersion = 0, notificationsAuthorized = false;
 let teamSpace = false;
 const canViewNotifications = () => !!context?.platform_admin && notificationsAuthorized;
@@ -49,6 +50,7 @@ let sessionLost = false, lastAuthCheck = 0;
 function expireSession() {
   if (sessionLost) return;
   sessionLost = true;
+  resetPrivateNotices();
   const email = user?.email || '';
   // Hide cached restaurant details before attempting any network operation.
   authVersion++; loadVersion++; context = null; user = null; rid = '';
@@ -183,7 +185,7 @@ function setTab(name) {
   if (name === 'distribution') renderPayouts();
   if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); if(typeof bookingStaffEditor!=='undefined')void bookingStaffEditor?.open(); }
   if (name === 'owner') { void loadPlatform(); void loadOwnerSupport(); }
-  if (name === 'notifications') void loadOwnerNotifications();
+  if (name === 'notifications') { void loadOwnerNotifications(); void loadMailUsage(); }
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
   if (name === 'marketing') void marketingEditor?.open();
@@ -393,12 +395,14 @@ async function init() {
     location.replace('/equipo.html');
     return;
   }
-  notificationsAuthorized=false;
+  resetPrivateNotices();
   if (context?.platform_admin) {
     // Navigation is hidden until the server confirms the specific account ID.
-    try { notificationsAuthorized=(await call('turnia_notifications_access'))===true; }
-    catch { notificationsAuthorized=false; }
+    let authorized=false;
+    try { authorized=(await call('turnia_notifications_access'))===true; }
+    catch { authorized=false; }
     if (version !== authVersion) return;
+    notificationsAuthorized=authorized;
   }
   // A newly registered customer never enters the operations dashboard unless
   // the server has granted restaurant access after validating the payment.
@@ -478,6 +482,9 @@ async function init() {
   if (version !== authVersion) return;
   if (tab === 'access') void loadTeam();
   if (tab === 'support') void loadSupport();
+  if (tab === 'notifications' && navigationAtLoad===navigationVersion && canViewNotifications()) {
+    void loadOwnerNotifications(); void loadMailUsage();
+  }
   if (!rid) {
     setTab('access');
     msg(context.can_create ? 'Tu acceso está aprobado. Crea tu restaurante para comenzar.' : 'Activa tu código de invitación para entrar al restaurante autorizado.');
@@ -1966,6 +1973,58 @@ function renderOwnerNotifications(){
       '<td><button type="button" class="secondary small" data-notification-open="'+safe(item.ticket_id)+'">Ver ticket</button></td></tr>';
   }).join('')||emptyRow(6,filter==='all'?'No existen notificaciones registradas.':'No hay avisos con ese estado en los últimos 50.');
 }
+function resetPrivateNotices(){
+  usageVersion++;ownerNotificationVersion++;notificationsAuthorized=false;ownerNotificationItems=[];
+  $('mailUsageRows').replaceChildren();
+  $('mailUsageDetail').textContent='';$('mailUsageStatus').textContent='';
+  $('ownerNotificationsRows').replaceChildren();$('ownerNotificationsStatus').textContent='';
+  for(const id of ['ownerNotificationsSent','ownerNotificationsPending','ownerNotificationsFailed'])$(id).textContent='—';
+}
+async function loadMailUsage(){
+  const version=++usageVersion;
+  if(!canViewNotifications())return;
+  const status=$('mailUsageStatus'),rows=$('mailUsageRows'),detail=$('mailUsageDetail');
+  rows.replaceChildren();detail.textContent='';status.textContent='Consultando el consumo de correo…';
+  try{
+    const data=await call('turnia_owner_mail_usage');
+    if(version!==usageVersion||!canViewNotifications())return;
+    if(data?.configured===false){
+      status.textContent='Envíos en pausa. Falta configurar los límites de correo de Reservas y Marketing.';
+      return;
+    }
+    const amounts=['day','month','promo','day_limit','month_limit','promo_limit','bookings','booking_month','reserved_day','reserved_month'];
+    if(data?.configured!==true||!amounts.every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||!data.day_limit||!data.month_limit)throw Error('usage');
+    const fmt=n=>n.toLocaleString('es-CL');
+    const warnings=[];
+    for(const [label,key] of [['Últimas 24 horas','day'],['Últimos 31 días','month'],['Promociones en 24 horas','promo']]){
+      const used=data[key],limit=data[key+'_limit'];
+      const card=document.createElement('div'),title=document.createElement('span'),count=document.createElement('strong');
+      const caption=document.createElement('small');
+      card.className='notification-metric';
+      title.textContent=label;
+      count.textContent=fmt(used)+' de '+fmt(limit);
+      card.append(title,count);
+      if(limit===0)caption.textContent='Promociones en pausa';
+      else{
+        const meter=document.createElement('progress');
+        meter.max=limit;meter.value=Math.min(used,limit);meter.setAttribute('aria-label',label);
+        card.append(meter);
+        caption.textContent=used>=limit?'Límite alcanzado':fmt(limit-used)+' hasta el límite';
+        if(used>=limit*0.8){card.classList.add(used>=limit?'limit':'near');warnings.push(label);}
+      }
+      card.append(caption);rows.append(card);
+    }
+    status.textContent=warnings.length?'Consumo del 80 % o más en '+warnings.join(' y ').toLowerCase()+'.':'Consumo dentro de los límites configurados.';
+    const protectedLimit=(data.day-data.bookings>=data.day_limit-data.reserved_day && data.day<data.day_limit) ||
+      (data.month-data.booking_month>=data.month_limit-data.reserved_month && data.month<data.month_limit);
+    if(protectedLimit)status.textContent='Marketing en espera. Se alcanzó el límite que protege los cupos de Reservas.';
+    detail.textContent='Reservas usó '+fmt(data.bookings)+' intentos en las últimas 24 horas. Cupos protegidos para Reservas · '+fmt(data.reserved_day)+' en 24 horas y '+fmt(data.reserved_month)+' en 31 días. Los intentos no acreditan entrega.';
+  }catch{
+    if(version!==usageVersion||!canViewNotifications())return;
+    rows.replaceChildren();detail.textContent='';status.textContent='No se pudo consultar el consumo. Intenta actualizar.';
+  }
+}
+bind('refreshMailUsage',loadMailUsage);
 async function loadOwnerNotifications(){
   const version=++ownerNotificationVersion;
   if(!canViewNotifications())return;
@@ -2125,9 +2184,10 @@ sb.auth.onAuthStateChange(event => {
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
   if (event === 'SIGNED_OUT') {
+    resetPrivateNotices();
     teamSpace=false;
     $('restaurantSetup').classList.add('hide'); $('inviteActivation').classList.add('hide');
-    authVersion++; teamVersion++; platformVersion++; supportVersion++; ownerSupportVersion++; ownerNotificationVersion++; notificationsAuthorized=false; tab='home'; selectedSupportTicket=null; supportTickets=[]; ownerSupportTickets=[]; ownerNotificationItems=[];
+    authVersion++; teamVersion++; platformVersion++; supportVersion++; ownerSupportVersion++; tab='home'; selectedSupportTicket=null; supportTickets=[]; ownerSupportTickets=[]; ownerNotificationItems=[];
     platformRestaurants = []; platformInvitations = [];
     $('platformRestaurants').innerHTML = ''; $('platformInvitations').innerHTML = '';
     ['accountDisplayName','accountPhone','accountEmailReadonly','restaurantEditName','currentAccountPassword','nextAccountPassword','nextAccountPasswordConfirm','newPassword','confirmPassword'].forEach(id => { $(id).value = ''; });

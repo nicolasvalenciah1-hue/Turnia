@@ -11,7 +11,8 @@
     "supabase/migrations/20261214130000_booking_notifications.sql",
     "supabase/migrations/20261214140000_menu_subcategories.sql",
     "supabase/migrations/20261215150000_booking_reception.sql",
-    "supabase/migrations/20261216213000_booking_request_retries.sql"
+    "supabase/migrations/20261216213000_booking_request_retries.sql",
+    "supabase/migrations/20261216220000_shared_mail_budget.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -25,7 +26,7 @@
     "turnia-marketing-signup"
   ],
   "sha256": {
-    "dist/app.js": "c3c6b8ff1c4eea79367659943eee17643fdf03864aa320be848c1ff448cd4ddd",
+    "dist/app.js": "c08cdeee0ebe0556278bcef4b5bfd194088c8335ed50b5629761d536013947fe",
     "dist/carta.html": "683183536584ac1357987527d5b856347c7b799cfa39a62e6b22f749edb9be84",
     "dist/carta.js": "ddf8689a17797bddca937267da0677007b500df13400fba4f8ef20eba247bc2f",
     "dist/comprobar-vendedor.html": "35a7deb72896381e6ba3ab0168fcf7d3eba2afc9e079f41a09e409dc3fb36b02",
@@ -34,7 +35,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "a9d7dc3bd460947a2aca8011c14590e262723389ddba2623a50c19f273717750",
+    "dist/index.html": "923a63577ee8f52c355277df225b38e7d7ecb88ba3faeb92bdc8661b16ce58bb",
     "dist/invitacion.html": "0411a8c6973fd0846db5271611b10a562149c86c8942137c377d7480ff59f0a7",
     "dist/invitacion.js": "332c77cfeba4d405675f7acfd26da9e17338c8fd6d8579724f7377c826c8e688",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -67,7 +68,7 @@
     "dist/reservations-schedule.js": "ebf8339be7be07b9f99899478ec6fea97561427474ec8ed3d9805fa6b094bb21",
     "dist/reservations-staff.js": "82e6a573d3c36793318279f2efa9e20fe5d5c405674e54eba4ac03234b50f698",
     "dist/special-tips.js": "851d54874613d6d2878466d30b8b2e56e931b386d0aa257adb13a1be99f4fa3b",
-    "dist/styles.css": "2528ad83fcafc8fa571ce09a2337b5ae32eae2186e32f62e133aa35aea0b1173",
+    "dist/styles.css": "fa28554f6c0c39b67ba4ce187e5ca189b8a8951c20ceeb2bea55ac2f84820fcc",
     "dist/sw.js": "521b1c23c4ad08ca142fa3e541e971b2233a2ee36020570d21b1d0240ce11dcc",
     "dist/vendor/NOTICE.txt": "bedef4e192248b6f03b218822aff1d452de7f364e761c264dd49cda3c35c9a87",
     "dist/vendor/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
@@ -78,7 +79,7 @@
     "supabase/functions/_shared/booking-mercadopago-sandbox.ts": "f12c82784c7f09355956218451a42e5b93550c87ebdbb2e3dcdd10a18b15ae59",
     "supabase/functions/_shared/marketing-mail.ts": "ed703b9998991d5a159516e196db9187f09690ebf13f98cb2cd6e22acc08138e",
     "supabase/functions/turnia-booking-guest/index.ts": "1d9c9e4d369980ac0d8ee3db1f44d434a97f23fc4c6d3520f349732e302d4c99",
-    "supabase/functions/turnia-booking-mail-worker/index.ts": "ac085df3022c607f552c7045282a4266457162bb3a0a8402930804d4045b873f",
+    "supabase/functions/turnia-booking-mail-worker/index.ts": "1fb2b92764f02541eed940b8762084fc07015963a734b61f8afb3ac68e859df3",
     "supabase/functions/turnia-booking-preferences/index.ts": "1604d030e2af1b2f053ed0de30861698f9ac66cb289ad7cf586f09c54979fb9f",
     "supabase/functions/turnia-inspect-test-subscription/index.ts": "23ded7a121360439507348980ade67454c2efaaec6b1b4cb30f179e9596b3185",
     "supabase/functions/turnia-invite-email/index.ts": "ec7af95a33a7840003513b8f76b92e1f33b93ac978a9eb3619604330efedabf1",
@@ -136,8 +137,9 @@
     "supabase/migrations/20261214130000_booking_notifications.sql": "2deace574494d1005d91d48ef5b2ec89af7f39c312142276074948cd718f5f52",
     "supabase/migrations/20261214140000_menu_subcategories.sql": "ae33e2f27fdfc8d03750ebb458ecc4976bff35135da9cb4edd502efb7f7124fe",
     "supabase/migrations/20261215150000_booking_reception.sql": "f5b0ae0c781724c0ced4695c839aa37760d92dc466dd5fca3e37cb9ffad3974b",
-    "supabase/migrations/20261216213000_booking_request_retries.sql": "33c3b88ff0c6a1c18ff92ae41e2e7d249531786ede0d758377e7123f0af51ba7"
+    "supabase/migrations/20261216213000_booking_request_retries.sql": "33c3b88ff0c6a1c18ff92ae41e2e7d249531786ede0d758377e7123f0af51ba7",
+    "supabase/migrations/20261216220000_shared_mail_budget.sql": "fa20a576f09b932211530ae7389f8de5fb45045ec1831642e7518dc777cd855e"
   },
-  "candidate_base": "843a978384e0e33154b91a67467dd39f97f61e38",
-  "candidate_note": "Reintentos de reserva y validaci\u00f3n de respuestas de correo y registro. La migraci\u00f3n 11 y los cambios posteriores a la prueba alojada se probaron en local. El commit que contiene el manifiesto identifica la versi\u00f3n candidata."
+  "candidate_base": "eed0b398e6eb68a1f60af46cfc3b7c698e0c0a9f",
+  "candidate_note": "Cuota compartida de correo y resumen privado del propietario. Migraciones 11 y 12 comprobadas localmente. El commit que contiene el manifiesto identifica la versi\u00f3n candidata."
 }

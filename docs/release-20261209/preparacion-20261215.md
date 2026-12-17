@@ -5,7 +5,7 @@
 ## Versiones y alcance
 
 - Render sirve `dist` de `main` en el despliegue `dep-dcccqebtqb8s73b1bps0`, revisión `cddbfd2625abcc63556e08fed6850cb11f784d50`. La integración a main activa la publicación. El comando observado solo comprueba app.js y sw.js. El archivo render.yaml no acredita que el proveedor haya adoptado su configuración.
-- El candidato inicial de la aplicación fue `acaef3bae0e5693eca9dd08f8ad11cd0a20b2915` con [validación automática 353](https://github.com/nicolasvalenciah1-hue/Turnia/actions/runs/49644344899). Desde la raíz, ejecutar `node scripts/check-release-20261215.cjs`. Comprueba las huellas actuales de 112 archivos y el inventario contra [el manifiesto](candidate-20261215.json). Cualquier cambio en esos archivos exige una revisión del candidato.
+- El candidato inicial de la aplicación fue `acaef3bae0e5693eca9dd08f8ad11cd0a20b2915` con [validación automática 353](https://github.com/nicolasvalenciah1-hue/Turnia/actions/runs/49644344899). Desde la raíz, ejecutar `node scripts/check-release-20261215.cjs`. Comprueba las huellas actuales de 113 archivos y el inventario contra [el manifiesto](candidate-20261215.json). Cualquier cambio en esos archivos exige una revisión del candidato.
 - Supabase registra 62 migraciones. Las últimas corresponden a soporte personal, cierre de propinas especiales y carta digital. Las fechas del registro y los nombres locales no siempre coinciden. No aplicar el directorio completo ni repetir la instalación inicial. Se verificaron las estructuras y funciones existentes contra una restauración local.
 
 ## Recuperación comprobada
@@ -37,6 +37,12 @@ El entorno `turnia-validacion-20261215` se pausó conservando datos sintéticos.
 
 ## Corrección posterior al ensayo alojado del 16 de diciembre
 
-La referencia anterior es [843a978](https://github.com/nicolasvalenciah1-hue/Turnia/commit/843a978384e0e33154b91a67467dd39f97f61e38). El manifiesto incluye ahora once migraciones. La última, 20261216213000_booking_request_retries.sql, actualiza una función existente sin cambiar las tablas. No volver a ejecutar las diez primeras donde ya se hayan aplicado. El ensayo de restauración del 15 y la evidencia alojada anterior cubren solo las diez primeras.
+La referencia anterior es [843a978](https://github.com/nicolasvalenciah1-hue/Turnia/commit/843a978384e0e33154b91a67467dd39f97f61e38). La revisión de reintentos incluyó once migraciones. La undécima, 20261216213000_booking_request_retries.sql, actualiza una función existente sin cambiar las tablas. No volver a ejecutar las diez primeras donde ya se hayan aplicado. El ensayo de restauración del 15 y la evidencia alojada anterior cubren solo las diez primeras.
 
 El [registro de pruebas](evidence/reintentos-20261216.md) precisa qué se verificó en local. Antes de habilitar solicitudes, repetir en el entorno aislado la validación del último SQL, las funciones y la interfaz con proveedores de prueba. Si hay que detener este cambio, deshabilitar solicitudes y envíos, mantener bajas y enlaces de gestión operativos y conservar las solicitudes existentes. Se puede recuperar la interfaz previa con el control de reintentos del servidor activo. Evitar reponer el comportamiento que acusaba recibo de datos distintos.
+
+## Control de correo de Reservas y Marketing del 17 de diciembre
+
+El manifiesto actual contiene doce migraciones. Aplicar 20261216220000_shared_mail_budget.sql después de la de reintentos y antes de activar los procesos de envío. Requiere el permiso privado de Notificaciones ya existente. Actualizar el proceso de correo de Reservas y la interfaz en la misma entrega, con envíos desactivados durante el cambio. No insertar presupuestos automáticamente ni activar procesos al instalar.
+
+La [validación local y el inventario de proveedores](evidence/cuotas-20261217.md) complementan las pruebas alojadas iniciales. Ensayar de nuevo las migraciones 11 y 12 antes de la salida. Si falla el panel, se puede restaurar la interfaz anterior manteniendo los límites de servidor. Si falla un proceso, detener las nuevas reclamaciones y conservar colas, intentos y bajas. Evitar restaurar el proceso de Reservas anterior sin detenerlo, ya que no interpreta el aplazamiento por falta de cuota.

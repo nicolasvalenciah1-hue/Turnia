@@ -505,3 +505,13 @@
 #roomPlan .floor-info{padding:8px 12px;background:#f3f7f7;border-radius:0 0 12px 12px}
 #roomPlan .floor-info ul{padding-inline-start:18px}
 #roomPlan .floor-info button{min-height:44px}
+
+/* Private mail overview */
+.mail-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:14px 0}
+.mail-usage:empty,#mailUsageDetail:empty{display:none}
+.mail-usage .notification-metric strong{font-size:21px;overflow-wrap:anywhere}
+.mail-usage progress{display:block;width:100%;height:10px;accent-color:#087568}
+.mail-usage .near progress{accent-color:#a66105}
+.mail-usage .limit progress{accent-color:#b33832}
+.mail-usage .near small{color:#945404;font-weight:700}
+.mail-usage .limit small{color:#a02d2b;font-weight:700}

@@ -61,3 +61,7 @@ Se completó la validación alojada parcial de recepción, carta y reservas, con
 ## Reintentos y respuestas de correo del 16 de diciembre
 
 El [informe posterior al ensayo alojado](release-20261209/evidence/reintentos-20261216.md) describe la migración 11, las comprobaciones de correo y CAPTCHA y las pruebas con dos conexiones PostgreSQL. Estos cambios aún requieren verificación alojada. Usar el manifiesto actualizado para preparar el orden de instalación.
+
+## Control de correo y panel privado del 17 de diciembre
+
+Se incorpora la migración 12, que unifica el límite de intentos de Reservas y Marketing y permite proteger cupos para mensajes de reserva. La cuenta privada de Notificaciones puede consultar el consumo agregado. Consultar el [inventario y las pruebas](release-20261209/evidence/cuotas-20261217.md) y el [manual de operación](marketing-email-runbook.md). Aún no se ha activado en producción.

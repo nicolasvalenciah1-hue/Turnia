@@ -17,3 +17,9 @@ Un escenario básico Pro + API 50.000 representa USD 45/mes antes de extras; con
 Con mezcla propuesta 30% Esencial, 50% Crecimiento y 20% Pro, ingreso medio neto propuesto por local: CLP 19.990. Cien locales darían CLP 1.999.000 de ingreso mensual neto si todos pagan. Sus cuotas permitirían hasta 195.000 intentos promocionales/mes, más confirmaciones y reservas: no dimensionar con plan gratuito. No confundir ingreso con utilidad o cupones con ventas.
 
 Precios Esencial 9.990, Crecimiento 19.990 y Pro 34.990 CLP + IVA permanecen provisionales. Validar disposición a pagar, volumen real, tiempo de soporte, bajas, comisiones, margen y costos por local durante piloto. No cambiar membresías existentes. Faltan límites globales de envío y alertas operativas antes de ofrecer cuotas comercialmente.
+
+## Comprobación directa del 16 de diciembre de 2026
+
+El panel de Resend consultado muestra el plan Free con 100 correos transaccionales al día, 3.000 al mes y 10 solicitudes por segundo por equipo. Las claves de una misma cuenta comparten el ritmo permitido. El producto Marketing de Resend tiene una cuota independiente de contactos. No se ha contratado una ampliación. La aplicación añade control compartido de intentos para Reservas y Marketing, pendiente de configurar y probar en alojamiento.
+
+[NIC Chile](https://www.nic.cl/dominios/tarifas.html) publica $9.990 CLP por un año de dominio .cl, exento de IVA. La consulta de disponibilidad no constituye reserva. El alojamiento actual puede conservarse. Un dominio de envío verificable requiere gestionar DNS. Ver [reglas del dominio de prueba de Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) y [límites por equipo](https://resend.com/docs/api-reference/rate-limit).

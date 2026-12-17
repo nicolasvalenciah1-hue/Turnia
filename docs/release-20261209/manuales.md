@@ -67,3 +67,9 @@ En Reservas, abre **Plano de mesas** y elige un salón. En teléfonos de hasta 7
 Si el restaurante tiene el club habilitado, **Continuar sin registrarme** aparece antes de pedir datos. El cliente puede abrir el club de nuevo si cambia de opinión. Cuando el restaurante habilita las solicitudes web, **Solicitar una reserva** aparece al comienzo de la carta.
 
 Al buscar horarios, comprueba la fecha y la cantidad de personas. Si cambias cualquiera de las dos, vuelve a buscar. Para solicitar una mesa se requiere aceptar el aviso de privacidad de la reserva. Esa solicitud no inscribe al cliente en promociones. Después de enviarla, verifica el correo y espera que el restaurante confirme.
+
+## MUTAVIA GROUP · Consultar el consumo de correo
+
+En la versión en desarrollo, abre **Notificaciones → Correo de Reservas y Marketing** con la cuenta propietaria autorizada. Pulsa **Actualizar consumo** para ver el total de intentos en las últimas 24 horas, los últimos 31 días y el subconjunto de promociones de las últimas 24 horas. Las promociones ya están incluidas en el total.
+
+A partir del 80 % aparece una alerta al consultar el panel. Si se alcanza el límite, el trabajo espera en cola mientras siga vigente. El administrador técnico puede reservar parte de la capacidad para los avisos de Reservas. Sin límites configurados, ambos canales permanecen en pausa. Un error al consultar no equivale a consumo cero. Para comprobar entregas hay que revisar eventos del proveedor. El resumen excluye soporte, invitaciones y correos de acceso.
