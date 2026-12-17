@@ -51,3 +51,9 @@ Con 100 locales de esa mezcla, el límite de promociones agregado sería 195.000
 3. Contadores mensuales transaccionales por local, deduplicación por intento, límite global, alertas 80% y 100%, bloqueo de excedente sin cargos. Reservar capacidad de confirmación y baja. Definir zona horaria America/Santiago, cambio de plan y ciclo.
 4. Integración Mercado Pago en sandbox; nunca marcar pagado por redirección de navegador. Webhooks autenticados, idempotencia, conciliación, reembolsos y cambios de plan explícitos. No contratar ni cobrar hasta aprobación y revisión tributaria.
 5. Antes del lanzamiento, probar disposición a pagar con 5 locales, uso semanal, tiempo de soporte, costo por cliente y conversión del piloto. Revisar precios y derechos con Nicolás. Probar todos los controles antes de aplicar en producción.
+
+## Avance del 17 de diciembre de 2026
+
+El catálogo de Marketing versión 1 y sus controles opcionales ya existen en la rama. La nueva invitación explícita de prueba se vincula a Piloto durante 90 días a precio cero. Solo en esos nuevos locales se asignan al crearlos los topes piloto de 250 contactos pendientes o suscritos y 500 intentos promocionales por mes de Santiago. No se inicia la captación, no se activa ningún proceso de envío y no se garantiza esa capacidad ante límites globales o del proveedor. Marketing muestra avisos al consultar desde el 80 % y al agotar cada cupo. La rama también incorpora el mecanismo de baja en un clic. Faltan pruebas reales de proveedor.
+
+Las invitaciones normales y los clientes anteriores mantienen sus condiciones. Los precios del catálogo siguen siendo propuestas. La prueba no genera suscripción de pago ni cambia accesos históricos. La asignación de planes pagados, el flujo de renovación y cambio, la conciliación, la facturación y la aprobación comercial siguen pendientes.

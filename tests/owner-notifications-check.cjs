@@ -17,6 +17,7 @@ const latest=()=>{
   ],limit:50};
 };
 (async()=>{
+  await require("./helpers/owner-memberships-ui.cjs")();
   assert.match(sql,/security definer/i);
   assert.match(sql,/set search_path = ''/i);
   assert.match(sql,/propina_private\.is_platform_admin\(\)/i);

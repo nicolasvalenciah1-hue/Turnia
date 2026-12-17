@@ -184,7 +184,7 @@ function setTab(name) {
   if (name === 'guide') renderGuide();
   if (name === 'distribution') renderPayouts();
   if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); if(typeof bookingStaffEditor!=='undefined')void bookingStaffEditor?.open(); }
-  if (name === 'owner') { void loadPlatform(); void loadOwnerSupport(); }
+  if (name === 'owner') { void loadMemberships(); void loadPlatform(); void loadOwnerSupport(); }
   if (name === 'notifications') { void loadOwnerNotifications(); void loadMailUsage(); }
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
@@ -360,6 +360,7 @@ async function init() {
   user = result.session?.user || null;
   if (user) sessionLost = false;
   if (!user) {
+    resetPrivateNotices();
     teamSpace=false; recoveryVerified=false; $('savePassword').disabled=true;
     $('restaurantSetup').classList.add('hide'); $('inviteActivation').classList.add('hide');
     context = null; rid = ''; loadVersion++; resetData();
@@ -403,6 +404,7 @@ async function init() {
     catch { authorized=false; }
     if (version !== authVersion) return;
     notificationsAuthorized=authorized;
+    updateTrialOption();
   }
   // A newly registered customer never enters the operations dashboard unless
   // the server has granted restaurant access after validating the payment.
@@ -475,7 +477,8 @@ async function init() {
     updatePermissions();return;
   }
   updatePermissions();
-  if(tab==='notifications' && !canViewNotifications()) setTab('home');
+  if((tab==='notifications' && !canViewNotifications())||(tab==='owner'&&!context?.platform_admin)) setTab('home');
+  if(tab==='owner'){void loadMemberships();void loadPlatform();void loadOwnerSupport();}
   readGuideProgress();
   const navigationAtLoad=navigationVersion;
   if (rid) await load(); else resetData();
@@ -1160,8 +1163,8 @@ function renderHome() {
 function renderMembershipCard(item) {
   if (!item) { $('membershipCard').innerHTML = '<h2>'+(teamSpace?'Prueba del equipo':'Membresía del restaurante')+'</h2><p class="muted">' + (rid ? 'No hay información de acceso disponible para este espacio.' : 'Selecciona un espacio para consultar su acceso.') + '</p><span class="badge gray">Cobros desactivados</span>'; return; }
   const labels = teamSpace ? {active:'Prueba gratuita del equipo',expiring:'Prueba próxima a vencer',expired:'Prueba finalizada',payment_pending:'Acceso pendiente'} : {active:'Membresía activa',expiring:'Próxima a vencer',expired:'Membresía vencida',payment_pending:'Pendiente de habilitación'};
-  const pay = {trial:'Período de prueba',paid:'Registrada como pagada',pending:'Pendiente'};
-  $('membershipCard').innerHTML = `<div class="panel-heading"><div><h2>${safe(labels[item.status] || 'Membresía')}</h2><p class="muted">${safe(pay[item.payment_status] || item.payment_status || '')}</p></div><span class="badge ${['expired','payment_pending'].includes(item.status) ? 'gold' : ''}">${Number(item.days_remaining) || 0} días restantes</span></div><p>Vence: <strong>${safe(item.expires_at ? new Date(item.expires_at).toLocaleDateString('es-CL') : '—')}</strong></p><p class="muted">Responsable: ${safe(item.responsible_email || 'No definido')}</p><div class="notice info">Los cobros están desactivados. Para revisar tu acceso o renovar, contacta al propietario de Turnia.</div><button class="secondary" data-go="guide">Abrir guía de uso →</button>`;
+  const pay = {trial:'Período de prueba',paid:'Registrada como pagada',pending:'Pendiente',cancelled:'Cancelada'};
+  $('membershipCard').innerHTML = `<div class="panel-heading"><div><h2>${safe(labels[item.status] || 'Membresía')}</h2><p class="muted">${safe(pay[item.payment_status] || item.payment_status || '')}</p></div><span class="badge ${['expired','payment_pending'].includes(item.status) ? 'gold' : ''}">${Number(item.days_remaining) || 0} días restantes</span></div><p>Vence: <strong>${safe(item.expires_at ? new Date(item.expires_at).toLocaleDateString('es-CL',{timeZone:'America/Santiago'}) : '—')}</strong></p><p class="muted">Responsable: ${safe(item.responsible_email || 'No definido')}</p><div class="notice info">Los cobros están desactivados. Para revisar tu acceso o renovar, contacta al propietario de Turnia.</div><button class="secondary" data-go="guide">Abrir guía de uso →</button>`;
 }
 async function loadMembershipContext(version = loadVersion, restaurantId = rid) {
   if (!context || !restaurantId) return;
@@ -1299,6 +1302,107 @@ bind('viewGlobalTips', async () => {
   setTab('distribution');
 });
 bind('refreshMyTips', async () => { await init(); setTab(hasWorkerLink() ? 'mytips' : 'access'); });
+// Only the designated platform owner may inspect restaurant membership terms.
+let membershipVersion=0, membershipRows=[], membershipPage=0, historyVersion=0;
+const membershipPageSize=10;
+const paymentLabels={paid:'Pago registrado',trial:'Prueba',pending:'Pago pendiente',cancelled:'Cancelada'};
+const termLabels={current:'Vigente',expiring:'Vence pronto',expired:'Vencida',pending:'Pendiente',scheduled:'Programada',cancelled:'Cancelada',missing:'Sin membresía'};
+const accessLabels={active:'Activo',suspended:'Suspendido',archived:'Archivado'};
+const termDate=value=>value?new Date(value).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Santiago'}):'—';
+const activeTrial=r=>r.access==='active'&&r.payment==='trial'&&['current','expiring'].includes(r.status);
+function clearMemberships(reset=false) {
+  membershipVersion++;historyVersion++;membershipPage=0;membershipRows=[];
+  $('membershipRows').replaceChildren();$('membershipMetrics').replaceChildren();
+  $('membershipCount').textContent='';$('membershipSummary').textContent='';
+  $('membershipTools').classList.add('hide');
+  if(reset){
+    $('membershipsPanel').classList.add('hide');
+    $('membershipSearch').value='';$('membershipFilter').value='all';
+    $('trial90Option').disabled=true;$('trial90Option').hidden=true;
+    if($('membershipDuration').value==='trial90')$('membershipDuration').value='30';
+    $('trial90Hint').classList.add('hide');
+  }
+}
+function renderMemberships(){
+  historyVersion++;
+  if(!canViewNotifications())return;
+  const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const search=normalize($('membershipSearch').value.trim()),filter=$('membershipFilter').value;
+  const rows=membershipRows.map((r,index)=>({r,index})).filter(({r})=>normalize(r.name).includes(search)&&
+    (filter==='all'||filter===r.status||filter===r.access||(filter==='trial'&&activeTrial(r))));
+  const start=membershipPage*membershipPageSize,end=Math.min(start+membershipPageSize,rows.length);
+  $('membershipCount').textContent=rows.length?(start+1)+'–'+end+' de '+rows.length+' restaurantes':'Sin resultados para esta búsqueda.';
+  $('membershipPrev').disabled=start===0;$('membershipNext').disabled=end>=rows.length;
+  $('membershipPrev').parentElement.classList.toggle('hide',rows.length<=membershipPageSize);
+  $('membershipRows').innerHTML=rows.slice(start,end).map(({r,index})=>
+    '<article class="membership-entry"><div class="membership-heading"><div><strong>'+safe(r.name)+'</strong>'+
+    '<small class="state-text">Local · '+safe(accessLabels[r.access])+'</small></div>'+
+    '<div><span class="badge '+(r.status==='expiring'?'gold':r.status==='current'?'':'gray')+'">'+safe(termLabels[r.status])+'</span>'+
+    '<small class="state-text">'+safe(paymentLabels[r.payment]||'')+'</small></div>'+
+    '<div><small class="state-text">Vencimiento</small>'+safe(termDate(r.expires_at))+'</div>'+
+    '<button type="button" class="secondary small" data-term="'+index+'" aria-expanded="false" aria-controls="termHistory'+index+'">Historial</button></div>'+
+    '<div id="termHistory'+index+'" class="term-history hide" role="status"></div></article>'
+  ).join('');
+}
+async function loadMemberships(){
+  clearMemberships();
+  if(!canViewNotifications())return;
+  const version=membershipVersion;
+  $('membershipsPanel').classList.remove('hide');
+  $('membershipSummary').textContent='Consultando membresías…';
+  try{
+    const result=await call('turnia_owner_memberships',{rid:null});
+    if(version!==membershipVersion||!canViewNotifications())return;
+    if(!Array.isArray(result?.restaurants)||!Number.isInteger(result.users)||!Number.isInteger(result.open_tickets))throw Error();
+    membershipRows=result.restaurants;
+    const count=predicate=>membershipRows.filter(predicate).length;
+    const metrics=[['Locales activos',count(r=>r.access==='active')],['Cuentas únicas',result.users],
+      ['Pruebas activas',count(activeTrial)],['Vencen en 7 días',count(r=>r.status==='expiring')],['Tickets abiertos',result.open_tickets]];
+    $('membershipMetrics').innerHTML=metrics.map(([label,n])=>'<div><strong>'+n+'</strong>'+label+'</div>').join('');
+    $('membershipSummary').textContent=membershipRows.length+' restaurantes · Actualizado el '+termDate(result.as_of);
+    $('membershipTools').classList.remove('hide');renderMemberships();
+  }catch{
+    if(version!==membershipVersion||!canViewNotifications())return;
+    clearMemberships();
+    $('membershipSummary').textContent='No se pudieron consultar las membresías. Pulsa Actualizar membresías para reintentar.';
+  }
+}
+bind('refreshMemberships',loadMemberships);
+$('membershipSearch').oninput=$('membershipFilter').onchange=()=>{membershipPage=0;renderMemberships();};
+$('membershipPrev').onclick=()=>{if(membershipPage>0){membershipPage--;renderMemberships();}};
+$('membershipNext').onclick=()=>{membershipPage++;renderMemberships();};
+$('membershipRows').addEventListener('click',async event=>{
+  const button=event.target.closest('[data-term]');
+  if(!button||!canViewNotifications())return;
+  const row=membershipRows[Number(button.dataset.term)];
+  if(!row?.id)return;
+  const panel=$(button.getAttribute('aria-controls')),expand=button.getAttribute('aria-expanded')!=='true';
+  const version=++historyVersion;
+  for(const other of $('membershipRows').querySelectorAll('[data-term][aria-expanded="true"]')){
+    other.setAttribute('aria-expanded','false');other.textContent='Historial';
+    const previous=$(other.getAttribute('aria-controls'));previous.replaceChildren();previous.classList.add('hide');
+  }
+  if(!expand)return;
+  button.setAttribute('aria-expanded','true');button.textContent='Cerrar historial';
+  panel.classList.remove('hide');panel.textContent='Consultando períodos…';
+  try{
+    const periods=await call('turnia_owner_memberships',{rid:row.id});
+    if(version!==historyVersion||!canViewNotifications())return;
+    if(!Array.isArray(periods))throw Error();
+    panel.innerHTML=periods.map(item=>'<p><strong>'+safe(paymentLabels[item.payment])+' · '+safe(item.days)+' días'+
+      (item.renewal?' · Renovación':'')+'</strong><br>'+safe(termDate(item.starts_at))+' → '+safe(termDate(item.expires_at))+'</p>').join('')||'Sin períodos registrados.';
+  }catch{
+    if(version===historyVersion&&canViewNotifications())panel.textContent='No se pudo consultar el historial. Cierra y vuelve a abrirlo.';
+  }
+});
+function updateTrialOption(){
+  const allowed=canViewNotifications()&&$('adminRole').value==='restaurant_owner';
+  $('trial90Option').disabled=!allowed;$('trial90Option').hidden=!allowed;
+  if(!allowed&&$('membershipDuration').value==='trial90')$('membershipDuration').value='30';
+  $('trial90Hint').classList.toggle('hide',!allowed||$('membershipDuration').value!=='trial90');
+}
+$('membershipDuration').onchange=updateTrialOption;
+
 function renderPlatformRestaurants() {
   const showArchived = $('showArchivedRestaurants').checked;
   const visible = platformRestaurants.map((restaurant,index) => ({restaurant,index}))
@@ -1390,7 +1494,7 @@ $('platformOverview').addEventListener('click', event => {
       }
       await init(); setTab('owner');
     }
-    await loadPlatform(); msg('Administración actualizada. Los restaurantes y las propinas se conservan. No se realizó ningún cobro.', 'success');
+    await loadPlatform(); void loadMemberships(); msg('Administración actualizada. Los restaurantes y las propinas se conservan. No se realizó ningún cobro.', 'success');
   }, button);
 });
 const guideSteps = [
@@ -1872,17 +1976,22 @@ function showToken(data, target) {
   $(target).textContent += '\nEnlace de Turnia: https://turnia-kkbm.onrender.com/';
 }
 async function sendInvitationEmail(data, target) {
+  const version=authVersion,restaurant=rid;
+  const valid=()=>version===authVersion&&user&&(target==='inviteResult'?context?.platform_admin:restaurant===rid&&canInvite());
   showToken(data,target);
+  if(data.payment_status==='trial'&&data.duration_days===90&&data.price_clp===0)$(target).textContent+='\nPrueba gratuita sin renovación automática.';
   const output = $(target);
   const details = output.textContent;
   output.textContent = details + '\nEnviando correo de invitación…';
   const retry = async () => {
+    if(!valid())return false;
     let sent = false, extraMail = 'not_configured';
     try {
       const result = await sb.functions.invoke('turnia-invite-email',{body:{token:data.token}});
       sent = !result.error && result.data?.status === 'accepted_by_smtp';
       extraMail = result.data?.app_link_email || 'not_configured';
     } catch {}
+    if(!valid())return false;
     const note = !sent
       ? '\nLa invitación se creó, pero no se confirmó el envío del correo de activación. Espera un minuto y reintenta.'
       : extraMail === 'sent'
@@ -1902,15 +2011,26 @@ bind('adminInvite', async () => {
   const role = $('adminRole').value, email = $('adminEmail').value.trim();
   if (!email || !$('adminEmail').checkValidity()) throw Error('Escribe un correo válido.');
   if (role !== 'restaurant_owner' && !rid) throw Error('Selecciona un restaurante para esta invitación.');
-  const data = role === 'restaurant_owner' ? await call('propina_issue_membership_invitation',{invitee_email:email,duration_days:Number($('membershipDuration').value),price_clp:5000}) : await call('propina_issue_invitation',{invitee_email:email,invitee_role:role,rid});
-  const sent = await sendInvitationEmail(data,'inviteResult'); msg(sent ? 'Invitación creada y correo enviado. No se realizó ningún cobro.' : 'Invitación creada. El correo necesita un reintento.',sent ? 'success' : 'info');
+  const trial=role==='restaurant_owner' && $('membershipDuration').value==='trial90';
+  if(trial&&!canViewNotifications())throw Error('La prueba requiere autorización del propietario de Turnia.');
+  const version=authVersion;
+  const data = trial ? await call('turnia_issue_trial',{invitee_email:email})
+    : role === 'restaurant_owner' ? await call('propina_issue_membership_invitation',{invitee_email:email,duration_days:Number($('membershipDuration').value),price_clp:5000}) : await call('propina_issue_invitation',{invitee_email:email,invitee_role:role,rid});
+  if(version!==authVersion||!context?.platform_admin)return;
+  const sent = await sendInvitationEmail(data,'inviteResult');
+  if(version!==authVersion||!context?.platform_admin)return;
+  msg(sent ? 'Invitación creada y correo aceptado por el servidor. No se realizó ningún cobro.' : 'Invitación creada. El correo necesita un reintento.',sent ? 'success' : 'info');
   await loadPlatform();
 });
-$('adminRole').onchange = () => { $('membershipDuration').disabled = $('adminRole').value !== 'restaurant_owner'; };
+$('adminRole').onchange = () => { $('membershipDuration').disabled = $('adminRole').value !== 'restaurant_owner'; updateTrialOption(); };
 bind('staffInvite', async () => {
   if (!canInvite()) throw Error('Necesitas permiso de propietario del restaurante.');
   if (!$('staffEmail').value || !$('staffEmail').checkValidity()) throw Error('Escribe un correo válido.');
-  await sendInvitationEmail(await call('propina_issue_staff_invitation',{invitee_email:$('staffEmail').value.trim(),invitee_role:$('staffRole').value,rid}),'staffInviteResult');
+  const version=authVersion,restaurant=rid;
+  const invitation=await call('propina_issue_staff_invitation',{invitee_email:$('staffEmail').value.trim(),invitee_role:$('staffRole').value,rid});
+  if(version!==authVersion||restaurant!==rid||!canInvite())return;
+  await sendInvitationEmail(invitation,'staffInviteResult');
+  if(version!==authVersion||restaurant!==rid||!canInvite())return;
   await loadTeam();
 });
 bind('acceptInvite', async () => {
@@ -1974,6 +2094,11 @@ function renderOwnerNotifications(){
   }).join('')||emptyRow(6,filter==='all'?'No existen notificaciones registradas.':'No hay avisos con ese estado en los últimos 50.');
 }
 function resetPrivateNotices(){
+  clearMemberships(true);
+  platformVersion++;ownerSupportVersion++;
+  platformRestaurants=[];platformInvitations=[];ownerSupportTickets=[];
+  for(const id of ['ownerSupportTickets','ownerSupportStatus','platformRestaurants','platformInvitations','platformStatus','inviteResult'])$(id).replaceChildren();
+  $('adminEmail').value='';
   usageVersion++;ownerNotificationVersion++;notificationsAuthorized=false;ownerNotificationItems=[];
   $('mailUsageRows').replaceChildren();
   $('mailUsageDetail').textContent='';$('mailUsageStatus').textContent='';

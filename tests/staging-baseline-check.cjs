@@ -8,6 +8,9 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
 (async()=>{const db=new NativeDatabase();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
+ const owner=require('node:crypto').randomUUID(),admin=require('node:crypto').randomUUID();
+ await db.exec("create schema extensions;create extension pgcrypto with schema extensions;alter table auth.users add column encrypted_password text;");
+ await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'owner@example.test',now()),($2,'admin@example.test',now())",[owner,admin]);
  await db.exec('begin;'+baseline+'commit;');
  await db.exec(fs.readFileSync('scripts/staging/menu-public-schema.sql','utf8'));
  const rid='11111111-1111-4111-8111-111111111111';
@@ -23,5 +26,19 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  await assert.rejects(()=>db.exec('begin;'+baseline+'commit;'),/empty application schema/);
  await db.exec('rollback');
  await db.exec('set role anon');assert.equal((await db.query("select public.turnia_public_menu(gen_random_uuid()) value")).rows[0].value,null);await db.exec('reset role');
+ // Run the additive migration first inside a reversible transaction on existing synthetic data.
+ const membershipSQL=fs.readFileSync('supabase/migrations/20261217163000_owner_memberships.sql','utf8');
+ await db.exec('begin');
+ await db.query("insert into public.propina_restaurants(id,name,owner_id) values($1,'Sede existente',$2)",[rid,owner]);
+ await db.query("insert into propina_private.memberships(restaurant_id,starts_at,expires_at,duration_days,payment_status) values($1,now(),now()+interval '30 days',30,'paid')",[rid]);
+ await db.query("insert into public.propina_days(restaurant_id,work_date,amount_clp) values($1,current_date,40000)",[rid]);
+ const readExisting=async()=> (await db.query("select to_jsonb(m) as membership,to_jsonb(d) as ledger from propina_private.memberships m join public.propina_days d using(restaurant_id)")).rows;
+ const before=await readExisting();assert.equal(before.length,1);
+ await db.exec(membershipSQL);
+ assert.deepEqual(await readExisting(),before);
+ await db.exec('rollback');
+ assert.equal((await db.query("select to_regprocedure('public.turnia_issue_trial(text)') is null as gone")).rows[0].gone,true);
+ await db.exec(membershipSQL);
+ await require('./helpers/owner-memberships.cjs')(db,owner,admin);
  console.log('PASS empty staging bootstrap: 30 production-shaped tables, 110 function definitions including the anonymous menu reader, ACL/RLS and all release migrations; no production rows or mocked hosted Auth claimed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

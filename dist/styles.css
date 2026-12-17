@@ -515,3 +515,16 @@
 .mail-usage .limit progress{accent-color:#b33832}
 .mail-usage .near small{color:#945404;font-weight:700}
 .mail-usage .limit small{color:#a02d2b;font-weight:700}
+
+/* Private membership dashboard */
+.membership-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px;margin:18px 0}
+.membership-metrics>div{background:#eff7f6;border-radius:14px;padding:14px;font-size:.82rem;font-weight:600;color:#264c55}
+.membership-metrics strong{display:block;color:#075d67;font-size:1.55rem;line-height:1.4}
+.membership-entry{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+.membership-heading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.15fr) auto;align-items:center;gap:12px;font-size:.92rem}
+.membership-heading small{display:block;margin:4px 0}
+.term-history{padding:2px 16px;margin-top:10px;background:#f6f8fa;border-radius:12px;font-size:.9rem}
+.membership-pages{justify-content:flex-end;gap:10px}
+#membershipsPanel button{min-height:44px}
+@media(max-width:1000px){.membership-heading{grid-template-columns:repeat(2,minmax(0,1fr))}.membership-heading button{justify-self:start}}
+@media(max-width:580px){.membership-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.membership-metrics>div:last-child{grid-column:1/-1}.membership-metrics>div{padding:11px}.membership-heading{font-size:.86rem}.membership-heading button{width:100%;padding:8px}}

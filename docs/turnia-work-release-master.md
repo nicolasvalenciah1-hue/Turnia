@@ -65,3 +65,7 @@ El [informe posterior al ensayo alojado](release-20261209/evidence/reintentos-20
 ## Control de correo y panel privado del 17 de diciembre
 
 Se incorpora la migración 12, que unifica el límite de intentos de Reservas y Marketing y permite proteger cupos para mensajes de reserva. La cuenta privada de Notificaciones puede consultar el consumo agregado. Consultar el [inventario y las pruebas](release-20261209/evidence/cuotas-20261217.md) y el [manual de operación](marketing-email-runbook.md). Aún no se ha activado en producción.
+
+## Membresías y piloto del 17 de diciembre de 2026
+
+La migración 13 incorpora la oferta gratuita explícita de 90 días y el panel privado de membresías de restaurantes. [Pruebas, límites y reversión](release-20261209/evidence/membresias-20261217.md). El dominio se deja para el cierre de la aplicación. Seguir aislando los envíos, los pagos y los controles que requieren proveedores reales.
