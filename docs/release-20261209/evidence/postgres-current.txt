@@ -1,0 +1,12 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> turnia-web@0.1.0 test:postgres
+> TURNIA_TEST_DATABASE=native node tests/marketing-database-check.cjs && TURNIA_TEST_DATABASE=native node tests/marketing-recovery-check.cjs && TURNIA_TEST_DATABASE=native node tests/reservations-database-check.cjs && TURNIA_TEST_DATABASE=native node tests/menu-database-check.cjs && TURNIA_TEST_DATABASE=native node tests/special-production-schema-check.cjs && TURNIA_TEST_DATABASE=native node tests/support-database-check.cjs && node tests/release-native-check.cjs
+
+PASS marketing foundation: disabled by default, consent state, tenant uniqueness, valid birthday, cross-tenant token rejection, private access.
+PASS consent recovery: expired/failed links, explicit rejoin, rate limits, identity preservation, tenant isolation, archived attempts/late bounces and stale worker rejection. Synthetic data only.
+PASS reservations DB: tenant privacy, table capacity, overlap, idempotency, revision conflicts and state transitions
+PASS menu database: actual support RLS regression/fix, tenant roles, draft privacy, publish/pause, stable QR, revision conflicts, validation, image policy and inactive/archive isolation.
+PASS production-schema integration: existing records unchanged, personal/shared RLS, no direct/private bypass; atomic close, exact-peso splits, retries, duplicates, stale revisions, audit, DAY/AM/PM, historical guard, own-only RLS and anonymous denial.
+PASS support database: original failure, own ticket/conversation, tenant isolation, unchanged payout privacy, owner/admin, revoked/unconfirmed/inactive/archived/anonymous denial.
+PASS PostgreSQL combined release: real menu permissions, cross-tenant denial, concurrent booking exclusion, concurrent idempotency single coupon redemption and concurrent review revision protection. Synthetic auth/storage, no hosted services.

@@ -1,4 +1,4 @@
-const { PGlite } = require('@electric-sql/pglite');
+const { PGlite } = require('./helpers/database.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { randomUUID: uuid } = require('node:crypto');

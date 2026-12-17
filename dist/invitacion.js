@@ -35,7 +35,8 @@
     try {
       code = $('invitationCode').value.trim().toLowerCase();
       if (!/^[a-f0-9]{64}$/.test(code)) throw Error('Introduce el código completo de 64 caracteres.');
-      const info = check(await sb.rpc('turnia_validate_invitation_account', { token: code }));
+      const info = check(await sb.rpc('turnia_invitation_terms', { token: code }));
+      $('trialTerms').classList.toggle('hide',info.trial_90!==true);
       needsPassword = info.needs_password; validated = true;
       $('confirmCode').classList.add('hide'); $('createInvitationAccount').classList.remove('hide');
       $('newAccountFields').classList.toggle('hide', !needsPassword);
@@ -62,7 +63,7 @@
       }
       const phone = $('invitationPhone').value.trim();
       if (phone && !/^[+0-9 ()-]{7,30}$/.test(phone)) throw Error('Revisa el teléfono de contacto.');
-      const desiredName = $('invitationRestaurantName').value.trim().replace(/\\s+/g, ' ');
+      const desiredName = $('invitationRestaurantName').value.trim().replace(/\s+/g, ' ');
       if (desiredName && (desiredName.length < 2 || desiredName.length > 80)) throw Error('El nombre del restaurante debe tener entre 2 y 80 caracteres.');
       if (phone) check(await sb.auth.updateUser({ data: { phone } }));
       // The redemption decides the role on the server. Client-entered names cannot grant access.

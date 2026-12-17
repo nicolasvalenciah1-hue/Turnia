@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict'),{randomUUID:uuid}=require('node:crypto');
+module.exports=async({a,b,db,guest,limited,client,rid,second,login,val,denied})=>{
+ const other=await login(client);
+ const rpc=(c,r,action='list',id=null,value=null)=>val(c,'select public.turnia_membership_requests($1,$2,$3,$4) value',[r,action,id,value]);
+ const overview=c=>val(c,'select public.turnia_owner_operations() value');
+ await denied(()=>overview(guest));await denied(()=>overview(limited));
+ const snapshot=await overview(a);
+ assert.equal(snapshot.incidents,1);assert.equal(snapshot.queues.length,4);
+ assert.doesNotMatch(JSON.stringify(snapshot),/@|Falla privada|sensible|nombre|revenue/);
+ assert.equal(await val(db,"select has_table_privilege('authenticated','propina_private.turnia_plan_evaluation','insert') value"),false);
+ const item=async r=>(await val(guest,'select public.propina_membership_context() value')).find(t=>t.restaurant_id===r);
+ assert.equal((await item(second)).status,'expiring');
+ const adminTerms=await val(limited,'select public.propina_membership_context() value');
+ assert.equal(adminTerms.find(x=>x.restaurant_id===rid).responsible_email,null);
+ assert.match((await item(rid)).responsible_email,/@example.test$/);
+ const request=uuid();
+ await rpc(guest,rid,'request',request,'growth');
+ await assert.rejects(()=>rpc(a,null,'offer',request),/no habilitada/);
+ assert.equal((await overview(a)).plans,1);
+ await db.query("insert into propina_private.turnia_plan_evaluation values($1,$2,now()+interval '1 day')",[rid,client]);
+ await db.query("update propina_private.turnia_marketing_entitlements e set valid_from=m.starts_at,valid_until=m.expires_at from propina_private.memberships m where e.restaurant_id=m.restaurant_id and m.restaurant_id=$1",[rid]);
+ await denied(()=>rpc(guest,rid,'accept',request));await denied(()=>rpc(limited,null,'offer',request));
+ assert.equal((await rpc(a,null)).find(x=>x.id===request).eligible.plan,'growth');
+ await db.query("update propina_private.memberships set payment_status='paid',price_clp=5000 where restaurant_id=$1",[rid]);
+ await assert.rejects(()=>rpc(a,null,'offer',request),/no habilitada/);
+ await db.query("update propina_private.memberships set payment_status='trial',price_clp=0 where restaurant_id=$1",[rid]);
+ await rpc(a,null,'offer',request);
+ assert.equal((await rpc(guest,rid))[0].offer.contacts,500);
+ await denied(()=>rpc(guest,second,'accept',request));
+ await db.query("update propina_private.turnia_marketing_entitlements set paused=true where restaurant_id=$1",[rid]);
+ await assert.rejects(()=>rpc(guest,rid,'accept',request),/no habilitada/);
+ await db.query("update propina_private.turnia_marketing_entitlements set paused=false where restaurant_id=$1",[rid]);
+ const before=await item(rid);
+ assert.equal(before.marketing_plan,'Piloto');
+ await rpc(guest,rid,'accept',request);
+ const after=await item(rid);
+ assert.equal(after.marketing_plan,'Crecimiento');assert.equal(after.expires_at,before.expires_at);
+ const renew=uuid();
+ await rpc(guest,rid,'request',renew,'renew');
+ await assert.rejects(()=>rpc(b,null,'offer',renew),/no habilitada/);
+ for(const stmt of [
+   "update propina_private.memberships set starts_at=current_date-91,expires_at=current_date-1 where restaurant_id=$1",
+   "update propina_private.turnia_marketing_entitlements set valid_from=current_date-91,valid_until=current_date-1 where restaurant_id=$1"
+ ])await db.query(stmt,[rid]);
+ await rpc(a,null,'offer',renew);
+ const results=await Promise.all([guest,other].map(c=>rpc(c,rid,'accept',renew)));
+ assert(results.every(x=>x.applied));
+ assert.equal(await val(db,'select count(*)::int value from propina_private.memberships where restaurant_id=$1',[rid]),2);
+ const updated=await item(rid);assert.equal(updated.duration_days,30);assert.equal(updated.payment_status,'trial');
+ assert.equal(await val(db,"select count(*)::int value from propina_private.access_audit where action='plan_accept' and target=$1",[renew]),1);
+ assert.equal(await val(db,"select sum(price_clp)::int value from propina_private.memberships where restaurant_id=$1",[rid]),0);
+ assert.equal((await overview(b)).plans,0);
+ assert.equal(await val(db,"select enabled value from propina_private.turnia_marketing_settings where restaurant_id=$1",[rid]),false);
+ console.log('PASS authorization, no billing, current membership, trial tier switch, concurrent renewal, owner operations and audit.');
+};

@@ -57,3 +57,23 @@ Si falla el frontend, volver a la versión anterior de archivos; las migraciones
 ## Siguiente módulo
 
 Reservas será una entrega posterior con franjas/cupos, duración, panel de estado y enlace público. Esta versión no muestra un botón de reserva que aún no funciona.
+
+## Subcategorías — ampliación del 14 de diciembre de 2026
+
+Implementado en la rama de desarrollo, todavía sin publicar. Dentro de cada categoría se pueden crear, renombrar, ordenar y quitar hasta veinte subcategorías. Cada producto pertenece opcionalmente a una subcategoría de su propia categoría. No se crean categorías anidadas adicionales. Los productos sin subcategoría se presentan primero; los demás siguen el orden de los grupos y conservan su orden relativo. Quitar un grupo conserva sus productos como «Sin subcategoría» y requiere confirmación. Eliminar una categoría completa mantiene la advertencia existente de eliminación de sus productos.
+
+La vista previa y la carta pública muestran encabezados de subcategorías solo cuando contienen productos visibles. La búsqueda reconoce nombres de grupo sin depender de tildes. Un producto agotado sigue siendo visible con su aviso; uno oculto no aparece. Guardar borrador no publica los cambios, y el enlace y QR permanecen iguales.
+
+Modelo: `categories[].subcategories` es una lista opcional de `{id,name}` y `items[].subcategory_id` es un UUID del mismo grupo principal o una cadena vacía. El servidor comprueba nombres, tipos, referencias e identificadores únicos y elimina claves no permitidas. La lectura pública excluye grupos sin productos visibles. Los documentos antiguos sin estos campos siguen siendo válidos.
+
+La migración `20261214140000_menu_subcategories.sql` reemplaza el validador y la lectura pública conservando sus privilegios. No actualiza filas, revisiones, fechas ni códigos de cartas existentes. Aplicar tras la secuencia previa y antes de servir menu-admin v2 y menu-common v2; los estilos usan menu.css v3. No volver al validador anterior después de guardar subcategorías, porque descartaría esos campos al guardar. Para revertir la interfaz conservar esta migración y los documentos: el cliente anterior muestra los productos sin agrupación y mantiene los campos existentes al editar. Probar reversión antes del despliegue.
+
+Las pruebas de carta comprueban la actualización desde una carta ya publicada, conservación exacta del estado administrativo al aplicar la migración, rechazo de referencias a otra categoría, límites, datos privados, borrador separado, orden público, búsqueda, nombres con HTML y eliminación de grupos sin pérdida de productos. Pruebas específicas y suite de PostgreSQL nativo local superadas. Falta validación alojada y visual en Safari, Android y escritorio. No se ha modificado producción ni creado recursos.
+
+## Mover productos — 15 de diciembre de 2026
+
+El editor permite elegir otra categoría y pulsar «Mover producto». Conserva identificador, fotografía, nombre, descripción, precio y estados de visibilidad/disponibilidad, incluidas las ediciones aún sin guardar. El producto se añade al final de la categoría elegida y queda sin subcategoría; se puede asignar luego a un grupo del destino. La interfaz indica antes de mover que se retira esa asignación. Una categoría oculta se identifica en el selector y en el aviso posterior. El foco vuelve al nombre del producto trasladado.
+
+Mover no llama al servidor ni publica: requiere guardar borrador o publicar explícitamente. Se rechaza un destino vacío, inexistente o igual al origen. No cambia el máximo global de productos ni el QR. Si guardar falla por conflicto, se conserva el borrador local; se mantienen los controles existentes al cambiar de restaurante o cerrar sesión. Recargar la versión guardada permite descartar un traslado no guardado, con la advertencia habitual por cambios pendientes.
+
+No requiere otra migración después de subcategorías. El cliente usa menu-admin v3. Pruebas de interfaz y PostgreSQL nativo verifican conservación de datos, error de guardado, destino oculto, publicación explícita y presencia única del producto. Para revertir basta recuperar el cliente anterior; las ubicaciones ya guardadas siguen siendo documentos compatibles. Pendiente validación alojada y en dispositivos antes de publicar esta ampliación.

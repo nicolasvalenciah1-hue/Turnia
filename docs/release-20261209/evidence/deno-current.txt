@@ -1,0 +1,20 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> turnia-web@0.1.0 check:edge
+> deno check supabase/functions/*/index.ts
+
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-booking-guest/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-booking-mail-worker/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-booking-preferences/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-inspect-test-subscription/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-invite-email/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-delivery-webhook/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-mail-worker/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-one-click/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-preferences/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-promo-worker/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-marketing-signup/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-sandbox-checkout/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-sandbox-preflight/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-support-drain/index.ts
+Check file:///workspace/scratch/abc35714885b/Turnia-audit/supabase/functions/turnia-support-notify/index.ts

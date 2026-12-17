@@ -8,17 +8,19 @@ async function account({existing=false,invalid=false,owner=false}={}) {
   const calls=[];
   const navigations=[];
   const dom=new JSDOM(fs.readFileSync('dist/invitacion.html','utf8'),{url:'https://turnia-kkbm.onrender.com/invitacion.html?codigo='+'a'.repeat(64),runScripts:'outside-only',virtualConsole:new VirtualConsole()});
-  const sb={auth:{getSession:async()=>({data:{session:{user:{}}}}),getUser:async()=>({data:{user:{email:'invited@example.com',user_metadata:{display_name:'Invitado'}}}}),signOut:async options=>{calls.push(['signOut',options]);return {data:{}};},updateUser:async args=>{calls.push(['update',args]);return {data:{}};}},rpc:async(fn,args)=>{calls.push([fn,args]);return invalid?{error:{message:'Invitación no disponible'}}:{data:fn==='propina_accept_invitation'?{role:owner?'restaurant_owner':'admin'}:fn==='propina_create_restaurant'?'r-new':{needs_password:!existing}};}};
+  const sb={auth:{getSession:async()=>({data:{session:{user:{}}}}),getUser:async()=>({data:{user:{email:'invited@example.com',user_metadata:{display_name:'Invitado'}}}}),signOut:async options=>{calls.push(['signOut',options]);return {data:{}};},updateUser:async args=>{calls.push(['update',args]);return {data:{}};}},rpc:async(fn,args)=>{calls.push([fn,args]);return invalid?{error:{message:'Invitación no disponible'}}:{data:fn==='propina_accept_invitation'?{role:owner?'restaurant_owner':'admin'}:fn==='propina_create_restaurant'?'r-new':{needs_password:!existing,trial_90:owner&&fn==='turnia_invitation_terms'}};}};
   dom.window.supabase={createClient:()=>sb};dom.window.eval(fs.readFileSync('dist/invitacion.js','utf8'));await flush();
   const d=dom.window.document;
   assert.equal(dom.window.location.search,'','Code removed from URL');
   d.querySelector('#confirmCode').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));await flush();
   if(invalid){assert(d.querySelector('#createInvitationAccount').classList.contains('hide'));assert(!calls.some(c=>c[0]==='update'));dom.window.close();return;}
   assert(!d.querySelector('#createInvitationAccount').classList.contains('hide'));
+  assert.equal(d.querySelector('#trialTerms').classList.contains('hide'),!owner);
+  if(owner)assert.match(d.querySelector('#trialTerms').textContent,/90 días.*No hay renovación automática/);
   d.querySelector('#invitationName').value='Invitado';d.querySelector('#invitationPassword').value='SafePassword123';d.querySelector('#invitationPasswordConfirm').value='Mismatch';
   if(!existing){d.querySelector('#createInvitationAccount').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));await flush();assert(!calls.some(c=>c[0]==='update'),'Mismatch cannot change password');}
   d.querySelector('#invitationPasswordConfirm').value='SafePassword123';
-  if (owner) { d.querySelector('#invitationRestaurantName').value='Restaurante Piloto'; d.querySelector('#invitationPhone').value='+56 9 5555 5555'; }
+  if (owner) { d.querySelector('#invitationRestaurantName').value='  Restaurante    Piloto  '; d.querySelector('#invitationPhone').value='+56 9 5555 5555'; }
   d.querySelector('#createInvitationAccount').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));await flush();
   assert(calls.some(c=>c[0]==='propina_accept_invitation'));
   if (owner) {
