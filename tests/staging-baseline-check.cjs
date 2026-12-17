@@ -35,10 +35,12 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  const readExisting=async()=> (await db.query("select to_jsonb(m) as membership,to_jsonb(d) as ledger from propina_private.memberships m join public.propina_days d using(restaurant_id)")).rows;
  const before=await readExisting();assert.equal(before.length,1);
  await db.exec(membershipSQL);
+ await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
  assert.deepEqual(await readExisting(),before);
  await db.exec('rollback');
  assert.equal((await db.query("select to_regprocedure('public.turnia_issue_trial(text)') is null as gone")).rows[0].gone,true);
  await db.exec(membershipSQL);
+ await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
  await require('./helpers/owner-memberships.cjs')(db,owner,admin);
  console.log('PASS empty staging bootstrap: 30 production-shaped tables, 110 function definitions including the anonymous menu reader, ACL/RLS and all release migrations; no production rows or mocked hosted Auth claimed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

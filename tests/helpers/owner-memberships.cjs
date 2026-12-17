@@ -83,6 +83,7 @@ module.exports=async function checkOwnerMemberships(db,owner,admin) {
    const overview=await summary(a);
    assert.equal(overview.users,1);assert.equal(overview.restaurants.length,2);assert.equal(overview.open_tickets,1);
    assert.equal(overview.restaurants.find(r=>r.id===rid).status,'current');
+   await require('./membership-requests.cjs')({db,guest,otherSession:await login(client),limited,a,b,admin,rid,second,team,val,denied});
    const history=await summary(a,second);assert.equal(history.length,5);
    assert.doesNotMatch(JSON.stringify([history,overview]),/example.test|responsible|price_clp|mp_|sensible|privada|Equipo/);
    assert.deepEqual(await summary(a,team),[]);

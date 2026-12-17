@@ -52,3 +52,9 @@ La [validación local y el inventario de proveedores](evidence/cuotas-20261217.m
 La migración 13 es 20261217163000_owner_memberships.sql. Requiere los permisos privados de Notificaciones, las invitaciones y membresías originales, pgcrypto en extensions, el catálogo con Piloto versión 1 y las doce migraciones anteriores. Verificar en aislamiento la definición de las funciones de alta y las condiciones de Piloto antes de aplicar. Instalar el SQL antes de la interfaz, que ahora consulta las condiciones de invitación. Confirmar la asignación del propietario, probar invitaciones ordinarias y de prueba, verificar el historial y los controles de acceso. El manifiesto actual incluye 114 archivos. El ensayo alojado sigue pendiente para las migraciones 11, 12 y 13.
 
 Ante fallos, suspender la emisión de nuevas pruebas, mantener los registros y revisar los códigos pendientes. Revertir los archivos de interfaz en conjunto y mantener las comprobaciones de servidor. Evitar que el cliente anterior acepte pruebas sin informar sus condiciones. Ver [alcance y reversión](evidence/membresias-20261217.md).
+
+## Solicitudes de membresía del 17 de diciembre
+
+El inventario de la rama pasa a 115 archivos y 14 migraciones. Aplicar 20261217174000_membership_requests.sql después de las anteriores en aislamiento y antes de la interfaz. Verificar permisos con tres cuentas, solicitudes simultáneas, cambio de local, retirada y respuestas. Comprobar que los datos de contrato y las colas de envío permanecen intactos. Las migraciones 11 a 14 aún requieren validación alojada.
+
+Para revertir la interfaz, restaurar juntos app.js, index.html y styles.css del candidato anterior. Conservar las solicitudes y la auditoría. Si se precisa detener las operaciones, restringir la ejecución de las dos funciones de solicitudes sin modificar los accesos de las demás funciones. [Resultados y límites](evidence/solicitudes-plan-20261217.md).

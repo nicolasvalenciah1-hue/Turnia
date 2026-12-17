@@ -81,3 +81,11 @@ A partir del 80 % aparece una alerta al consultar el panel. Si se alcanza el lí
 Para un nuevo propietario autorizado para el piloto, elige Autorizar un cliente → Propietario de restaurante → Prueba gratuita · 90 días. Comprueba el correo antes de generar la invitación. La opción habitual de 90 días conserva el precio y el estado anteriores. Si el correo falla, utiliza Reenviar correo en la misma invitación. Una invitación sin usar vence a los siete días. Si no recuerdas si la generaste, revisa Invitaciones y su estado antes de repetir la operación.
 
 **Para el restaurante invitado.** Verifica el correo, revisa la oferta gratuita antes de aceptar el código y completa el alta de tu restaurante. La prueba dura 90 días desde su creación. Puedes ver el vencimiento en Accesos y ajustes. No se pide tarjeta y no hay renovación automática. Para continuar después de la prueba, contacta al propietario de Turnia. El piloto no habilita por sí solo captación ni envíos. Si Marketing está habilitado por separado, en su panel puedes revisar los límites y sus avisos de consumo. Vuelve a consultar con Actualizar.
+
+## Consultar una renovación o un cambio de plan
+
+El propietario de un restaurante activo puede abrir **Accesos y ajustes → Solicitudes de membresía**. Verifica el nombre del restaurante, elige Renovación, Esencial, Crecimiento o Pro y confirma el envío. Solo se admite una consulta abierta por propietario y restaurante. Para corregirla, retírala y envía otra. Si la conexión se corta, pulsa Actualizar antes de repetir. Puedes consultar las respuestas y las últimas cinco solicitudes cerradas en esta misma sección.
+
+En **Panel de propietario → Solicitudes de membresía**, la cuenta privada designada de MUTAVIA ve las consultas abiertas, primero las más antiguas, y las últimas veinte cerradas. Marca una consulta en revisión o escribe y confirma una respuesta. Confirma el nombre del local antes de responder. Evita datos bancarios o personales en el texto. El borrador no se guarda al cerrar sesión o salir de la pantalla.
+
+La respuesta cierra la consulta. El contrato, el vencimiento y los permisos del plan se mantienen. La aplicación no envía correos ni cobra por este trámite.

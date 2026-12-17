@@ -13,7 +13,8 @@
     "supabase/migrations/20261215150000_booking_reception.sql",
     "supabase/migrations/20261216213000_booking_request_retries.sql",
     "supabase/migrations/20261216220000_shared_mail_budget.sql",
-    "supabase/migrations/20261217163000_owner_memberships.sql"
+    "supabase/migrations/20261217163000_owner_memberships.sql",
+    "supabase/migrations/20261217174000_membership_requests.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -27,7 +28,7 @@
     "turnia-marketing-signup"
   ],
   "sha256": {
-    "dist/app.js": "e19bdba54a0867c4d0098492845629b3019bd7ea6e7ab8ef02f1ca0f12ff9a3a",
+    "dist/app.js": "8712056572280c9526c523d5806c90f215f4e424742c0556201fe70afffd361d",
     "dist/carta.html": "683183536584ac1357987527d5b856347c7b799cfa39a62e6b22f749edb9be84",
     "dist/carta.js": "ddf8689a17797bddca937267da0677007b500df13400fba4f8ef20eba247bc2f",
     "dist/comprobar-vendedor.html": "35a7deb72896381e6ba3ab0168fcf7d3eba2afc9e079f41a09e409dc3fb36b02",
@@ -36,7 +37,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "82497c52c44822a8799cadf0475036bd5de8448945bac6c93d14d372c6b85671",
+    "dist/index.html": "f64b44d87781c40e11bb10f86f9aed6e949cb40f94c18c1dc15794c701b9d319",
     "dist/invitacion.html": "dbedcdbf9b840f5ad0ade6a1b18e84432768d7dcf1ccf770708709d26a193fcb",
     "dist/invitacion.js": "fdd37c425216b1354f37e2bf72812a8a031cddfd7ccf231c12eb28c9142f0bdd",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -69,7 +70,7 @@
     "dist/reservations-schedule.js": "ebf8339be7be07b9f99899478ec6fea97561427474ec8ed3d9805fa6b094bb21",
     "dist/reservations-staff.js": "82e6a573d3c36793318279f2efa9e20fe5d5c405674e54eba4ac03234b50f698",
     "dist/special-tips.js": "851d54874613d6d2878466d30b8b2e56e931b386d0aa257adb13a1be99f4fa3b",
-    "dist/styles.css": "4fbd3cd833e03ab3fb05efac69cd3346a597e619655b309755a49b47798fe822",
+    "dist/styles.css": "2be07cfdfd8fbf927372f0d0fa026d012aeb80eb9f203ff02ddbe5f8207081de",
     "dist/sw.js": "521b1c23c4ad08ca142fa3e541e971b2233a2ee36020570d21b1d0240ce11dcc",
     "dist/vendor/NOTICE.txt": "bedef4e192248b6f03b218822aff1d452de7f364e761c264dd49cda3c35c9a87",
     "dist/vendor/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
@@ -140,8 +141,9 @@
     "supabase/migrations/20261215150000_booking_reception.sql": "f5b0ae0c781724c0ced4695c839aa37760d92dc466dd5fca3e37cb9ffad3974b",
     "supabase/migrations/20261216213000_booking_request_retries.sql": "33c3b88ff0c6a1c18ff92ae41e2e7d249531786ede0d758377e7123f0af51ba7",
     "supabase/migrations/20261216220000_shared_mail_budget.sql": "fa20a576f09b932211530ae7389f8de5fb45045ec1831642e7518dc777cd855e",
-    "supabase/migrations/20261217163000_owner_memberships.sql": "bfc11cca34e100461fa52544560168dee599ef205da2e23f4d003fcf11474a00"
+    "supabase/migrations/20261217163000_owner_memberships.sql": "bfc11cca34e100461fa52544560168dee599ef205da2e23f4d003fcf11474a00",
+    "supabase/migrations/20261217174000_membership_requests.sql": "9a1ecaa3a6f2de164057e197495a3c86dabfe51ed600cffe667cade9f3c1a00a"
   },
-  "candidate_base": "31c46086dd552549ffb28afc0125ba633abc2967",
-  "candidate_note": "Membres\u00edas y oferta de prueba de 90 d\u00edas. Verificaci\u00f3n local de las migraciones 11 a 13. El commit que contiene este manifiesto identifica la versi\u00f3n candidata."
+  "candidate_base": "7710d467e1d40b5d6212859008da74600e9e729e",
+  "candidate_note": "Consultas privadas de renovaci\u00f3n y cambio de plan sin cobros. Migraciones 11 a 14 verificadas localmente. El commit con este manifiesto identifica la revisi\u00f3n."
 }

@@ -69,3 +69,7 @@ Se incorpora la migración 12, que unifica el límite de intentos de Reservas y 
 ## Membresías y piloto del 17 de diciembre de 2026
 
 La migración 13 incorpora la oferta gratuita explícita de 90 días y el panel privado de membresías de restaurantes. [Pruebas, límites y reversión](release-20261209/evidence/membresias-20261217.md). El dominio se deja para el cierre de la aplicación. Seguir aislando los envíos, los pagos y los controles que requieren proveedores reales.
+
+## Consultas privadas de plan · 17 de diciembre de 2026
+
+La migración 14 incorpora solicitudes de renovación y consultas sobre los tres planes propuestos. El propietario de cada local puede retirarlas y la cuenta designada de MUTAVIA puede revisarlas y responder. No se cobran importes ni se modifica la vigencia. [Alcance y pruebas](release-20261209/evidence/solicitudes-plan-20261217.md).

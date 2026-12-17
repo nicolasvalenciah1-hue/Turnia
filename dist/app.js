@@ -183,8 +183,8 @@ function setTab(name) {
   closeDrawer();
   if (name === 'guide') renderGuide();
   if (name === 'distribution') renderPayouts();
-  if (name === 'access') { void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); if(typeof bookingStaffEditor!=='undefined')void bookingStaffEditor?.open(); }
-  if (name === 'owner') { void loadMemberships(); void loadPlatform(); void loadOwnerSupport(); }
+  if (name === 'access') { void restaurantInbox.refresh(); void loadTeam(); if(typeof staffCouponEditor!=='undefined') void staffCouponEditor?.open(); if(typeof bookingStaffEditor!=='undefined')void bookingStaffEditor?.open(); }
+  if (name === 'owner') { void ownerInbox.refresh(); void loadMemberships(); void loadPlatform(); void loadOwnerSupport(); }
   if (name === 'notifications') { void loadOwnerNotifications(); void loadMailUsage(); }
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
@@ -319,6 +319,7 @@ function setSettingsStatus(text, kind = 'success') {
   target.className = 'notice '+kind;
 }
 function resetData() {
+  restaurantInbox.clear();
   receptionAccess={};bookingStaffEditor?.reset();
   $('marketingHub')?.classList.add('hide');
   menuEditor?.reset();
@@ -478,12 +479,12 @@ async function init() {
   }
   updatePermissions();
   if((tab==='notifications' && !canViewNotifications())||(tab==='owner'&&!context?.platform_admin)) setTab('home');
-  if(tab==='owner'){void loadMemberships();void loadPlatform();void loadOwnerSupport();}
+  if(tab==='owner'){void ownerInbox.refresh();void loadMemberships();void loadPlatform();void loadOwnerSupport();}
   readGuideProgress();
   const navigationAtLoad=navigationVersion;
   if (rid) await load(); else resetData();
   if (version !== authVersion) return;
-  if (tab === 'access') void loadTeam();
+  if (tab === 'access') {void restaurantInbox.refresh();void loadTeam();}
   if (tab === 'support') void loadSupport();
   if (tab === 'notifications' && navigationAtLoad===navigationVersion && canViewNotifications()) {
     void loadOwnerNotifications(); void loadMailUsage();
@@ -1160,11 +1161,107 @@ function renderHome() {
     '<span class="recent-day-money">'+clp(d.amount)+'</span><span class="recent-day-chevron" aria-hidden="true">›</span></button>';
   }).join('')||'<p class="muted">Tus próximas jornadas aparecerán aquí.</p>';
 }
+// Non-binding requests. Both audiences are authorized again on every RPC.
+function membershipInbox(root,central) {
+  let version=0;
+  const choices={renew:'Renovación',essential:'Plan Esencial',growth:'Plan Crecimiento',pro:'Plan Pro'};
+  const states={pending:'Pendiente',review:'En revisión',answered:'Respondida',withdrawn:'Retirada'};
+  const open=row=>['pending','review'].includes(row.status);
+  const permitted=()=>central?canViewNotifications():!!rid&&!teamSpace&&currentRestaurant()?.role==='owner';
+  const clear=()=>{version++;root.onclick=null;root.replaceChildren();root.classList.add('hide');};
+  const action=(name,text)=>'<button type="button" class="secondary small" data-inquiry="'+name+'">'+text+'</button>';
+  function entry(row,index) {
+    const title=choices[row.choice]||'Consulta';
+    let controls='';
+    if(open(row)){
+      if(!central)controls=action('withdraw','Retirar solicitud');
+      else controls='<label>Respuesta privada<textarea data-reply="'+safe(row.id)+'" rows="3" maxlength="500" placeholder="Indica las condiciones o el siguiente paso. No solicites datos de pago."></textarea></label>'+
+        '<div class="row">'+(row.status==='pending'?action('review','Marcar en revisión'):'')+action('answer','Enviar respuesta')+'</div>';
+    }
+    return '<article class="membership-entry" data-inquiry-row="'+index+'"><div class="panel-heading"><strong>'+
+      safe(central?row.restaurant+' · '+title:title)+'</strong><span class="badge '+(open(row)?'gold':'gray')+'">'+safe(states[row.status])+
+      '</span></div><small class="state-text">Solicitud '+safe(row.id.slice(0,8).toUpperCase())+' · '+safe(termDate(row.created_at))+'</small>'+
+      (row.response?'<p class="notice info" style="white-space:pre-wrap">'+safe(row.response)+'</p>':'')+controls+'</article>';
+  }
+  async function refresh(note=''){
+    const drafts=new Map();
+    if(central)for(const field of root.querySelectorAll('textarea[data-reply]')){
+      if(field.value)drafts.set(field.dataset.reply,field.value);
+    }
+    clear();
+    if(!permitted())return;
+    const seq=version,session=authVersion,local=central?null:rid;
+    const valid=()=>seq===version&&session===authVersion&&permitted()&&(central||local===rid);
+    const rpc=(p_action,p_id=null,p_value=null)=>call('turnia_membership_requests',{p_restaurant:local,p_action,p_id,p_value});
+    root.classList.remove('hide');
+    root.innerHTML='<div class="panel-heading"><div><p class="eyebrow">'+safe(central?'MUTAVIA GROUP':currentRestaurant().name)+
+      '</p><h2>Solicitudes de membresía</h2></div>'+action('refresh','Actualizar')+'</div>'+
+      '<p class="muted">Estas consultas no cambian el plan, no renuevan el contrato ni generan cobros. Las respuestas se consultan aquí.</p>'+
+      '<p class="state-text" role="status">Consultando solicitudes…</p><div data-inquiry-body></div>';
+    const status=root.querySelector('[role="status"]'),body=root.querySelector('[data-inquiry-body]');
+    let rows=[],saving=false;
+    root.onclick=async event=>{
+      const button=event.target.closest('[data-inquiry]');
+      if(!button||!root.contains(button)||saving||!valid())return;
+      const operation=button.dataset.inquiry;
+      if(operation==='refresh'){void refresh();return;}
+      const article=button.closest('[data-inquiry-row]');
+      let id=article?rows[Number(article.dataset.inquiryRow)]?.id:null,value=null;
+      if(operation==='request'){
+        value=root.querySelector('select').value;
+        if(!Object.hasOwn(choices,value)){status.textContent='Primero elige una opción.';return;}
+        if(!window.confirm('¿Enviar a MUTAVIA la consulta de '+choices[value]+' para '+currentRestaurant().name+'? No se realizará ningún cobro.'))return;
+        id=crypto.randomUUID();
+      }else if(!id)return;
+      if(operation==='answer'){
+        const answer=article.querySelector('textarea');
+        value=answer.value.trim();
+        if(value.length<5||value.length>500){status.textContent='Escribe entre 5 y 500 caracteres.';answer.focus();return;}
+        if(!window.confirm('¿Enviar esta respuesta al propietario de '+rows[Number(article.dataset.inquiryRow)].restaurant+'?'))return;
+      }
+      if(operation==='withdraw'&&!window.confirm('¿Retirar esta solicitud? Conservarás tu membresía actual.'))return;
+      saving=true;
+      const controls=root.querySelectorAll('button,textarea,select');
+      controls.forEach(el=>el.disabled=true);
+      status.textContent='Guardando…';
+      try{
+        const saved=await rpc(operation,id,value);
+        if(!valid())return;
+        if(saved?.id!==id||!Object.hasOwn(states,saved.status))throw Error();
+        await refresh('Solicitud '+id.slice(0,8).toUpperCase()+' · '+states[saved.status]+'. ');
+      }catch{
+        if(!valid())return;
+        status.textContent='No se pudo confirmar el resultado. Actualiza la lista antes de repetir la operación.';
+        root.querySelector('[data-inquiry="refresh"]').disabled=false;saving=false;
+      }
+    };
+    try{
+      rows=await rpc('list');
+      if(!valid())return;
+      if(!Array.isArray(rows))throw Error();
+      const pending=rows.filter(open).length;
+      status.textContent=note+(pending?'Solicitudes abiertas · '+pending:'Sin solicitudes abiertas.');
+      const form=central||pending?'':'<div class="grid two"><label>¿Qué quieres consultar?<select><option value="">Selecciona una opción</option>'+
+        Object.entries(choices).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+
+        '</select></label><button type="button" class="spaced" data-inquiry="request">Enviar consulta</button></div>';
+      body.innerHTML=form+rows.map(entry).join('')+(rows.length?'<p class="state-text">Se muestran las consultas abiertas y hasta '+(central?20:5)+' cerradas recientemente.</p>':'');
+      for(const field of body.querySelectorAll('textarea[data-reply]')){
+        field.value=drafts.get(field.dataset.reply)||'';
+      }
+    }catch{
+      if(valid())status.textContent=note+'No se pudieron consultar las solicitudes. Pulsa Actualizar para reintentar.';
+    }
+  }
+  return {clear,refresh};
+}
+const restaurantInbox=membershipInbox($('restaurantMembershipInbox'),false);
+const ownerInbox=membershipInbox($('ownerMembershipInbox'),true);
+
 function renderMembershipCard(item) {
   if (!item) { $('membershipCard').innerHTML = '<h2>'+(teamSpace?'Prueba del equipo':'Membresía del restaurante')+'</h2><p class="muted">' + (rid ? 'No hay información de acceso disponible para este espacio.' : 'Selecciona un espacio para consultar su acceso.') + '</p><span class="badge gray">Cobros desactivados</span>'; return; }
   const labels = teamSpace ? {active:'Prueba gratuita del equipo',expiring:'Prueba próxima a vencer',expired:'Prueba finalizada',payment_pending:'Acceso pendiente'} : {active:'Membresía activa',expiring:'Próxima a vencer',expired:'Membresía vencida',payment_pending:'Pendiente de habilitación'};
   const pay = {trial:'Período de prueba',paid:'Registrada como pagada',pending:'Pendiente',cancelled:'Cancelada'};
-  $('membershipCard').innerHTML = `<div class="panel-heading"><div><h2>${safe(labels[item.status] || 'Membresía')}</h2><p class="muted">${safe(pay[item.payment_status] || item.payment_status || '')}</p></div><span class="badge ${['expired','payment_pending'].includes(item.status) ? 'gold' : ''}">${Number(item.days_remaining) || 0} días restantes</span></div><p>Vence: <strong>${safe(item.expires_at ? new Date(item.expires_at).toLocaleDateString('es-CL',{timeZone:'America/Santiago'}) : '—')}</strong></p><p class="muted">Responsable: ${safe(item.responsible_email || 'No definido')}</p><div class="notice info">Los cobros están desactivados. Para revisar tu acceso o renovar, contacta al propietario de Turnia.</div><button class="secondary" data-go="guide">Abrir guía de uso →</button>`;
+  $('membershipCard').innerHTML = `<div class="panel-heading"><div><h2>${safe(labels[item.status] || 'Membresía')}</h2><p class="muted">${safe(pay[item.payment_status] || item.payment_status || '')}</p></div><span class="badge ${['expired','payment_pending'].includes(item.status) ? 'gold' : ''}">${Number(item.days_remaining) || 0} días restantes</span></div><p>Vence: <strong>${safe(item.expires_at ? new Date(item.expires_at).toLocaleDateString('es-CL',{timeZone:'America/Santiago'}) : '—')}</strong></p><p class="muted">Responsable: ${safe(item.responsible_email || 'No definido')}</p><div class="notice info">Los cobros están desactivados. ${!teamSpace&&currentRestaurant()?.role==='owner'?'Puedes consultar una renovación o un cambio en Solicitudes de membresía.':'Para revisar tu acceso, contacta al propietario de Turnia.'}</div><button class="secondary" data-go="guide">Abrir guía de uso →</button>`;
 }
 async function loadMembershipContext(version = loadVersion, restaurantId = rid) {
   if (!context || !restaurantId) return;
@@ -2094,6 +2191,7 @@ function renderOwnerNotifications(){
   }).join('')||emptyRow(6,filter==='all'?'No existen notificaciones registradas.':'No hay avisos con ese estado en los últimos 50.');
 }
 function resetPrivateNotices(){
+  restaurantInbox.clear();ownerInbox.clear();
   clearMemberships(true);
   platformVersion++;ownerSupportVersion++;
   platformRestaurants=[];platformInvitations=[];ownerSupportTickets=[];
