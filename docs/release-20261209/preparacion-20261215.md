@@ -61,7 +61,7 @@ Para revertir la interfaz, restaurar juntos app.js, index.html y styles.css del 
 
 ## Candidato del 17 de diciembre · control 1 a 7
 
-Esta sección sustituye los recuentos de las notas anteriores. Se verifican 116 archivos, 15 migraciones pendientes respecto de la base observada y 9 funciones nuevas. La revisión anterior de aplicación es `57ec97047871234c8a0473199e647905f9ef062d`. La versión activa observada en Render sigue siendo `cddbfd2625abcc63556e08fed6850cb11f784d50`. Leer [pruebas y reservas](evidence/cierre-1-7-20261217.md). El PR sigue en borrador.
+Esta sección sustituye los recuentos de las notas anteriores. Se verifican 116 archivos, 15 migraciones pendientes respecto de la base observada y 9 funciones nuevas. La revisión previa a los puntos 1 a 7 es `57ec97047871234c8a0473199e647905f9ef062d`. La versión activa observada en Render sigue siendo `cddbfd2625abcc63556e08fed6850cb11f784d50`. Leer [pruebas y reservas](evidence/cierre-1-7-20261217.md). El PR sigue en borrador.
 
 ### Antes de autorizar
 

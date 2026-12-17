@@ -1185,8 +1185,8 @@ async function loadOperations(){
       .map(([label,n])=>'<div><strong>'+n+'</strong>'+label+'</div>').join('');
     $('operationsQueues').innerHTML=x.queues.map(q=>'<tr><th scope="row">'+labels[q.channel]+'</th><td>'+q.waiting+
       '</td><td>'+q.failed+'</td><td>'+(q.uncertain??'—')+'</td></tr>').join('');
-    $('operationsSummary').textContent='Consulta del '+termDate(x.at)+'. '+(x.queues.some(q=>q.uncertain>0)?
-      'Hay envíos sin confirmar. Revisa el proveedor antes de reintentar.':'');
+    $('operationsSummary').textContent='Consulta del '+termDate(x.at)+(x.queues.some(q=>q.uncertain>0)?
+      ' · Hay envíos sin confirmar. Revisa el proveedor antes de reintentar.':'');
   }catch{
     if(seq===operationsVersion&&canViewNotifications())$('operationsSummary').textContent='No se pudo consultar la operación. Vuelve a actualizar.';
   }

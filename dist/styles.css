@@ -548,3 +548,12 @@
 #operationsPanel thead th:not(:first-child){text-align:center}
 #operationsPanel tbody th{background:transparent}
 #ownerMembershipInbox [data-inquiry=offer],#restaurantMembershipInbox [data-inquiry=accept]{margin:12px 8px 12px 0}
+#operationsPanel .scroll{container-type:inline-size}
+@container (max-width:480px){
+ #operationsPanel table{min-width:0;width:100%;table-layout:fixed}
+ #operationsPanel :is(th,td){white-space:normal;overflow-wrap:anywhere;line-height:1.4;padding:10px 3px;font-size:12px}
+ #operationsPanel th:first-child{width:34%;padding-left:0}
+ #operationsPanel thead th:nth-child(2){width:17%}
+ #operationsPanel thead th:nth-child(3){width:21%}
+ #operationsPanel td{font-size:14px}
+}

@@ -29,7 +29,7 @@
     "turnia-marketing-signup"
   ],
   "sha256": {
-    "dist/app.js": "08675e6f6babe68c83957a3a486f110e0b489f623066c775a15d75478d6fe938",
+    "dist/app.js": "dbedba6b260237e7caac660709fdd95b12901dd283f5eb16379a515cf7901245",
     "dist/carta.html": "644a21fbcc527ca38ccaa4867379f1abb3f4aafde5c7255724cf0c7144d9a0f1",
     "dist/carta.js": "eb5415b5e90fa2787ce5346904dc988704801238dccd30e9e8c532f1ab4e3a06",
     "dist/comprobar-vendedor.html": "35a7deb72896381e6ba3ab0168fcf7d3eba2afc9e079f41a09e409dc3fb36b02",
@@ -38,7 +38,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "751ccaa4d7f508d836878747f8dafb765e46e32a99b3e4f166e1f53c736c7be7",
+    "dist/index.html": "f26d031d1c3c0f309152d87c737f5c91da0f959ef68d9cb041df9c6634a8e0b7",
     "dist/invitacion.html": "dbedcdbf9b840f5ad0ade6a1b18e84432768d7dcf1ccf770708709d26a193fcb",
     "dist/invitacion.js": "fdd37c425216b1354f37e2bf72812a8a031cddfd7ccf231c12eb28c9142f0bdd",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -71,7 +71,7 @@
     "dist/reservations-schedule.js": "ebf8339be7be07b9f99899478ec6fea97561427474ec8ed3d9805fa6b094bb21",
     "dist/reservations-staff.js": "82e6a573d3c36793318279f2efa9e20fe5d5c405674e54eba4ac03234b50f698",
     "dist/special-tips.js": "851d54874613d6d2878466d30b8b2e56e931b386d0aa257adb13a1be99f4fa3b",
-    "dist/styles.css": "f64a8369692a0ee562f0fdbd3ddb4b50be2d08409146b11dee5dd27f6df88ecd",
+    "dist/styles.css": "86458803267fcddca314b38c30eba21e1a2077959d9141c6689fa56639dbba72",
     "dist/sw.js": "521b1c23c4ad08ca142fa3e541e971b2233a2ee36020570d21b1d0240ce11dcc",
     "dist/vendor/NOTICE.txt": "bedef4e192248b6f03b218822aff1d452de7f364e761c264dd49cda3c35c9a87",
     "dist/vendor/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
@@ -146,6 +146,6 @@
     "supabase/migrations/20261217174000_membership_requests.sql": "9a1ecaa3a6f2de164057e197495a3c86dabfe51ed600cffe667cade9f3c1a00a",
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df"
   },
-  "candidate_base": "57ec97047871234c8a0473199e647905f9ef062d",
+  "candidate_base": "2f46b129ef2979250d91a24741c57c525dd28ed2",
   "candidate_note": "Control 1 a 7. Cambios de plan en evaluaci\u00f3n aislada, operaci\u00f3n central y vistas p\u00fablicas. Requiere validaci\u00f3n alojada antes de publicar."
 }
