@@ -30,7 +30,7 @@
    if(!next||typeof next.consent_version!=='string'||!next.consent_version.trim()||typeof next.captcha_site_key!=='string'||!next.captcha_site_key){clear();return;}
    const url=new URL(next.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw Error('privacy');
    if(cfg&&(identity!==String(e.detail.name)||cfg.consent_version!==next.consent_version||cfg.captcha_site_key!==next.captcha_site_key||cfg.privacy_url!==next.privacy_url))clear();
-   if(!cfg)cfg=next;identity=String(e.detail.name);
+   if(!cfg){cfg=next;clearConsent();}identity=String(e.detail.name);
    $('marketingConsentText').textContent='Acepto recibir promociones, novedades y beneficios por correo electrónico de '+String(e.detail.name)+', según su política de privacidad. Puedo cancelar mi suscripción en cualquier momento.';
    $('marketingPrivacy').href=url.href;
    if(!complete){if(skipped)close();else void open();}sync();
@@ -38,6 +38,10 @@
  }
  $('marketingSkip').onclick=()=>{skipped=true;form.reset();status.textContent='';close();$('menuFilters').focus();resetCaptcha();};
  $('marketingReopen').onclick=()=>{skipped=false;void open();$('marketingName').focus();};
+ // A restored form is not a new decision to join this restaurant's club.
+ function clearConsent(){ $('marketingConsent').checked=false;sync(); }
+ window.addEventListener('pagehide',clearConsent);
+ window.addEventListener('pageshow',e=>{if(e.persisted)clearConsent();});
  $('marketingConsent').onchange=sync;
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||!cfg||!token||!form.reportValidity()||!$('marketingConsent').checked)return;

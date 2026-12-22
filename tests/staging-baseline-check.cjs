@@ -49,6 +49,21 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
    const result=await db.query("select prosecdef,has_function_privilege('anon',oid,'execute') as guest,has_function_privilege('authenticated',oid,'execute') as member,has_function_privilege('service_role',oid,'execute') as service from pg_proc where oid=$1::regprocedure",[fn]);
    assert.deepEqual(result.rows,[{prosecdef:false,guest:false,member:true,service:false}]);
  }
+ const preflight=async()=> (await db.query(fs.readFileSync('scripts/check-internal-pilot.sql','utf8'))).rows[0];
+ const clean={club_off:true,public_booking_off:true,dispatch_off:true,queues_clear:true,evaluation_off:true,
+   payments_off:true,sandbox_identity_clear:true,unrestricted_audit:true};
+ assert.deepEqual(await preflight(),clean);
+ await db.exec('begin');
+ try{
+   await db.query('insert into propina_private.turnia_runtime_flags(sandbox_test_user_id) values($1)',[owner]);
+   assert.deepEqual(await preflight(),{...clean,sandbox_identity_clear:false});
+   await db.exec('insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(1,1,1,0)');
+   assert.deepEqual(await preflight(),{...clean,sandbox_identity_clear:false,dispatch_off:false});
+   await db.exec('set local role anon');
+   await assert.rejects(preflight,{code:'42501'});
+ }finally{await db.exec('rollback');}
+ assert.deepEqual(await preflight(),clean);
+ console.log('PASS internal preflight: eight controls, configured test user, mail budget and restricted role.');
  await require('./helpers/owner-memberships.cjs')(db,owner,admin);
  console.log('PASS empty staging bootstrap: 30 production-shaped tables, 110 function definitions including the anonymous menu reader, ACL/RLS and all release migrations; no production rows or mocked hosted Auth claimed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -58,6 +58,18 @@ const {randomUUID:uuid}=require('node:crypto');
  assert.equal(Number((await db.query("select sum(calculated_clp) n from propina_flex_payouts where work_date='2026-10-17'")).rows[0].n),10000,'Daily-unique AM/PM net pool excludes special once');
  assert.equal(Number((await db.query('select sum(calculated_clp) as n from propina_day_settlements where work_date=$1',['2026-10-15'])).rows[0].n),229999);
  assert.equal(Number((await db.query('select count(*) n from propina_private.special_closure_audit')).rows[0].n),5);
+ const reconcile=async()=> (await db.query(fs.readFileSync('scripts/reconcile-tip-ledger.sql','utf8'))).rows[0];
+ const balanced={full_visibility:true,has_ledger:true,has_closures:true,closures_match:true,beneficiaries_match:true,payouts_match:true};
+ assert.deepEqual(await reconcile(),balanced);
+ await db.exec('begin');
+ try{
+   // Move one peso between two people. The daily total still balances.
+   await db.query("update turnia_special_allocations set amount_clp=amount_clp+case when worker_id=$1 then 1 else -1 end where scope='DAY'",[w1]);
+   assert.deepEqual(await reconcile(),{...balanced,beneficiaries_match:false});
+   await db.exec("update propina_days set amount_clp=amount_clp+1 where work_date='2026-10-15'");
+   assert.deepEqual(await reconcile(),{...balanced,beneficiaries_match:false,closures_match:false,payouts_match:false});
+ }finally{await db.exec('rollback');}
+ assert.deepEqual(await reconcile(),balanced);
  await db.query("insert into propina_days(restaurant_id,work_date,amount_clp,hours_per_shift) values($1,'2026-10-01',123,8)",[r]);
  await login(owner);await bad({...payload,tips:[]},{date:'2026-10-01'},/históricos/);
  await bad({...payload,tips:[]},{date:'2026-09-30'},/históricos/);

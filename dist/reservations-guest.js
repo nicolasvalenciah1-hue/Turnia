@@ -18,7 +18,10 @@
    (duration?' · '+duration+' min':'')+'. Falta la confirmación del restaurante.':'';
  }
  request.elements.start.onchange=review;
- function resetRequest(){slots=[];selectedDate='';$('bookingReview').textContent='';request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();if(requestWidget!==undefined)window.turnstile.reset(requestWidget);}
+ function clearPrivacy(){request.elements.privacy.checked=false;}
+ window.addEventListener('pagehide',clearPrivacy);
+ window.addEventListener('pageshow',e=>{if(e.persisted)clearPrivacy();});
+ function resetRequest(){clearPrivacy();slots=[];selectedDate='';$('bookingReview').textContent='';request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();if(requestWidget!==undefined)window.turnstile.reset(requestWidget);}
  function toggle(v){busy=v;for(const form of [search,request])for(const el of form.querySelectorAll('input,select,button'))el.disabled=v;}
  async function init(){
  try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:'||privacy.username||privacy.password)throw Error('privacy');await waitCaptcha();
@@ -34,7 +37,7 @@
  }
  search.addEventListener('input',e=>{
   if(busy||!['date','guests'].includes(e.target.name))return;
-  request.elements.privacy.checked=false;resetRequest();say('Busca horarios para la fecha y el número de personas seleccionados.',false);
+  resetRequest();say('Busca horarios para la fecha y el número de personas seleccionados.',false);
  });
  search.addEventListener('submit',async e=>{e.preventDefault();if(busy||!search.reportValidity()||!searchToken){say('Completa la verificación de seguridad.');return;}resetRequest();toggle(true);say('Buscando horarios…',false);
  try{selectedDate=search.elements.date.value;party=Number(search.elements.guests.value);const r=await api('slots',{date:selectedDate,guests:party,captcha:searchToken});
@@ -54,7 +57,7 @@
  }catch{request.hidden=true;requestId=null;say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';window.turnstile.reset(searchWidget);toggle(false);}});
  request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
  if(selectedDate!==search.elements.date.value||party!==Number(search.elements.guests.value)||!slots.includes(request.elements.start.value)){
-  toggle(false);resetRequest();request.elements.privacy.checked=false;say('Vuelve a buscar horarios para comprobar tu selección.');return;
+  toggle(false);resetRequest();say('Vuelve a buscar horarios para comprobar tu selección.');return;
  }
  const details={guests:party,start:request.elements.start.value,name:request.elements.name.value.trim(),email:request.elements.email.value.trim()};
  if(!details.name){toggle(false);say('Ingresa tu nombre para enviar la solicitud.');return;}
