@@ -27,10 +27,17 @@ function build(){
         src=src.replace(/const SUPABASE_URL[\s\S]*?let specialClosures/,()=>demo('local.js')+'\n'+demo('recorrido.js')+'\nlet specialClosures')
           .replace(/^if \('serviceWorker' in navigator\).*$/m,'')
           .replace('const emailedToken = new URL(location.href).searchParams.get(\'turnia_invite\');','const emailedToken = null;')
+          .replace(/^const today = .*$/m,'const today = () => demoChile;')
           .replace('tab = name;','tab = name; demoStep(name);');
       }
       if(file==='menu-admin.js'){
-        src=src.replace(/  function imageControl.*$/m,"  function imageControl(){return '';}")
+        src=src.replace(/^  const publicURL=.*$/m,'  const publicURL=()=>window.demoMenuText();')
+          .replace('C A R T A   D I G I T A L','T U R N I A   ·   D E M O')
+          .replace('Escanea para ver la carta','Escanea el menú de ejemplo')
+          .replaceAll('carta-turnia-qr.', 'demo-turnia-qr.')
+          .replaceAll('turnia-tarjeta-mesa.png','demo-turnia-mesa.png')
+          .replaceAll('la carta publicada','la carta de ejemplo')
+          .replace(/  function imageControl.*$/m,"  function imageControl(){return '';}")
           .replace(/   <aside class="panel menu-share">[\s\S]*?<\/aside>/,()=>demo('share.html'))
           .replace(/   if\(publicURL\(\).*$/m,'   demoQR(root,doc);')
           .replace('Carta publicada. El QR ya muestra esta versión.','Vista del cliente actualizada solo en esta demo.')
@@ -39,7 +46,7 @@ function build(){
       }
       return inline(src.replaceAll('kfaolqnrqlypoyzkejlt.supabase.co','demo.invalid'));
     });
-  if(/sb_publishable_|kfaolqnrqlypoyzkejlt|nyqbftnnbdqiiipvkixo|<script src=|serviceWorker\.register|\.supabase\.co|sb_secret_/.test(out)||!out.includes('function demoStep('))throw Error('Build isolation check failed');
+  if(/sb_publishable_|kfaolqnrqlypoyzkejlt|nyqbftnnbdqiiipvkixo|<script src=|serviceWorker\.register|\.supabase\.co|sb_secret_/.test(out)||!out.includes('function demoStep(')||!out.includes('const publicURL=()=>window.demoMenuText();')||!out.includes('data-demo-exports'))throw Error('Build isolation check failed');
   return out;
 }
 module.exports=build;

@@ -3,16 +3,20 @@ const storage={get:()=> '{"done":true}',set(){}},keepSession=false,recoveryLinkP
 const demoUser={id:'demo',email:'olivo@example.invalid',user_metadata:{}};
 const demoName='Olivo · Copiapó';
 const demoDate=(delta=0)=>{
-  const d=new Date();d.setDate(d.getDate()+delta);
-  return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const d=new Date(demoChile+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+delta);
+  return d.toISOString().slice(0,10);
 };
-const demoChile=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const chileParts=Object.fromEntries(new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(part=>[part.type,part.value]));
+const demoChile=[chileParts.year,chileParts.month,chileParts.day].join('-');
 const demoAreas=['Garzones','Cocina','Barra'].map((name,i)=>({id:'a'+i,name,percentage:[65,20,15][i]}));
 const demoTeam=['Ana Silva','Bruno Paz','Camila Soto','Diego Lara','Elena Ruiz','Felipe Díaz'].map((name,i)=>({id:'w'+i,name,area_id:'a'+[0,0,0,1,1,2][i],active:true}));
 const demoData={propina_workers:demoTeam,propina_areas:demoAreas,propina_days:[],propina_daily_distribution:[],propina_shifts:[],turnia_tip_closures:[],turnia_special_allocations:[]};
 function demoDay(date,p){
   const db=demoData,day_id='day-'+date,work_date=date,scope='DAY';
   const {gross,shared,special}=TurniaSpecial.reconcile(p.gross,p.tips,p.workers.map(w=>w.worker_id));
+  if(demoAreas.some(area=>area.percentage>0&&!p.workers.some(w=>demoTeam.some(t=>t.id===w.worker_id&&t.area_id===area.id))))
+    throw Error('Falta personal en un área con porcentaje.');
   const revision=1+(db.turnia_tip_closures.find(c=>c.work_date===date)?.revision||0);
   for(const key of ['propina_days','propina_shifts','propina_daily_distribution','turnia_tip_closures','turnia_special_allocations'])
     db[key]=db[key].filter(r=>r.work_date!==date);
@@ -45,6 +49,7 @@ const demoMenu={revision:1,published:true,draft:{name:'Olivo',intro:'Cocina de t
   demoCategory('Para compartir',[['Focaccia de la casa','Romero fresco, aceite de oliva y sal de mar.',4900],['Burrata con tomates','Tomates asados, albahaca y almendras tostadas.',8900]]),
   demoCategory('Pastas frescas',[['Ravioles de zapallo','Mantequilla de salvia, nuez moscada y parmesano.',12900],['Fetuccini al pesto','Pasta al huevo, albahaca y piñones.',11500]]),
   demoCategory('Postres',[['Tiramisú','Mascarpone, espresso y cacao amargo.',5200],['Panna cotta','Vainilla y compota de frutos rojos.',4600]])]}};
+demoMenu.draft.categories[2].items[1].available=false;
 let demoPublished=structuredClone(demoMenu.draft);
 const demoRooms=['Salón','Terraza'].map((name,i)=>({id:'r'+i,name,active:true}));
 const demoTables=[4,2,4,6,2,4].map((capacity,i)=>({id:'t'+i,room_id:i<3?'r0':'r1',name:'Mesa '+(i+1),capacity,active:true}));
@@ -79,6 +84,7 @@ function demoRPC(name,a){
     case 'propina_membership_context':return [{restaurant_id:'olivo',status:'active',payment_status:'trial',days_remaining:90,expires_at:demoDate(90)+'T12:00:00Z',responsible_email:demoUser.email}];
     case 'turnia_close_day':if(a.p_scope==='DAY'){demoDay(a.p_date,a.p_payload);return true;}break;
     case 'turnia_menu_admin':return demoMenu;
+    case 'turnia_public_menu':return demoPublished;
     case 'turnia_menu_save':
       demoMenu.draft=structuredClone(a.p_document);demoMenu.revision++;
       demoMenu.has_draft_changes=a.p_action==='draft';

@@ -14,17 +14,24 @@ document.querySelector('#staff').inert=true;
 $('restaurant').disabled=true;
 const demoGuest=$('demoGuest');
 let selectedCategory='',joined=false;
-window.demoQR=(root)=>{
-  const qr=window.qrcode(0,'M');
+window.demoMenuText=()=>{
   const lines=demoPublished.categories.filter(c=>c.visible).flatMap(c=>c.items.filter(i=>i.visible).map(i=>i.name+' '+(i.available?'$'+i.price:'Agotado')));
   const text=(demoPublished.name+' | DEMO TURNIA | CLP\n'+lines.join('\n')).normalize('NFD').replace(/[^\x20-\x7e\n]/g,'');
+  return text.length<=650?text:'';
+};
+window.demoQR=root=>{
+  const text=window.demoMenuText(),qr=window.qrcode(0,'M');
   const display=root.querySelector('#menuQR');
-  if(text.length>650){display.textContent='La carta excede el límite del QR de texto de la demo.';return;}
+  root.querySelector('[data-demo-exports]').hidden=!text;
+  if(!text){display.textContent='La carta excede el límite del QR de texto de la demo.';return;}
   qr.addData(text);qr.make();
   display.innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'Carta de ejemplo en texto'});
 };
 function demoDraw(){
-  TurniaMenu.render($('publicMenuItems'),demoPublished,{search:$('menuSearch').value,category:selectedCategory});
+  TurniaMenu.render($('publicMenuItems'),demoPublished,{search:$('menuSearch').value,category:selectedCategory,availableOnly:$('availableOnly').checked});
+  const count=$('publicMenuItems').querySelectorAll('.menu-dish').length;
+  $('menuMatches').textContent=count+(count===1?' producto':' productos');
+  $('menuClear').hidden=!($('menuSearch').value.trim()||selectedCategory||$('availableOnly').checked);
   $('menuCategories').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===selectedCategory)));
 }
 function demoShowGuest(){
@@ -41,12 +48,27 @@ function demoShowGuest(){
     b.onclick=()=>{selectedCategory=c.id;demoDraw();};
     $('menuCategories').append(b);
   }
-  selectedCategory='';$('menuSearch').value='';demoDraw();
+  demoClearFilters();
   if(!demoGuest.open)demoGuest.showModal();
   demoGuest.scrollTop=0;
 }
+function demoClearFilters(){
+  selectedCategory='';$('menuSearch').value='';$('availableOnly').checked=false;
+  $('menuCategories').scrollLeft=0;demoDraw();
+}
+$('menuClear').onclick=()=>{demoClearFilters();$('menuSearch').focus();};
+$('availableOnly').onchange=demoDraw;
 $('menuSearch').oninput=demoDraw;$('menuRefresh').onclick=demoShowGuest;
+function clearDemoConsent(){
+  $('marketingConsent').checked=false;$('marketingSubmit').disabled=true;
+  $('marketingDay').value='';$('marketingMonth').value='';
+  $('marketingClub').hidden=true;
+  $('marketingReopen').hidden=!demoSettings.enabled||joined;
+  if(!joined)$('marketingStatus').textContent='';
+}
 $('demoBack').onclick=()=>demoGuest.close();
+demoGuest.addEventListener('close',clearDemoConsent);
+window.addEventListener('pagehide',clearDemoConsent);
 document.addEventListener('click',e=>{if(e.target.closest('[data-guest]'))demoShowGuest();});
 for(let n=1;n<=12;n++)$('marketingMonth').add(new Option(new Date(2026,n-1,1).toLocaleString('es-CL',{month:'long'}),String(n)));
 $('marketingReopen').onclick=()=>{
@@ -55,7 +77,7 @@ $('marketingReopen').onclick=()=>{
   $('marketingConsent').checked=false;$('marketingSubmit').disabled=true;
   $('marketingClub').scrollIntoView({block:'center'});
 };
-$('marketingSkip').onclick=()=>{$('marketingClub').hidden=true;$('marketingReopen').hidden=false;};
+$('marketingSkip').onclick=clearDemoConsent;
 $('marketingConsent').onchange=()=>{$('marketingSubmit').disabled=!$('marketingConsent').checked;};
 $('marketingForm').onsubmit=e=>{
   e.preventDefault();
