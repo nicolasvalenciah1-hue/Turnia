@@ -3,7 +3,24 @@
  const $=id=>document.getElementById(id), M=window.TurniaMenu;
  const code=new URL(location.href).searchParams.get('c');
  let doc=null,category='',request=0,lastLoaded=0;
- function draw(){if(doc)M.render($('publicMenuItems'),doc,{search:$('menuSearch').value,category});}
+ function draw(){
+  if(!doc)return;
+  const search=$('menuSearch').value,availableOnly=$('availableOnly').checked;
+  M.render($('publicMenuItems'),doc,{search,category,availableOnly});
+  const count=$('publicMenuItems').querySelectorAll('.menu-dish').length;
+  $('menuMatches').textContent=count+(count===1?' producto':' productos');
+  $('menuClear').hidden=!(search.trim()||category||availableOnly);
+ }
+ $('availableOnly').onchange=draw;
+ $('menuClear').onclick=()=>{
+  $('availableOnly').checked=false;$('menuSearch').value='';setCategory('');
+  $('menuCategories').scrollLeft=0;$('menuSearch').focus();
+ };
+ window.addEventListener('turnia:menu-unavailable',()=>{
+  $('publicMenuItems').replaceChildren();$('publicMenuHeader').replaceChildren();
+  $('menuCategories').replaceChildren();$('publicMenuFooter').textContent='';
+  $('menuMatches').textContent='';document.title='Carta digital · Turnia';
+ });
  async function load(){
   const version=++request; const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
   $('menuStatus').hidden=false;$('menuStatus').textContent='Actualizando la carta…';$('menuRetry').hidden=true;
@@ -15,13 +32,13 @@
     method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},
     body:JSON.stringify({p_code:code}),cache:'no-store',credentials:'omit',signal:controller.signal});
    if(!response.ok)throw Error('network');const data=await response.json();if(version!==request)return;
-   if(!data){doc=null;$('publicMenu').hidden=true;$('menuStatus').textContent='Esta carta no está disponible en este momento. Consulta al equipo del restaurante.';$('menuRetry').hidden=false;return;}
+   if(!data){doc=null;window.dispatchEvent(new Event('turnia:menu-unavailable'));$('publicMenu').hidden=true;$('menuStatus').textContent='Esta carta no está disponible en este momento. Consulta al equipo del restaurante.';$('menuRetry').hidden=false;return;}
    doc=data;lastLoaded=Date.now();document.title=doc.name+' · Carta';
    M.header($('publicMenuHeader'),doc);$('publicMenuFooter').textContent=doc.footer||'';
-   const cats=doc.categories||[];if(!cats.some(c=>c.id===category))category='';
+   const cats=(doc.categories||[]).filter(c=>c.visible!==false);if(!cats.some(c=>c.id===category))category='';
    $('menuCategories').innerHTML='<button type="button" data-menu-category="">Toda la carta</button>'+cats.map(c=>`<button type="button" data-menu-category="${M.escape(c.id)}">${M.escape(c.name)}</button>`).join('');
    setCategory(category);$('publicMenu').hidden=false;$('menuStatus').hidden=true;
-  }catch(e){if(version!==request)return;doc=null;$('publicMenu').hidden=true;
+  }catch(e){if(version!==request)return;doc=null;window.dispatchEvent(new Event('turnia:menu-unavailable'));$('publicMenu').hidden=true;
    $('menuStatus').textContent=e.message==='invalid-code'?'El enlace de esta carta no es válido. Escanea nuevamente el QR del restaurante.':'No pudimos actualizar la carta. Revisa tu conexión y vuelve a intentarlo.';
    $('menuRetry').hidden=e.message==='invalid-code';
   }finally{clearTimeout(timer);if(version===request)$('menuRefresh').disabled=false;}
