@@ -25,8 +25,8 @@
       "evidence": "Se cotejaron las 34 huellas y los cuatro archivos de Storage antes de publicar la carta. Actualizar el respaldo en la ventana de la siguiente entrega."
     },
     "devices": {
-      "passed": false,
-      "evidence": "evidence/olivo-iphone-safari-20261222.md · iPhone con Safari, 4 de 4 recorridos manuales satisfactorios. Pendientes Android y Edge. Chromium se probó en cinco anchos emulados.",
+      "passed": true,
+      "evidence": "evidence/olivo-iphone-safari-20261222.md · Safari en iPhone, 4 de 4 recorridos. Android y Microsoft Edge confirmados por el usuario con resultado general satisfactorio. Chromium se probó además en cinco anchos emulados.",
       "iphoneSafari": {
         "date": "2026-12-22",
         "environment": "Olivo",
@@ -36,10 +36,19 @@
         "failed": 0,
         "pending": 0
       },
-      "pending": [
-        "Android",
-        "Edge"
-      ]
+      "pending": [],
+      "android": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true
+      },
+      "microsoftEdge": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true
+      }
     },
     "legal": {
       "passed": false,
