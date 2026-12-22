@@ -30,6 +30,19 @@ function build({url,key,out}){
   }
  }
  copy(source);
+ // The hosted walkthrough has no credentials or API access. Only the public menu code is linked.
+ if(u.hostname==='zxsdbmgrmhjfzindrgzi.supabase.co'){
+   const pilot='piloto.html#c=c292d676-b0eb-4e53-8678-575afaf32ee0';
+   const page=path.join(target,'index.html');
+   const html=fs.readFileSync(page,'utf8').replace('<a href="demo.html"', '<a href="'+pilot+'" class="signup-link" target="_blank" rel="noopener noreferrer">Probar en el celular ↗</a><br><a href="demo.html"');
+   fs.writeFileSync(page,html);
+   files.find(f=>f.path==='index.html').sha256=crypto.createHash('sha256').update(html).digest('hex');
+   for(const ext of ['html','js']){
+     const bytes=fs.readFileSync(path.join(__dirname,'staging','pilot.'+ext)),name='piloto.'+ext;
+     fs.writeFileSync(path.join(target,name),bytes,{flag:'wx'});
+     files.push({path:name,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+   }
+ }
  // Generate from the unmodified client, outside the authenticated application.
  const exhibit=require('./presentacion/build.cjs')();
  fs.writeFileSync(path.join(target,'demo.html'),exhibit,{flag:'wx'});

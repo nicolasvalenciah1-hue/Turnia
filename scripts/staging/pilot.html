@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Prueba móvil · Turnia</title>
+<link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.48 system-ui,sans-serif;background:#f4f6f4;color:#14283f}
+main{width:min(94%,720px);margin:auto;padding:24px 0 46px}
+header,nav,.title,.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header strong{display:flex;align-items:center;gap:9px;font-size:23px;letter-spacing:-1px}
+small,.caption{color:#536477;font-size:14px}
+h1{font-size:clamp(27px,6vw,40px);line-height:1.1;letter-spacing:-1px;margin:24px 0 10px}
+h2{font-size:19px;margin:0}
+p{margin:8px 0 16px}
+section,article{background:#fff;border:1px solid #dce4e5;border-radius:18px;padding:clamp(16px,4.6vw,25px);margin:14px 0}
+section:first-of-type{background:#14283f;color:white}
+section:first-of-type p{color:#d1e0e6}
+nav a,button,select{padding:11px 14px;min-height:46px;border:1px solid #cddadf;border-radius:10px;font:inherit;font-weight:600;background:#fff;color:#14374c}
+a{color:#066979;font-weight:650;text-underline-offset:3px}
+nav a{text-decoration:none;display:block;text-align:center;flex:1}
+nav a:first-child{background:#9ce4d9;border-color:#9ce4d9;color:#103d41}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #da9b2c;outline-offset:3px}
+progress{display:block;width:100%;height:12px;margin:12px 0 20px;accent-color:#49b7aa}
+select{width:100%;font-size:16px;margin:6px 0 12px}
+article .tag{font-size:13px;color:#076d71;background:#e7f5f1;padding:4px 10px;border-radius:20px;font-weight:650}
+article p{color:#3b5164}
+fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;margin:0;border:0;min-width:0}
+legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+fieldset label{position:relative;display:grid;cursor:pointer}
+input{position:absolute;opacity:0;width:1px;height:1px}
+span.choice{display:flex;align-items:center;justify-content:center;border:1px solid #cddadf;min-height:46px;text-align:center;border-radius:10px;padding:5px 2px;font-weight:650;font-size:14px}
+input:checked+span{background:#e8edf1;color:#243d55;border-color:#698298}
+input[value="ok"]:checked+span,#copy{background:#076b70;color:white;border-color:#076b70}
+input[value="fail"]:checked+span{background:#983c35;color:#fff;border-color:#983c35}
+input:focus-visible+span{outline:3px solid #da9b2c;outline-offset:1px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f5;padding:16px;font:14px/1.6 system-ui,sans-serif;border-radius:10px;user-select:all}
+#feedback{margin:8px 0 0;color:#166669}
+#qr{max-width:240px;margin:12px auto}
+#qr svg{display:block;width:100%;height:auto}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+@media(max-width:420px){nav a{flex-basis:100%}main{padding-top:15px}.summary button{width:100%}}
+</style>
+</head>
+<body><main>
+<header><strong><img src="icon.svg" alt="" width="38" height="38">Turnia</strong><small>Olivo · Solo pruebas</small></header>
+<h1>Prueba desde tu celular</h1>
+<p>Abre cada vista en otra pestaña y vuelve aquí para marcar el resultado. Usa solo las cuentas y los datos ficticios del piloto.</p>
+<section>
+<div class="title"><h2 id="progressText" aria-live="polite">Recorrido</h2><span id="passed"></span></div>
+<progress id="progress" aria-label="Pasos revisados" value="0" max="4"></progress>
+<nav><a id="menu" target="_blank" rel="noopener noreferrer" hidden>Abrir carta ↗</a><a href="./" target="_blank" rel="noopener noreferrer">Entrar al piloto ↗</a></nav>
+<p>Para cambiar de propietario a garzón, cierra sesión en el piloto. Tus accesos están en el archivo privado de pruebas.</p>
+</section>
+<section>
+<label for="device"><strong>¿Dónde hiciste la prueba?</strong></label>
+<select id="device"><option value="">Elige el equipo y navegador</option><option>iPhone · Safari</option><option>iPhone · Chrome</option><option>Android · Chrome</option><option>Otro teléfono</option><option>Computador</option><option>Emulador</option></select>
+<small id="storage">El avance queda solo en esta pestaña. No se envía a Turnia.</small>
+<details id="scan" hidden><summary>Ver QR de la carta para escanear</summary><div id="qr"></div><small>Escanéalo desde otro equipo o abre la carta con el botón superior.</small></details>
+</section>
+<div id="steps"></div>
+<section>
+<h2>Resultado del recorrido</h2>
+<p class="caption">Puedes copiarlo y pegarlo en el chat. Si algo falló, agrega el paso y el modelo del teléfono. Omite claves y datos personales.</p>
+<pre id="report" tabindex="0"></pre>
+<div class="summary"><button id="copy">Copiar resultado</button><button id="reset">Reiniciar</button></div>
+<p id="feedback" role="status"></p>
+</section>
+</main><script src="vendor/qrcode.js?v=1.4.4"></script><script src="piloto.js?v=1"></script></body>
+</html>

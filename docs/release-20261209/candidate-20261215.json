@@ -38,7 +38,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "9557ec738636681e8c0717d7bc9cca2936d26807a90c2bb94c3aa900fe2dbb70",
+    "dist/index.html": "2e2855b50d693763ef0e0baf5636885976a9d26eca58b526778cb5e88c28a880",
     "dist/invitacion.html": "dbedcdbf9b840f5ad0ade6a1b18e84432768d7dcf1ccf770708709d26a193fcb",
     "dist/invitacion.js": "fdd37c425216b1354f37e2bf72812a8a031cddfd7ccf231c12eb28c9142f0bdd",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -62,7 +62,7 @@
     "dist/reservar-pago-prueba.html": "27325782575fadf6e8dc190704f217e62bb741b812f64c3ad2e7c973e457e9be",
     "dist/reservar-preferencias.html": "df234a975a2468fa455518304f9d18830fd3ed2b3e6f0eba2b60079c76127cd1",
     "dist/reservar.html": "a526babc8545269e73ef97f678df1f6b1d84fcdca1a8b18a832f4b62bf853b80",
-    "dist/reservations-admin.js": "c942691a8f736dd8917ff411ddca109f02b0da87b0d9edefde15e4056cfb72b3",
+    "dist/reservations-admin.js": "da3259849e3837f9946c551c2767527446bdf60f3387f5b0c7a077e3d2b384fa",
     "dist/reservations-extras.js": "13c540e36aa90b6f798722f0fcb469df0267f10bbbe78a0ad051be15483e36a0",
     "dist/reservations-guest.css": "5aa48a5ef922209f54d39d78c29d80e91245ca8e39ceeb6a9e7b724cd822a7ca",
     "dist/reservations-guest.js": "6351730e107b39c49f692048e7bdcce93c26a4e261e5af6432d6c75d5c5fd0c5",
@@ -147,7 +147,7 @@
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6"
   },
-  "candidate_base": "d135cee146a327ba3b749e6d42d59e38a23c0775",
+  "candidate_base": "f6e2f573c66825eac15d6ba108f0bee6ef0d7f61",
   "candidate_note": "La versión de producción incluye subcategorías de carta. No repetir esa migración. El resto continúa en revisión.",
   "appliedSQL": [
     "supabase/migrations/20261214140000_menu_subcategories.sql"

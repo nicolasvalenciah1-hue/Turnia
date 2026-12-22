@@ -33,3 +33,37 @@ record.scope='internal';
 record.checks.backup.passed=false;record.checks.devices.evidence=' ';delete record.checks.authorization;
 assert.deepEqual(review(record,'internal'),['backup','devices','authorization']);
 console.log('PASS offline release controls: distinct scopes, candidate and baseline, missing evidence, authorization, disabled payments.');
+
+// Hosted guide is restricted to the synthetic pilot. It cannot talk to a database or collect credentials.
+{
+ const {JSDOM}=require('jsdom');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'turnia-phone-')),out=path.join(dir,'test');
+ try{
+  const target='https://zxsdbmgrmhjfzindrgzi.supabase.co';
+  build({url:target,key,out});
+  const html=fs.readFileSync(path.join(out,'piloto.html'),'utf8');
+  const js=fs.readFileSync(path.join(out,'piloto.js'),'utf8');
+  const entry=fs.readFileSync(path.join(out,'index.html'),'utf8');
+  const href=entry.match(/href="(piloto\.html#c=[a-f0-9-]{36})"/)[1];
+  const manifest=JSON.parse(fs.readFileSync(path.join(out,'staging-manifest.json')));
+  for(const f of manifest.files)assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(out,f.path))).digest('hex'),f.sha256);
+  assert(!html.includes(key)&&!js.includes(key)&&!html.includes(target)&&!js.includes(target));
+  assert(!/fetch\(|XMLHttpRequest|sendBeacon|localStorage/.test(js));
+  assert(!fs.existsSync('dist/piloto.html'));
+  const w=new JSDOM(html,{url:'https://pilot.test/'+href,runScripts:'outside-only'}).window;
+  w.eval(fs.readFileSync('dist/vendor/qrcode.js','utf8'));w.eval(js);
+  const d=w.document;
+  assert.equal(d.querySelectorAll('article').length,4);
+  assert.equal(d.getElementById('menu').href,'https://pilot.test/carta.html?c='+href.split('=')[1]);
+  assert(d.querySelector('#qr svg'));assert(!d.querySelector('form,input[type=password]'));
+  d.getElementById('choice-0-ok').click();d.getElementById('choice-1-fail').click();
+  assert.equal(d.getElementById('progress').value,2);
+  assert.match(d.getElementById('report').textContent,/Fallos · 1/);
+  w.confirm=()=>true;d.getElementById('reset').click();
+  assert.equal(d.getElementById('progress').value,0);
+  w.close();
+  const invalid=new JSDOM(html,{url:'https://pilot.test/piloto.html#c=https://example.test/',runScripts:'outside-only'}).window;
+  invalid.eval(js);assert(invalid.document.getElementById('menu').hidden);invalid.close();
+  console.log('PASS mobile guide, isolated build, on-device results, QR origin and reset');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}

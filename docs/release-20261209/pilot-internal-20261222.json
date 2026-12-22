@@ -1,6 +1,6 @@
 {
   "scope": "internal",
-  "fingerprint": "66985e6e4a8ba2e1fb6985c558dcc38d5fd2618f6ccfb1b492abe4020696e4bf",
+  "fingerprint": "750bd1cf2c2814c37d4330e16b24ab8f039a50dad213c991214cf0a7164fc943",
   "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "payments": false,
   "checks": {
@@ -26,7 +26,7 @@
     },
     "devices": {
       "passed": false,
-      "evidence": "Prueba con sesiones de piloto en Chromium y tamaños de pantalla emulados. Queda la comprobación en teléfonos físicos."
+      "evidence": "El piloto de Olivo incluye la guía móvil para cliente, propietario y garzón. El formulario de reserva se probó en Chromium a 320, 360, 390, 768 y 1280 px con la cuenta de prueba. Falta comprobar teléfonos físicos."
     },
     "legal": {
       "passed": false,
