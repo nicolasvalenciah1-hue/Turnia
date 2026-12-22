@@ -5,20 +5,28 @@
  const imageURL=value=>typeof value==='string'&&value.startsWith(imageBase)&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(value.slice(imageBase.length))?value:'';
  const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
  const blank=name=>({name:name||'',intro:'',footer:'',accent:'#167566',logo:'',categories:[]});
- function render(root,doc,{search='',category=''}={}){
+ function render(root,doc,{search='',category='',availableOnly=false}={}){
   const color=/^#[a-f0-9]{6}$/i.test(doc.accent)?doc.accent:'#167566';root.style.setProperty('--menu-accent',color);
   const normalized=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
   const term=normalized(search.trim());
   const cats=(doc.categories||[]).filter(c=>c.visible!==false&&(!category||c.id===category));
+  const dish=(i,grouped=false)=>{
+   const img=imageURL(i.image),heading=grouped?'h4':'h3';
+   return `<article class="menu-dish ${i.available?'':'menu-sold-out'}"><div class="menu-dish-copy"><div class="menu-dish-heading"><${heading}>${escape(i.name)}</${heading}><strong>${escape(money(i.price))}</strong></div>${i.description?`<p>${escape(i.description)}</p>`:''}${!i.available?'<span class="menu-unavailable">Agotado por hoy</span>':''}</div>${img?`<img src="${escape(img)}" alt="${escape(i.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</article>`;
+  };
   const blocks=cats.map(c=>{
-   const items=(c.items||[]).filter(i=>i.visible!==false&&(!term||normalized(i.name+' '+i.description).includes(term)));
+   const subs=c.subcategories||[];
+   const items=(c.items||[]).filter(i=>i.visible!==false&&(!availableOnly||i.available===true)&&(!term||normalized(c.name+' '+i.name+' '+(i.description||'')+' '+(subs.find(s=>s.id===i.subcategory_id)?.name||'')).includes(term)));
    if(!items.length)return '';
-   return `<section class="menu-category"><div class="menu-category-heading"><h2>${escape(c.name)}</h2><span>${items.length} ${items.length===1?'opción':'opciones'}</span></div><div class="menu-dishes">`+items.map(i=>{
-    const img=imageURL(i.image);
-    return `<article class="menu-dish ${i.available?'':'menu-sold-out'}"><div class="menu-dish-copy"><div class="menu-dish-heading"><h3>${escape(i.name)}</h3><strong>${escape(money(i.price))}</strong></div>${i.description?`<p>${escape(i.description)}</p>`:''}${!i.available?'<span class="menu-unavailable">Agotado por hoy</span>':''}</div>${img?`<img src="${escape(img)}" alt="${escape(i.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</article>`;
-   }).join('')+'</div></section>';
+   const ungrouped=items.filter(i=>!subs.some(s=>s.id===i.subcategory_id));
+   const groups=subs.map(s=>{
+    const products=items.filter(i=>i.subcategory_id===s.id);
+    return products.length?`<section class="menu-subcategory"><h3>${escape(s.name)}</h3><div class="menu-dishes">${products.map(i=>dish(i,true)).join('')}</div></section>`:'';
+   }).join('');
+   return `<section class="menu-category"><div class="menu-category-heading"><h2>${escape(c.name)}</h2><span>${items.length} ${items.length===1?'opción':'opciones'}</span></div>`+
+    (ungrouped.length?'<div class="menu-dishes">'+ungrouped.map(i=>dish(i)).join('')+'</div>':'')+groups+'</section>';
   }).join('');
-  root.innerHTML=blocks||'<p class="menu-empty">'+(search||category?'No encontramos productos con ese filtro.':'La carta aún no tiene productos para mostrar.')+'</p>';
+  root.innerHTML=blocks||'<p class="menu-empty">'+(search||category||availableOnly?'No encontramos productos con ese filtro.':'La carta aún no tiene productos para mostrar.')+'</p>';
   root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.remove(),{once:true}));
  }
  function header(root,doc){
