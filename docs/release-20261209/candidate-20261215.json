@@ -1,5 +1,5 @@
 {
-  "live": "cddbfd2625abcc63556e08fed6850cb11f784d50",
+  "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "pendingSQL": [
     "supabase/migrations/20261209040000_turnia_marketing_foundation.sql",
     "supabase/migrations/20261209050000_turnia_reservations_foundation.sql",
@@ -9,7 +9,6 @@
     "supabase/migrations/20261214043000_booking_floor.sql",
     "supabase/migrations/20261214051000_marketing_dispatch.sql",
     "supabase/migrations/20261214130000_booking_notifications.sql",
-    "supabase/migrations/20261214140000_menu_subcategories.sql",
     "supabase/migrations/20261215150000_booking_reception.sql",
     "supabase/migrations/20261216213000_booking_request_retries.sql",
     "supabase/migrations/20261216220000_shared_mail_budget.sql",
@@ -149,5 +148,8 @@
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6"
   },
   "candidate_base": "d135cee146a327ba3b749e6d42d59e38a23c0775",
-  "candidate_note": "Validación alojada en aislamiento el 22 de diciembre. Dependencias de pruebas actualizadas. No autoriza publicación."
+  "candidate_note": "La versión de producción incluye subcategorías de carta. No repetir esa migración. El resto continúa en revisión.",
+  "appliedSQL": [
+    "supabase/migrations/20261214140000_menu_subcategories.sql"
+  ]
 }

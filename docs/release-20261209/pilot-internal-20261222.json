@@ -1,12 +1,12 @@
 {
   "scope": "internal",
-  "fingerprint": "65443b5c73d44177ffa4c7feb2e6e78fb3a45fd3c28c6da6ebcd36f130a3f447",
-  "live": "cddbfd2625abcc63556e08fed6850cb11f784d50",
+  "fingerprint": "66985e6e4a8ba2e1fb6985c558dcc38d5fd2618f6ccfb1b492abe4020696e4bf",
+  "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "payments": false,
   "checks": {
     "ci": {
       "passed": true,
-      "evidence": "GitHub Actions #366 en 5bc48935f5ada0e3e53fc7c349fb814c763ef053. Chrome leyó los archivos PNG. Comprobar además el último resultado del PR antes de publicar."
+      "evidence": "La revisión de carta tiene su propia validación. Volver a comprobar el último SHA de la propuesta integral antes de publicar."
     },
     "hostedSQL": {
       "passed": true,
@@ -18,15 +18,15 @@
     },
     "managedRestore": {
       "passed": false,
-      "evidence": "La recuperación local utiliza referencias mínimas de usuarios. Falta restauración integral gestionada."
+      "evidence": "La copia lógica se restauró en aislamiento. Se probaron el cierre y la renovación de sesiones de prueba y dos objetos idénticos en Storage. Falta una restauración integral gestionada."
     },
     "backup": {
       "passed": false,
-      "evidence": "evidence/qr-conciliacion-20261222.md · 34 comparaciones sin diferencias contra la copia del 15. Pendiente copia de la ventana de despliegue y cotejo de los archivos actuales."
+      "evidence": "Se cotejaron las 34 huellas y los cuatro archivos de Storage antes de publicar la carta. Actualizar el respaldo en la ventana de la siguiente entrega."
     },
     "devices": {
       "passed": false,
-      "evidence": "evidence/piloto-interno-20261222.md · 15 combinaciones de motor y ancho. Falta comprobar los equipos físicos."
+      "evidence": "Prueba con sesiones de piloto en Chromium y tamaños de pantalla emulados. Queda la comprobación en teléfonos físicos."
     },
     "legal": {
       "passed": false,
@@ -34,11 +34,11 @@
     },
     "rollback": {
       "passed": true,
-      "evidence": "evidence/piloto-interno-20261222.md · reversión local de la transacción SQL de 16 migraciones y comparación de 625 filas. Solo cubre antes del commit."
+      "evidence": "Se probaron por separado la reversión de la carta y la transacción de las otras 15 migraciones en una copia local."
     },
     "disabledExternalServices": {
       "passed": false,
-      "evidence": "Cobros y activación apagados. Revisar la asignación de prueba antes del piloto y confirmar la configuración de los proveedores."
+      "evidence": "El envío y los cobros nuevos siguen desactivados. El entorno publicado conserva una asignación anterior de prueba. Falta revisar los proveedores."
     },
     "manualBookings": {
       "passed": true,
@@ -54,7 +54,7 @@
     },
     "authorization": {
       "passed": false,
-      "evidence": "Se requiere autorización expresa de Nicolás para la revisión y el alcance de publicación."
+      "evidence": "El usuario autorizó concluir el trabajo sin compras. La publicación de carta se separó de la apertura comercial. La autorización no cubre cobros, uso público de los borradores privados ni compras."
     }
   }
 }

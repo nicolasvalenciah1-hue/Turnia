@@ -1,6 +1,6 @@
 # Manuales operativos — versión de desarrollo
 
-Las pantallas nuevas del PR no están publicadas. Las funciones de preparación o simulación no envían correos ni procesan dinero por guardar un formulario.
+La [carta digital con filtros y tarjeta QR](evidence/carta-publicada-20261222.md) ya está publicada. Las nuevas pantallas de reservas y marketing permanecen en pruebas. Las funciones de preparación o simulación no envían correos ni procesan dinero por guardar un formulario.
 
 ## Propietario / administrador de restaurante
 

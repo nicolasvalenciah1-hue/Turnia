@@ -42,6 +42,8 @@ async function main(){
   }
   phase='relations';
   await db.exec(late.join('\n')+'\n'+read('scripts/staging/menu-public-schema.sql'));
+  // Restore the two definitions delivered by #55 before testing pending changes.
+  for(const entry of manifest.appliedSQL) await db.exec(read(entry));
   const sequence=await db.query(`select setval(s.oid,(seq->>'last_value')::bigint,true) from recovery_payload,
     lateral jsonb_array_elements(doc->'sequences') seq,pg_class s join pg_namespace n on n.oid=s.relnamespace
     where n.nspname in ('public','propina_private') and s.relkind='S' and s.relname=seq->>'sequencename' and n.nspname=seq->>'schemaname'`);

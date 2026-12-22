@@ -1,5 +1,7 @@
 # Turnia · Control de lanzamiento del 15 de diciembre de 2026
 
+**Actualización del 22 de diciembre.** La [carta se publicó por separado](evidence/carta-publicada-20261222.md). Usar el manifiesto actualizado para identificar las 15 migraciones restantes. Las cifras y la versión del 15 que siguen son históricas.
+
 **Decisión de salida pendiente. Mantener #54 en borrador.** El ensayo de recuperación de datos de la aplicación y la comprobación de integridad del candidato pasaron. El piloto alojado, los proveedores y la autorización siguen pendientes.
 
 ## Versiones y alcance
