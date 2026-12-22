@@ -8,7 +8,7 @@ Carta digital dentro de Turnia para propietarios y administradores de restaurant
 - Hasta 30 categorías y 300 productos, con orden ajustable, nombre, descripción, precio entero en CLP, fotografía y estados visible/disponible.
 - Subida de JPG/PNG/WebP hasta 5 MB, convertidos a JPEG de hasta 1.200 píxeles en el cliente.
 - Borrador privado, vista previa, publicación explícita y pausa. Cambiar un producto a agotado exige publicar para actualizar la carta pública.
-- Enlace `carta.html?c=UUID` permanente por restaurante y descarga de QR SVG generado localmente, sin servicios de QR externos.
+- Enlace `carta.html?c=UUID` permanente por restaurante y descarga del QR en PNG y SVG generado localmente, sin servicios de QR externos.
 - Carta pública sin cuenta, con categorías, búsqueda y aviso de agotados. No inicia sesión, no lee sesiones existentes y no muestra borradores, identificadores internos del restaurante, trabajadores ni propinas.
 - Recarga manual y al volver a una pestaña después de 60 segundos. Ante un error de red o una carta pausada se ocultan los precios anteriores. No promete disponibilidad sin conexión.
 
@@ -17,8 +17,9 @@ Carta digital dentro de Turnia para propietarios y administradores de restaurant
 1. Entrar a Turnia con una cuenta propietaria o administradora y seleccionar el restaurante.
 2. Abrir **Carta digital**, completar la identidad, agregar categorías y productos.
 3. **Guardar borrador** para conservar cambios y obtener el enlace y QR. El enlace no muestra la carta hasta publicar.
-4. Revisar **Vista previa** y pulsar **Publicar carta**. Compartir el enlace o imprimir el QR.
-5. Para cambios diarios, editar precios/disponibilidad y volver a publicar. **Pausar carta pública** conserva el enlace y el borrador.
+4. Revisar **Vista previa** y pulsar **Publicar carta**. Usar **Copiar enlace** o **Compartir enlace** si el navegador lo permite.
+5. Para imprimir, elegir **Tarjeta para la mesa** y revisar la vista previa. **Descargar tarjeta PNG** guarda una imagen de 1200 × 1600 píxeles. El nombre y el color proceden de la versión pública. Conviene probar el QR en el papel y con la luz del salón antes de imprimir varias copias. El enlace depende del origen de la web. Usar únicamente el QR del sitio definitivo.
+6. Para cambios diarios, editar precios/disponibilidad y volver a publicar. **Pausar carta pública** conserva el enlace y el borrador.
 
 ## Modelo y permisos
 

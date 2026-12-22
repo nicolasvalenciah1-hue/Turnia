@@ -39,7 +39,7 @@
     "dist/equipo.html": "63f844a5c0c5dc64308c53c82f8304e4bc9e66e89b974087f0d80127a406b087",
     "dist/equipo.js": "ac0d229688f897db5f0e0a06c49c5084dc718473901a80d2cea5a2a103d5479a",
     "dist/icon.svg": "2c0b08f5323767a271053d1a72f109b289c18cf9c7a7d930e4376b4ad0cefb3f",
-    "dist/index.html": "f26d031d1c3c0f309152d87c737f5c91da0f959ef68d9cb041df9c6634a8e0b7",
+    "dist/index.html": "9557ec738636681e8c0717d7bc9cca2936d26807a90c2bb94c3aa900fe2dbb70",
     "dist/invitacion.html": "dbedcdbf9b840f5ad0ade6a1b18e84432768d7dcf1ccf770708709d26a193fcb",
     "dist/invitacion.js": "fdd37c425216b1354f37e2bf72812a8a031cddfd7ccf231c12eb28c9142f0bdd",
     "dist/manifest.webmanifest": "4c11236290bdf63d8e3597ac2696f0a6187dacd4de0ab7032183f99b1dfb6e73",
@@ -54,9 +54,9 @@
     "dist/marketing-rules.js": "40f5c4aff368900aaec9326922646abc5cecd956463c7c2c408cb6244630b04b",
     "dist/marketing-staff.js": "d1ee9b22d863640cc8b055a0d85cff0ece0e838b857a037bb880e4cb3ef85ac6",
     "dist/marketing-stats.js": "75f85c3eed76bb80c1dd527a1b1a12c06602a8782bee90cf27be168382e99286",
-    "dist/menu-admin.js": "c51a7479cb2d5912e041b3a4658f3f2275634b880c4cea28c578250112f2c19f",
+    "dist/menu-admin.js": "d1cf7eb3dba0545a99f1d7c5837733b9e92e9dd8af1f095c181c33093f74d06e",
     "dist/menu-common.js": "f96e9b6010a2275e91954329d4813d9d39e3f2723760f2a3f82cee5020ad0a44",
-    "dist/menu.css": "cbccf6c1452ab3fc4ddf5be8563c413e18e6256985c2686b882a068ba07f1b02",
+    "dist/menu.css": "eaa74a5f538409f6cc1d983e3fe419fa77b2dbd7a7aef934dbfd3008fadb2eea",
     "dist/mutavia-brand.svg": "a8747474d77d05c4b8a1e67bc5c1a4f7f8cf6f2d705b4b6b27daa56e5476f698",
     "dist/registro.html": "a40242961a1f10bc86fc419d1ddeae9c75530ace9f473c7dffd7c6da159dea25",
     "dist/registro.js": "60f5370a316bdceaa0844c266d7a1ceb2af0c00c52c22271ad3a9acd3fdac068",
@@ -149,5 +149,5 @@
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6"
   },
   "candidate_base": "d135cee146a327ba3b749e6d42d59e38a23c0775",
-  "candidate_note": "Validaci\u00f3n alojada en aislamiento el 22 de diciembre. Dependencias de pruebas actualizadas. No autoriza publicaci\u00f3n."
+  "candidate_note": "Validación alojada en aislamiento el 22 de diciembre. Dependencias de pruebas actualizadas. No autoriza publicación."
 }

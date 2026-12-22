@@ -42,3 +42,8 @@
 .public-menu .menu-pills button{max-width:min(82vw,420px);white-space:normal;flex:none;overflow-wrap:anywhere}
 .public-menu .marketing-consent input{min-width:20px;min-height:20px;accent-color:#235b42}
 @media(max-width:420px){.public-menu .menu-refine{gap:4px 10px}.public-menu .menu-refine button{padding:9px}.public-menu .menu-filter-bar input{font-size:16px}}
+
+.menu-admin #menuCardPreview:not([hidden]){display:grid;justify-items:center;gap:12px;margin-top:16px}
+.menu-admin #menuCardPreview canvas{display:block;max-width:270px;width:100%;height:auto;border-radius:4px;box-shadow:0 3px 16px #153c351a}
+.menu-admin .menu-share:has(#menuCardPreview:not([hidden])){position:static}
+.menu-admin .menu-share button{max-width:100%;white-space:normal;overflow-wrap:anywhere}

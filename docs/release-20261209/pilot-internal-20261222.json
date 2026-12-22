@@ -1,12 +1,12 @@
 {
   "scope": "internal",
-  "fingerprint": "7b634fcb2c3e55866152819ffcfee410869bf29903bf416e98ecaafc0fe181c9",
+  "fingerprint": "65443b5c73d44177ffa4c7feb2e6e78fb3a45fd3c28c6da6ebcd36f130a3f447",
   "live": "cddbfd2625abcc63556e08fed6850cb11f784d50",
   "payments": false,
   "checks": {
     "ci": {
-      "passed": true,
-      "evidence": "GitHub Actions #363 para ccc2d109a0c1341b75c186b4f0042424b968117f. Verificar también la ejecución de la última revisión antes de autorizar."
+      "passed": false,
+      "evidence": "Verificar el resultado de GitHub Actions para la revisión que incluye las descargas QR y la conciliación individual."
     },
     "hostedSQL": {
       "passed": true,
@@ -50,7 +50,7 @@
     },
     "tipReconciliation": {
       "passed": false,
-      "evidence": "evidence/piloto-interno-20261222.md · fondos históricos conciliados en lectura. Faltan la copia de la ventana y conformidad operativa. Sin cierres especiales reales para contrastar."
+      "evidence": "Pruebas sintéticas con reparto individual, medios de pago y montos por comprobante. Falta repetir el control ampliado con la copia de la ventana y la conformidad operativa."
     },
     "authorization": {
       "passed": false,

@@ -1,6 +1,56 @@
 'use strict';
 (() => {
  const M=window.TurniaMenu, esc=M.escape;
+ // Keep a four-module white margin and integer pixels in every download.
+ function makeQR(url){
+  if(!window.qrcode||!url)throw Error('No se pudo generar el QR. Recarga Turnia.');
+  const qr=window.qrcode(0,'M');qr.addData(url);qr.make();return qr;
+ }
+ function renderQR(url,published){
+  const qr=makeQR(url),count=qr.getModuleCount(),modules=count+8;
+  const scale=Math.floor((published?900:1600)/modules),size=modules*scale;
+  const canvas=document.createElement('canvas');
+  canvas.width=published?1200:size;canvas.height=published?1600:size;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('No pudimos crear la imagen. Descarga el QR en SVG.');
+  const left=Math.floor((canvas.width-size)/2),top=published?Math.floor(880-size/2):0;
+  if(published){
+   const accent=/^#[0-9a-f]{6}$/i.test(published.accent)?published.accent:'#167566';
+   ctx.fillStyle='#f8f6ed';ctx.fillRect(0,0,1200,1600);
+   ctx.fillStyle=accent;ctx.fillRect(0,0,1200,32);
+   ctx.strokeStyle='#183f36';ctx.lineWidth=3;ctx.strokeRect(48,78,1104,1468);
+   ctx.textAlign='center';ctx.fillStyle='#183f36';
+   ctx.font='bold 33px sans-serif';ctx.fillText('C A R T A   D I G I T A L',600,185);
+   const name=published.name.trim().replace(/\s+/g,' ');
+   let font=94;
+   do{ctx.font='bold '+font+'px Georgia, serif';font-=2;}while(ctx.measureText(name).width>960&&font>=40);
+   const lines=[name];
+   if(ctx.measureText(name).width>960){
+    const chars=Array.from(name),mid=Math.floor(chars.length/2);
+    let split=mid;
+    for(let delta=0;delta<=mid/3;delta++){
+     if(chars[mid+delta]===' '){split=mid+delta;break;}
+     if(chars[mid-delta]===' '){split=mid-delta;break;}
+    }
+    lines.splice(0,1,chars.slice(0,split).join('').trim(),chars.slice(split).join('').trim());
+   }
+   lines.forEach((line,i)=>ctx.fillText(line,600,lines.length===1?333:295+i*63,960));
+   ctx.fillStyle=accent;ctx.fillRect(535,394,130,8);
+   ctx.fillStyle='#183f36';ctx.font='bold 50px sans-serif';ctx.fillText('Escanea para ver la carta',600,1414,985);
+   ctx.font='30px sans-serif';ctx.fillText('T U R N I A    ·    Cada turno cuenta',600,1494);
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Tarjeta con QR de la carta publicada de '+name);
+  }
+  ctx.fillStyle='#fff';ctx.fillRect(left,top,size,size);ctx.fillStyle='#000';
+  for(let row=0;row<count;row++)for(let col=0;col<count;col++){
+   if(qr.isDark(row,col))ctx.fillRect(left+(col+4)*scale,top+(row+4)*scale,scale,scale);
+  }
+  return canvas;
+ }
+ function downloadQR(href,filename){
+  if(!href||href==='data:,')throw Error('No se pudo descargar la imagen. Prueba con el formato SVG.');
+  const a=document.createElement('a');a.href=href;a.download=filename;
+  document.body.append(a);a.click();a.remove();
+ }
  function create({root,rpc,storage,errorText=e=>e.message,onSessionError=()=>{}}){
   let context={allowed:false},generation=0,loaded=false,busy=false,dirty=false,doc=null,state=null,status='',tone='';
   const key=c=>[c.rid,c.userId,c.allowed].join('|');
@@ -45,13 +95,17 @@
    ${c.items.map((i,ii)=>`<article class="menu-product-editor"><div class="menu-product-fields"><div><label for="name-${i.id}">Nombre del producto</label><input id="name-${i.id}" data-menu-field="name" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.name)}" maxlength="100"></div><div><label for="price-${i.id}">Precio final (CLP)</label><input id="price-${i.id}" type="number" min="0" max="100000000" step="1" inputmode="numeric" data-menu-field="price" data-cat="${c.id}" data-item="${i.id}" value="${esc(i.price)}"></div><div class="full"><label for="description-${i.id}">Descripción</label><textarea id="description-${i.id}" rows="2" maxlength="500" data-menu-field="description" data-cat="${c.id}" data-item="${i.id}">${esc(i.description)}</textarea></div>${subcategorySelect(c,i)}${moveControl(c,i)}</div>
    <div class="grid two"><div><label class="menu-checkline"><input type="checkbox" data-menu-field="available" data-cat="${c.id}" data-item="${i.id}" ${i.available?'checked':''}> Disponible hoy</label><label class="menu-checkline"><input type="checkbox" data-menu-field="visible" data-cat="${c.id}" data-item="${i.id}" ${i.visible?'checked':''}> Visible en la carta</label></div><div>${imageControl(i.image,c.id,i.id)}</div></div><div class="menu-actions-small spaced"><button type="button" class="ghost small" data-menu-action="item-up" data-cat="${c.id}" data-item="${i.id}" aria-label="Subir producto" ${ii===0?'disabled':''}>↑</button><button type="button" class="ghost small" data-menu-action="item-down" data-cat="${c.id}" data-item="${i.id}" aria-label="Bajar producto" ${ii===c.items.length-1?'disabled':''}>↓</button><button type="button" class="danger small" data-menu-action="remove-item" data-cat="${c.id}" data-item="${i.id}">Eliminar producto</button></div></article>`).join('')}
    <button type="button" class="secondary small spaced" data-menu-action="add-item" data-cat="${c.id}">+ Producto</button></section>`).join('')}</div></fieldset></div>
-   <aside class="panel menu-share"><h2>Tu carta, lista para compartir</h2><p class="menu-publish-note">Guardar borrador conserva tus cambios en privado. Publicar actualiza lo que ven los clientes, incluidos precios y productos agotados.</p><fieldset><div class="menu-admin-actions"><button type="button" data-menu-action="save">Guardar borrador</button><button type="button" class="secondary" data-menu-action="preview">Vista previa</button><button type="button" data-menu-action="publish">Publicar carta</button></div>
+   <aside class="panel menu-share"><h2>${state.published?'Tu carta está publicada':'Tu carta es privada'}</h2><p class="menu-publish-note">Guardar borrador conserva tus cambios en privado. Publicar actualiza lo que ven los clientes, incluidos precios y productos agotados.</p><fieldset><div class="menu-admin-actions"><button type="button" data-menu-action="save">Guardar borrador</button><button type="button" class="secondary" data-menu-action="preview">Vista previa</button><button type="button" data-menu-action="publish">Publicar carta</button></div>
    ${state?.published?'<button type="button" class="danger small spaced" data-menu-action="unpublish">Pausar carta pública</button>':''}
    <button type="button" class="ghost small spaced" data-menu-action="reload">Recargar versión guardada</button></fieldset>
-   <div id="menuQR"></div>${publicURL()?`<a id="menuPublicLink" class="menu-link" href="${esc(publicURL())}" target="_blank" rel="noopener">${esc(publicURL())}</a><p class="state-text">${state.published?'Este enlace muestra la versión publicada.':'El enlace estará disponible para tus clientes cuando publiques la carta.'}</p><fieldset><div class="menu-admin-actions"><button type="button" class="secondary small" data-menu-action="copy">Copiar enlace</button><button type="button" class="secondary small" data-menu-action="download">Descargar QR</button></div></fieldset>`:'<p class="state-text">Guarda el primer borrador para obtener tu enlace y QR permanentes.</p>'}
+   <div id="menuQR"></div>${publicURL()?`<a id="menuPublicLink" class="menu-link" href="${esc(publicURL())}" target="_blank" rel="noopener">${esc(publicURL())}</a><p class="state-text">${state.published?'Este enlace muestra la versión publicada.':'El enlace estará disponible para tus clientes cuando publiques la carta.'}</p><fieldset><div class="menu-admin-actions"><button type="button" class="secondary small" data-menu-action="copy">Copiar enlace</button>${state.published&&typeof navigator.share==='function'?'<button type="button" class="secondary small" data-menu-action="share">Compartir enlace</button>':''}
+    <button type="button" class="secondary small" data-menu-action="png">Descargar QR en PNG</button>
+    <button type="button" class="ghost small" data-menu-action="download">Descargar QR en SVG</button>
+    ${state.published?'<button type="button" class="small" data-menu-action="card" aria-expanded="false" aria-controls="menuCardPreview">Tarjeta para la mesa</button>':''}
+    </div><div id="menuCardPreview" hidden></div></fieldset>`:'<p class="state-text">Guarda el primer borrador para obtener tu enlace y QR permanentes.</p>'}
    <p class="menu-publish-note">El mismo QR sigue funcionando al cambiar productos, precios o el nombre de la carta.</p></aside></div>
    <section id="menuDraftPreview" class="menu-preview spaced" hidden aria-label="Vista previa privada"><p class="menu-eyebrow">VISTA PREVIA DEL BORRADOR</p><header id="menuPreviewHeader" class="menu-hero"></header><div id="menuPreviewItems"></div></section>`;
-   if(publicURL()&&window.qrcode){const qr=window.qrcode(0,'M');qr.addData(publicURL());qr.make();root.querySelector('#menuQR').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'QR de tu carta digital'});}
+   if(publicURL()&&window.qrcode){const qr=makeQR(publicURL());root.querySelector('#menuQR').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'QR de tu carta digital'});}
    message(status,tone);flags();
   }
   async function open(){if(!context.allowed||loaded||busy)return;const version=generation,rid=context.rid;busy=true;status='Cargando tu carta…';paint();
@@ -115,8 +169,46 @@
     if(action==='reload'){if(dirty&&!window.confirm('¿Descartar los cambios sin guardar y cargar la versión guardada?'))return;reset();await open();return;}
     if(!loaded)return;
     if(['save','publish','unpublish'].includes(action)){await save(action==='save'?'draft':action);return;}
-    if(action==='copy'){try{await navigator.clipboard.writeText(publicURL());message('Enlace copiado.','success');}catch{message('Puedes mantener pulsado el enlace para copiarlo.');}return;}
-    if(action==='download'){const svg=root.querySelector('#menuQR svg');if(!svg)throw Error('No se pudo generar el QR. Recarga Turnia.');const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='carta-turnia-qr.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);return;}
+    const version=generation,rid=context.rid,url=publicURL();
+    const activeLink=()=>current(version,rid)&&url===publicURL()&&root.contains(b);
+    if(action==='copy'){
+     try{await navigator.clipboard.writeText(url);if(activeLink())message('Enlace copiado.','success');}
+     catch{if(activeLink())message('Puedes mantener pulsado el enlace para copiarlo.');}
+     return;
+    }
+    if(action==='share'&&state.published){
+     try{await navigator.share({title:'Carta digital',url});}
+     catch(err){if(activeLink()&&err.name!=='AbortError')message('Usa «Copiar enlace» para compartir la carta.');}
+     return;
+    }
+    if(action==='download'){
+     const svg=root.querySelector('#menuQR svg');if(!svg)throw Error('No se pudo generar el QR. Recarga Turnia.');
+     const objectURL=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
+     downloadQR(objectURL,'carta-turnia-qr.svg');setTimeout(()=>URL.revokeObjectURL(objectURL),30000);return;
+    }
+    if(action==='png'){downloadQR(renderQR(url).toDataURL('image/png'),'carta-turnia-qr.png');return;}
+    if(action==='card'&&state.published){
+     const box=root.querySelector('#menuCardPreview');
+     if(!box.hidden){box.hidden=true;box.replaceChildren();b.textContent='Tarjeta para la mesa';b.setAttribute('aria-expanded','false');return;}
+     b.disabled=true;message('Comprobando la carta publicada…');
+     try{
+      // Never put the unsaved restaurant name, logo or a private draft on a table card.
+      const live=await rpc('turnia_public_menu',{p_code:state.public_code});
+      if(!activeLink()||!state.published||busy)return;
+      if(typeof live?.name!=='string'||!live.name.trim())throw Error('La carta ya no está disponible. Comprueba la publicación.');
+      const card=renderQR(url,live),save=document.createElement('button');
+      save.type='button';save.className='secondary small';save.textContent='Descargar tarjeta PNG';
+      save.dataset.menuAction='save-card';box.replaceChildren(card,save);box.hidden=false;
+      b.textContent='Ocultar tarjeta';b.setAttribute('aria-expanded','true');save.focus();message('Tarjeta lista con el nombre y el color de la carta publicada.','success');
+     }catch(err){if(activeLink()){onSessionError(err);if(activeLink())message(errorText(err),'error');}}
+     finally{if(activeLink())b.disabled=false;}
+     return;
+    }
+    if(action==='save-card'&&state.published){
+     const canvas=root.querySelector('#menuCardPreview canvas');
+     if(canvas)downloadQR(canvas.toDataURL('image/png'),'turnia-tarjeta-mesa.png');
+     return;
+    }
     if(action==='preview'){const preview=root.querySelector('#menuDraftPreview');preview.hidden=!preview.hidden;M.header(root.querySelector('#menuPreviewHeader'),doc);M.render(root.querySelector('#menuPreviewItems'),doc);if(!preview.hidden)preview.scrollIntoView?.({behavior:'smooth',block:'start'});return;}
     const ci=doc.categories.findIndex(c=>c.id===b.dataset.cat),c=doc.categories[ci],ii=c?.items.findIndex(i=>i.id===b.dataset.item),i=c?.items[ii];
     const si=c?.subcategories?.findIndex(s=>s.id===b.dataset.sub)??-1;

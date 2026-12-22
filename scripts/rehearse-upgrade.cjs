@@ -66,7 +66,7 @@ async function main(){
   phase='restore comparison';await compare();
   const initial=await reconcile();
   console.log('Ledger checks:',initial);
-  if(!initial.has_ledger||!initial.closures_match||!initial.beneficiaries_match||!initial.payouts_match){
+  if(!initial.has_ledger||!initial.closures_match||!initial.beneficiaries_match||!initial.payouts_match||!initial.daily_shares_match){
     console.error('Ledger review required.');process.exitCode=1;
   }
   phase='upgrade';await db.exec('begin');
