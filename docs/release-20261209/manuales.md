@@ -68,6 +68,8 @@ Si el restaurante tiene el club habilitado, **Continuar sin registrarme** aparec
 
 Al buscar horarios, comprueba la fecha y la cantidad de personas. Si cambias cualquiera de las dos, vuelve a buscar. Para solicitar una mesa se requiere aceptar el aviso de privacidad de la reserva. Esa solicitud no inscribe al cliente en promociones. Después de enviarla, verifica el correo y espera que el restaurante confirme.
 
+En la versión en revisión, al recargar la carta revisa que la casilla de promociones esté vacía. Para participar, marca la casilla del restaurante de forma voluntaria. Si prefieres consultar la carta sin entregar datos, pulsa **Continuar sin registrarme**. Si vuelves a buscar horarios para una reserva, lee y acepta de nuevo su aviso de privacidad antes de enviar la solicitud.
+
 ## MUTAVIA GROUP · Consultar el consumo de correo
 
 En la versión en desarrollo, abre **Notificaciones → Correo de Reservas y Marketing** con la cuenta propietaria autorizada. Pulsa **Actualizar consumo** para ver el total de intentos en las últimas 24 horas, los últimos 31 días y el subconjunto de promociones de las últimas 24 horas. Las promociones ya están incluidas en el total.

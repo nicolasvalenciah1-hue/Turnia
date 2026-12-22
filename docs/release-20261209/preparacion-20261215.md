@@ -90,3 +90,9 @@ Aplicar `20261222052000_pilot_access_indexes.sql` después de la migración 15. 
 Si falla durante la instalación, revertir la transacción sin marcar la migración como aplicada. Tras una aplicación confirmada, conservar las tablas y el historial. Si una integración legítima no funciona, detener la capacidad afectada y preparar una corrección de permisos mínima y revisada. No abrir acceso anónimo, restaurar permisos globales ni eliminar índices o períodos automáticamente. La reversión de interfaz continúa siendo independiente.
 
 Faltan comprobar dispositivos físicos, restauración de los servicios gestionados, la copia previa al despliegue, conciliación final, revisión jurídica, observaciones de Supabase y autorización expresa para el alcance. La comprobación del proveedor de correo y CAPTCHA es adicional para formularios públicos. El control de expediente es local. Un código de salida 1 sin expediente significa que no se suministraron referencias al comando. No invalida por sí mismo los ensayos documentados.
+
+## Cierre técnico del 22 de diciembre
+
+Se actualizaron las dos páginas públicas y sus dos controladores para evitar que se restauren autorizaciones anteriores. Se mantiene el conjunto de 16 migraciones y nueve funciones. Usar la huella del [expediente actual](pilot-internal-20261222.json). Los controles anteriores del servidor se mantienen como evidencia de lo probado en aislamiento. La nueva interfaz requiere comprobación física.
+
+Desde la raíz de la revisión, ejecutar `node scripts/verify-pilot.cjs internal docs/release-20261209/pilot-internal-20261222.json`. El resultado esperado es un bloqueo mientras falten referencias. Revisar el [informe del piloto](evidence/piloto-interno-20261222.md) para distinguir las pruebas automáticas, la revisión histórica y los pasos externos pendientes. La lista de comprobaciones no acredita por sí sola la vigencia de una autorización.

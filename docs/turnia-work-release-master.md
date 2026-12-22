@@ -83,3 +83,7 @@ La revisión del [marco normativo](release-20261209/legal-borradores.md) corrige
 ## 22 de diciembre de 2026 · avances de validación
 
 Se aplicaron 16 migraciones en aislamiento. Las pruebas abarcaron sesiones reales de Auth, permisos de cuatro cuentas, cierre de propinas, carta y Storage, concurrencia de reservas, membresías y operación central. Se corrigió la dependencia de pruebas parse5 y se redujeron los permisos de dos funciones públicas. El último entorno quedó inactivo. Leer el [informe alojado](release-20261209/evidence/staging-20261222.md) y la [preparación de publicación](release-20261209/preparacion-20261215.md) antes de decidir el alcance. El PR sigue en borrador. Se mantienen para el final el dominio y Mercado Pago.
+
+## 22 de diciembre de 2026 · control del piloto interno
+
+El [informe de verificación](release-20261209/evidence/piloto-interno-20261222.md) cubre la restauración histórica, la conciliación de propinas, los permisos y 15 pruebas de interfaz. La revisión de la carta y las reservas impide reutilizar casillas marcadas al restaurar una página. El [expediente](release-20261209/pilot-internal-20261222.json) conserva los controles pendientes. La versión pública continúa sin cambios.

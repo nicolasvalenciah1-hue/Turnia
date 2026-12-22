@@ -1,0 +1,60 @@
+{
+  "scope": "internal",
+  "fingerprint": "7b634fcb2c3e55866152819ffcfee410869bf29903bf416e98ecaafc0fe181c9",
+  "live": "cddbfd2625abcc63556e08fed6850cb11f784d50",
+  "payments": false,
+  "checks": {
+    "ci": {
+      "passed": true,
+      "evidence": "GitHub Actions #363 para ccc2d109a0c1341b75c186b4f0042424b968117f. Verificar también la ejecución de la última revisión antes de autorizar."
+    },
+    "hostedSQL": {
+      "passed": true,
+      "evidence": "evidence/staging-20261222.md · 16 migraciones en PostgreSQL 17.12 alojado."
+    },
+    "authRLS": {
+      "passed": true,
+      "evidence": "evidence/staging-20261222.md · cuatro sesiones de prueba en Supabase Auth, aislamiento de lectura y retirada de permisos."
+    },
+    "managedRestore": {
+      "passed": false,
+      "evidence": "La recuperación local utiliza referencias mínimas de usuarios. Falta restauración integral gestionada."
+    },
+    "backup": {
+      "passed": false,
+      "evidence": "La copia comprobada corresponde al 15 de diciembre. Se necesita una copia actual para el despliegue."
+    },
+    "devices": {
+      "passed": false,
+      "evidence": "evidence/piloto-interno-20261222.md · 15 combinaciones de motor y ancho. Falta comprobar los equipos físicos."
+    },
+    "legal": {
+      "passed": false,
+      "evidence": "legal-borradores.md · pendiente de completar y validar por asesoría jurídica."
+    },
+    "rollback": {
+      "passed": true,
+      "evidence": "evidence/piloto-interno-20261222.md · reversión local de la transacción SQL de 16 migraciones y comparación de 625 filas. Solo cubre antes del commit."
+    },
+    "disabledExternalServices": {
+      "passed": false,
+      "evidence": "Cobros y activación apagados. Revisar identidad de pruebas asignada y confirmar ejecutores y configuración externa antes de la ventana."
+    },
+    "manualBookings": {
+      "passed": true,
+      "evidence": "evidence/staging-20261222.md · recepción autorizada, reserva, cancelación, revocación y concurrencia."
+    },
+    "membershipIsolation": {
+      "passed": true,
+      "evidence": "evidence/staging-20261222.md · evaluación restringida a un local y aceptación concurrente."
+    },
+    "tipReconciliation": {
+      "passed": false,
+      "evidence": "evidence/piloto-interno-20261222.md · fondos históricos conciliados en lectura. Faltan la copia de la ventana y conformidad operativa. Sin cierres especiales reales para contrastar."
+    },
+    "authorization": {
+      "passed": false,
+      "evidence": "Se requiere autorización expresa de Nicolás para la revisión y el alcance de publicación."
+    }
+  }
+}
