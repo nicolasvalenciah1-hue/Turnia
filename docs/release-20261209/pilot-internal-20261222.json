@@ -6,7 +6,7 @@
   "checks": {
     "ci": {
       "passed": true,
-      "evidence": "La revisión de carta tiene su propia validación. Volver a comprobar el último SHA de la propuesta integral antes de publicar."
+      "evidence": "La revisión 3c57fd1 del piloto pasó GitHub Actions #373. Verificar la última revisión antes de publicar."
     },
     "hostedSQL": {
       "passed": true,
@@ -26,7 +26,20 @@
     },
     "devices": {
       "passed": false,
-      "evidence": "El piloto de Olivo incluye la guía móvil para cliente, propietario y garzón. El formulario de reserva se probó en Chromium a 320, 360, 390, 768 y 1280 px con la cuenta de prueba. Falta comprobar teléfonos físicos."
+      "evidence": "evidence/olivo-iphone-safari-20261222.md · iPhone con Safari, 4 de 4 recorridos manuales satisfactorios. Pendientes Android y Edge. Chromium se probó en cinco anchos emulados.",
+      "iphoneSafari": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true,
+        "completed": 4,
+        "failed": 0,
+        "pending": 0
+      },
+      "pending": [
+        "Android",
+        "Edge"
+      ]
     },
     "legal": {
       "passed": false,
