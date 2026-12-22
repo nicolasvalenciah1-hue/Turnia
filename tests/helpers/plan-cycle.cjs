@@ -5,6 +5,9 @@ module.exports=async({a,b,db,guest,limited,client,rid,second,login,val,denied})=
  const rpc=(c,r,action='list',id=null,value=null)=>val(c,'select public.turnia_membership_requests($1,$2,$3,$4) value',[r,action,id,value]);
  const overview=c=>val(c,'select public.turnia_owner_operations() value');
  await denied(()=>overview(guest));await denied(()=>overview(limited));
+ const usage=c=>val(c,'select public.turnia_owner_mail_usage() value');
+ await denied(()=>usage(guest));await denied(()=>usage(limited));
+ assert.deepEqual(await usage(a),{configured:false});
  const snapshot=await overview(a);
  assert.equal(snapshot.incidents,1);assert.equal(snapshot.queues.length,4);
  assert.doesNotMatch(JSON.stringify(snapshot),/@|Falla privada|sensible|nombre|revenue/);

@@ -44,3 +44,9 @@ La revisión automática de Supabase señaló tablas privadas sin políticas dir
 Quedan pendientes CAPTCHA y correo real de extremo a extremo, proveedores, pruebas físicas, revisión jurídica, pagos integrados en sandbox y recuperación completa de los servicios gestionados. La prueba alojada parcial no autoriza publicar todo el PR.
 
 La migración de reintentos del 16 de diciembre se agregó después de pausar el proyecto. Su validación está documentada en [pruebas locales de reintentos y correo](evidence/reintentos-20261216.md).
+
+## Validación alojada del 22 de diciembre de 2026
+
+La [evidencia del piloto](evidence/staging-20261222.md) actualiza el estado anterior de las migraciones 11 a 15 e incluye la migración 16. Se usó exclusivamente el proyecto de prueba `turnia-control-20261222` con identificador `srxwrfzdkyibbnjtxezk`. Se corroboró su estado INACTIVE después de pausar. No se reactivó ninguno de los proyectos anteriores. La herramienta de construcción de pruebas y el validador de integridad rechazan también esta referencia cerrada.
+
+La configuración inicial de Storage reutilizó solo la declaración de bucket y su política de inserción del módulo de carta. El esquema base ya incluía la validación de ruta. Esos preparativos no forman parte de las 16 migraciones de actualización. No reinstalar tablas ni duplicar el bucket en producción.

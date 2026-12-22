@@ -15,7 +15,8 @@
     "supabase/migrations/20261216220000_shared_mail_budget.sql",
     "supabase/migrations/20261217163000_owner_memberships.sql",
     "supabase/migrations/20261217174000_membership_requests.sql",
-    "supabase/migrations/20261217190000_plan_review_operations.sql"
+    "supabase/migrations/20261217190000_plan_review_operations.sql",
+    "supabase/migrations/20261222052000_pilot_access_indexes.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -76,8 +77,8 @@
     "dist/vendor/NOTICE.txt": "bedef4e192248b6f03b218822aff1d452de7f364e761c264dd49cda3c35c9a87",
     "dist/vendor/qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
     "dist/weekly-excel.js": "ee36ad12251dbf6eeeed0630b551cf6b134f0e19781c673744eda90c3efb1ff8",
-    "package-lock.json": "b4904099ab9c92cf09bba90a465dec81c4076124fad9c8dd5cbe83427d53536a",
-    "package.json": "8bfcad7f67989e200044f54db18ede5dd904b17e6a99c194bd4d1e25ac02a14f",
+    "package-lock.json": "468bdd9f009b14143ae24709d8c9598e37624f387c0dcd1763de71a5ab6fd990",
+    "package.json": "bb3b08995f1b7d9091e7bf35ad8057aaa85b7faf344d235f97a39f32915c3db2",
     "render.yaml": "cf7405880e9c2783714f2b3ec8ef5f4c0188482750abe40e2ce2d992f23a9de7",
     "supabase/functions/_shared/booking-mercadopago-sandbox.ts": "f12c82784c7f09355956218451a42e5b93550c87ebdbb2e3dcdd10a18b15ae59",
     "supabase/functions/_shared/marketing-mail.ts": "ed703b9998991d5a159516e196db9187f09690ebf13f98cb2cd6e22acc08138e",
@@ -144,8 +145,9 @@
     "supabase/migrations/20261216220000_shared_mail_budget.sql": "fa20a576f09b932211530ae7389f8de5fb45045ec1831642e7518dc777cd855e",
     "supabase/migrations/20261217163000_owner_memberships.sql": "bfc11cca34e100461fa52544560168dee599ef205da2e23f4d003fcf11474a00",
     "supabase/migrations/20261217174000_membership_requests.sql": "9a1ecaa3a6f2de164057e197495a3c86dabfe51ed600cffe667cade9f3c1a00a",
-    "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df"
+    "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
+    "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6"
   },
-  "candidate_base": "2f46b129ef2979250d91a24741c57c525dd28ed2",
-  "candidate_note": "Control 1 a 7. Cambios de plan en evaluaci\u00f3n aislada, operaci\u00f3n central y vistas p\u00fablicas. Requiere validaci\u00f3n alojada antes de publicar."
+  "candidate_base": "d135cee146a327ba3b749e6d42d59e38a23c0775",
+  "candidate_note": "Validaci\u00f3n alojada en aislamiento el 22 de diciembre. Dependencias de pruebas actualizadas. No autoriza publicaci\u00f3n."
 }

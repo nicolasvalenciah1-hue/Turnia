@@ -3,8 +3,8 @@ import argparse,base64,concurrent.futures,datetime,json,pathlib,urllib.request,u
 p=argparse.ArgumentParser();p.add_argument('--config',required=True);p.add_argument('--credentials',required=True);p.add_argument('--users',required=True);args=p.parse_args()
 config=json.load(open(args.config));credentials=json.load(open(args.credentials));users=json.load(open(args.users))['users']
 base=config['url']
-if not __debug__ or base!='https://ugcmnzhgxxomyzlscfjp.supabase.co':
- raise SystemExit('Only the isolated December 15 QA project may be tested with assertions enabled')
+if not __debug__ or base!='https://srxwrfzdkyibbnjtxezk.supabase.co':
+ raise SystemExit('Only the isolated December 22 QA project may be tested with assertions enabled')
 key=config['key'];tokens={};passed=[]
 def call(path,body=None,role=None,method='POST',headers=None,raw=None):
  h={'apikey':key,'Content-Type':'application/json'}

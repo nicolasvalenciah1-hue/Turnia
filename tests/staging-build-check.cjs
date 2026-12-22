@@ -2,7 +2,7 @@ const {build}=require('../scripts/build-staging.cjs'),assert=require('node:asser
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'turnia-build-')),out=path.join(dir,'assets'),url='https://abcdefghijklmnopqrst.supabase.co',key='sb_publishable_synthetic_test_only';
 try{
  assert.throws(()=>build({url:'https://kfaolqnrqlypoyzkejlt.supabase.co',key,out}));
- for(const target of ['https://nyqbftnnbdqiiipvkixo.supabase.co','https://ugcmnzhgxxomyzlscfjp.supabase.co',url+':5443'])assert.throws(()=>build({url:target,key,out}));
+ for(const target of ['https://nyqbftnnbdqiiipvkixo.supabase.co','https://ugcmnzhgxxomyzlscfjp.supabase.co','https://srxwrfzdkyibbnjtxezk.supabase.co',url+':5443'])assert.throws(()=>build({url:target,key,out}));
  assert.throws(()=>build({url,key:'sb_secret_not_public',out}));
  assert.throws(()=>build({url,key,out:'dist'}));
  const before=fs.readFileSync('dist/app.js');assert(build({url,key,out})>20);
