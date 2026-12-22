@@ -15,7 +15,8 @@
     "supabase/migrations/20261217163000_owner_memberships.sql",
     "supabase/migrations/20261217174000_membership_requests.sql",
     "supabase/migrations/20261217190000_plan_review_operations.sql",
-    "supabase/migrations/20261222052000_pilot_access_indexes.sql"
+    "supabase/migrations/20261222052000_pilot_access_indexes.sql",
+    "supabase/migrations/20261222214000_private_rpc_implementations.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -145,10 +146,11 @@
     "supabase/migrations/20261217163000_owner_memberships.sql": "bfc11cca34e100461fa52544560168dee599ef205da2e23f4d003fcf11474a00",
     "supabase/migrations/20261217174000_membership_requests.sql": "9a1ecaa3a6f2de164057e197495a3c86dabfe51ed600cffe667cade9f3c1a00a",
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
-    "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6"
+    "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6",
+    "supabase/migrations/20261222214000_private_rpc_implementations.sql": "64572599ea25ade160a1ffdc1ddeafe8ce4349c753605fb81d013b495a8cdc29"
   },
-  "candidate_base": "f6e2f573c66825eac15d6ba108f0bee6ef0d7f61",
-  "candidate_note": "La versión de producción incluye subcategorías de carta. No repetir esa migración. El resto continúa en revisión.",
+  "candidate_base": "2f24015dc83265943bbd34e3a39eeebc390101a8",
+  "candidate_note": "La carta ya incluye subcategorías. La revisión de permisos se aplica al final en pruebas. Producción sigue separada.",
   "appliedSQL": [
     "supabase/migrations/20261214140000_menu_subcategories.sql"
   ]

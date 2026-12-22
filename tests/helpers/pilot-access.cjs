@@ -10,15 +10,26 @@ module.exports=async function pilotAccess({db,login,val,denied,a,limited,guest,r
   'turnia_owner_support_notification_overview','turnia_sandbox_checkout_available',
   'turnia_sandbox_preflight_allowed'
  ];
- const exposed=await db.query(`select proname,has_function_privilege('anon',p.oid,'EXECUTE') as anonymous,
-  proconfig from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-  where n.nspname='public' and p.prosecdef and has_function_privilege('authenticated',p.oid,'EXECUTE')`);
- assert.deepEqual(exposed.rows.map(r=>r.proname).sort(),expected);
- for(const r of exposed.rows) {
-   assert.equal(r.anonymous,false,r.proname);
-   assert.ok(r.proconfig.includes('search_path=""'),r.proname);
+ const exposed=await db.query(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.prosecdef and
+  (has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('anon',p.oid,'EXECUTE'))`);
+ assert.deepEqual(exposed.rows,[]);
+ const pairs=await db.query(`select p.proname, n.nspname, p.prosecdef, p.proconfig,
+   pg_get_function_arguments(p.oid) args,pg_get_function_result(p.oid) result,p.provolatile,
+   has_function_privilege('anon',p.oid,'EXECUTE') as anonymous,
+   has_function_privilege('authenticated',p.oid,'EXECUTE') as member,
+   has_function_privilege('service_role',p.oid,'EXECUTE') as service
+   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+   where n.nspname in ('public','propina_private') and p.proname in (select jsonb_array_elements_text($1::jsonb))`,[expected]);
+ for(const name of expected){
+   const rows=pairs.rows.filter(x=>x.proname===name);
+   assert.equal(rows.length,2,name);
+   const api=rows.find(x=>x.nspname==='public');
+   assert.ok(api && !api.prosecdef && api.member && api.service && !api.anonymous,name);
+   assert.ok(api.proconfig.includes('search_path=""'),name);
+   assert.deepEqual(rows.find(x=>x.nspname==='propina_private'),
+     {...api,nspname:'propina_private',prosecdef:true},name);
  }
-
  const worker=randomUUID();
  await db.query(`insert into auth.users(id,email,raw_user_meta_data)
    values($1,'companion@example.test',$2)`,[worker,{turnia_team_setup:'v1',turnia_team_name:'Equipo QA',display_name:'Ana QA'}]);
@@ -54,5 +65,5 @@ module.exports=async function pilotAccess({db,login,val,denied,a,limited,guest,r
    assert.equal(await val(c,'select public.turnia_sandbox_checkout_available() value'),false);
    assert.equal(await val(c,'select public.turnia_sandbox_preflight_allowed() value'),false);
  }
- console.log('PASS PostgreSQL: 10 privileged public functions, team isolation, business profile, areas, notification delegation and disabled checkout.');
+ console.log('PASS PostgreSQL: 10 invoker wrappers with matching private permissions, team isolation, business profile, areas, notification delegation and disabled checkout.');
 };

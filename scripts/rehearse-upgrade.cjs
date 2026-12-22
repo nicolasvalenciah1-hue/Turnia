@@ -81,9 +81,22 @@ async function main(){
   phase='internal controls';
   const flags=(await db.query(read('scripts/check-internal-pilot.sql'))).rows[0];
   const blockers=Object.keys(flags).filter(k=>flags[k]!==true);
-  if(blockers.length||Object.keys(flags).length!==8){
+  if(blockers.length||Object.keys(flags).length!==10){
    console.error('Internal pilot blocked by',blockers.join(', '));process.exitCode=1;
-  }else console.log('PASS eight internal controls in the isolated database.');
+  }else console.log('PASS ten internal controls in the isolated database.');
+  // Measure the effect of detaching a test identity only in the restored, isolated
+  // database. The original verdict above stays blocked, including pending checkouts.
+  if(flags.sandbox_identity_clear===false && flags.payments_off && flags.registration_off){
+   phase='sandbox isolation';
+   await db.exec('savepoint detach_test');
+   await db.exec('update propina_private.turnia_runtime_flags set sandbox_test_user_id=null,sandbox_test_buyer_mp_user_id=null where id=1');
+   const simulated=(await db.query(read('scripts/check-internal-pilot.sql'))).rows[0];
+   requireCondition(simulated.sandbox_identity_clear===true &&
+     Object.keys(flags).every(k=>k==='sandbox_identity_clear'||simulated[k]===flags[k]));
+   await db.exec('rollback to savepoint detach_test');
+   await compare();
+   console.log('PASS local detachment and reversal. Remaining blockers:',blockers.filter(k=>k!=='sandbox_identity_clear').join(', ')||'none');
+  }
   phase='rollback';await db.exec('rollback');
   requireCondition((await db.query("select to_regclass('propina_private.turnia_plan_evaluation') is null and to_regclass('propina_private.turnia_marketing_contacts') is null ok")).rows[0].ok);
   await compare();

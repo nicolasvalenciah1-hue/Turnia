@@ -1,6 +1,6 @@
 {
   "scope": "internal",
-  "fingerprint": "750bd1cf2c2814c37d4330e16b24ab8f039a50dad213c991214cf0a7164fc943",
+  "fingerprint": "a6fd82e9738b25b7ec1ea92522d0b3bfe44374f8c8e058ab90a75296a963d7ab",
   "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "payments": false,
   "checks": {
@@ -10,11 +10,11 @@
     },
     "hostedSQL": {
       "passed": true,
-      "evidence": "evidence/staging-20261222.md · 16 migraciones en PostgreSQL 17.12 alojado."
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Las 16 migraciones iniciales se probaron en el piloto. Se agregó la revisión de diez funciones en el proyecto de Olivo."
     },
     "authRLS": {
       "passed": true,
-      "evidence": "evidence/staging-20261222.md · cuatro sesiones de prueba en Supabase Auth, aislamiento de lectura y retirada de permisos."
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se verificaron las firmas y permisos de los diez pares de funciones. Dos sesiones reales de prueba confirmaron los límites del propietario y del trabajador tras el cambio."
     },
     "managedRestore": {
       "passed": false,
@@ -22,7 +22,7 @@
     },
     "backup": {
       "passed": false,
-      "evidence": "Se cotejaron las 34 huellas y los cuatro archivos de Storage antes de publicar la carta. Actualizar el respaldo en la ventana de la siguiente entrega."
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Copia lógica actualizada y verificada el 22 de diciembre. Repetir el cotejo en la ventana de publicación."
     },
     "devices": {
       "passed": true,
@@ -56,11 +56,11 @@
     },
     "rollback": {
       "passed": true,
-      "evidence": "Se probaron por separado la reversión de la carta y la transacción de las otras 15 migraciones en una copia local."
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se restauraron las filas y se revirtieron las 16 migraciones pendientes en aislamiento. También se revirtió la simulación de desvinculación de la cuenta de prueba."
     },
     "disabledExternalServices": {
       "passed": false,
-      "evidence": "El envío y los cobros nuevos siguen desactivados. El entorno publicado conserva una asignación anterior de prueba. Falta revisar los proveedores."
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se revisaron los nueve servicios en pruebas. En producción persisten una identidad de prueba asignada y un intento de sandbox pendiente. Sin activaciones ni cobros nuevos."
     },
     "manualBookings": {
       "passed": true,

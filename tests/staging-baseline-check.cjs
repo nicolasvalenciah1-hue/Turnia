@@ -40,6 +40,7 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222052000_pilot_access_indexes.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261222214000_private_rpc_implementations.sql','utf8'));
  assert.deepEqual(await readExisting(),before);
  await db.exec('rollback');
  assert.equal((await db.query("select to_regprocedure('public.turnia_issue_trial(text)') is null as gone")).rows[0].gone,true);
@@ -47,13 +48,14 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  await db.exec(fs.readFileSync('supabase/migrations/20261217174000_membership_requests.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222052000_pilot_access_indexes.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261222214000_private_rpc_implementations.sql','utf8'));
  for(const fn of ['public.propina_membership_context()','public.turnia_owner_mail_usage()']){
    const result=await db.query("select prosecdef,has_function_privilege('anon',oid,'execute') as guest,has_function_privilege('authenticated',oid,'execute') as member,has_function_privilege('service_role',oid,'execute') as service from pg_proc where oid=$1::regprocedure",[fn]);
    assert.deepEqual(result.rows,[{prosecdef:false,guest:false,member:true,service:false}]);
  }
  const preflight=async()=> (await db.query(fs.readFileSync('scripts/check-internal-pilot.sql','utf8'))).rows[0];
  const clean={club_off:true,public_booking_off:true,dispatch_off:true,queues_clear:true,evaluation_off:true,
-   payments_off:true,sandbox_identity_clear:true,unrestricted_audit:true};
+   payments_off:true,sandbox_identity_clear:true,registration_off:true,checkout_clear:true,unrestricted_audit:true};
  assert.deepEqual(await preflight(),clean);
  await db.exec('begin');
  try{
@@ -61,11 +63,18 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
    assert.deepEqual(await preflight(),{...clean,sandbox_identity_clear:false});
    await db.exec('insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(1,1,1,0)');
    assert.deepEqual(await preflight(),{...clean,sandbox_identity_clear:false,dispatch_off:false});
+   await db.exec('update propina_private.turnia_runtime_flags set sandbox_test_user_id=null,self_registration_enabled=true');
+   assert.deepEqual(await preflight(),{...clean,registration_off:false,dispatch_off:false});
+   await db.exec('update propina_private.turnia_runtime_flags set self_registration_enabled=false');
+   await db.query("insert into propina_private.turnia_checkout_attempts(user_id,external_reference,price_clp) values($1,'qa-incomplete',5000)",[owner]);
+   assert.deepEqual(await preflight(),{...clean,checkout_clear:false,dispatch_off:false});
+   await db.exec("update propina_private.turnia_checkout_attempts set status='cancelled' where external_reference='qa-incomplete'");
+   assert.deepEqual(await preflight(),{...clean,dispatch_off:false});
    await db.exec('set local role anon');
    await assert.rejects(preflight,{code:'42501'});
  }finally{await db.exec('rollback');}
  assert.deepEqual(await preflight(),clean);
- console.log('PASS internal preflight: eight controls, configured test user, mail budget and restricted role.');
+ console.log('PASS internal preflight: ten controls, configured test user, mail budget and restricted role.');
  await require('./helpers/owner-memberships.cjs')(db,owner,admin);
  console.log('PASS empty staging bootstrap: 30 production-shaped tables, 110 function definitions including the anonymous menu reader, ACL/RLS and all release migrations; no production rows or mocked hosted Auth claimed.');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
