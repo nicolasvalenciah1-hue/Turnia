@@ -14,7 +14,7 @@
   try{
    const r=await fetch('https://kfaolqnrqlypoyzkejlt.supabase.co/functions/v1/turnia-marketing-preferences',{method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},body:JSON.stringify({token,action}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)});
    if(r.ok){message.textContent=confirm?'Suscripción confirmada. ¡Gracias!':'Suscripción cancelada. No recibirás nuevas promociones de este restaurante.';form.hidden=true;}
-   else if(r.status===400){message.textContent='Este enlace no es válido, ha caducado o ya no está disponible.';form.hidden=true;}
+   else if(r.status===400){message.textContent=confirm?'No se pudo confirmar la suscripción. Si el enlace venció o cambió el aviso, vuelve a la carta y revisa las condiciones antes de solicitar otro correo.':'Este enlace no es válido, ha caducado o ya no está disponible.';form.hidden=true;}
    else throw Error('network');
   }catch{message.textContent='No pudimos procesar tu solicitud. Inténtalo nuevamente.';}
   finally{button.disabled=false;}

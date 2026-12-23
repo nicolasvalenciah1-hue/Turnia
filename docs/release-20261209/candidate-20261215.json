@@ -17,7 +17,8 @@
     "supabase/migrations/20261217190000_plan_review_operations.sql",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql",
     "supabase/migrations/20261222214000_private_rpc_implementations.sql",
-    "supabase/migrations/20261223053500_guest_notice_receipts.sql"
+    "supabase/migrations/20261223053500_guest_notice_receipts.sql",
+    "supabase/migrations/20261223133000_confirmation_notice.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -49,8 +50,8 @@
     "dist/marketing-coupons.js": "00b8a8c121f34b75af2f5fc239df93b22669e3b3fe04d0f417d7442c748177f3",
     "dist/marketing-guest.js": "65109ada3a93925df2356bcc30d0068f28936c39de3f14711cfb8b52ba88c2ed",
     "dist/marketing-hub.css": "dde375549afeb3623ebd0f84bbe97aca986b206111410d575f447e0c2defc4e0",
-    "dist/marketing-preferences.js": "a7b23bad70e3449556ef6162b35a74720f4957abaa2e23beb45d599687694dcb",
-    "dist/marketing-preferencias.html": "6a88072bf2262b5e426bc8b060ec2f5fd6bcac15a17186059548f07198ba7245",
+    "dist/marketing-preferences.js": "ba23d5fe4f7eba3206e4469975dfca2cbaf4ab09ae764bc6f047db00e87d0b62",
+    "dist/marketing-preferencias.html": "350cbd2965405d72b2feec05786cbbec13ef6ae05a140dc4baab432d0e5dfd7a",
     "dist/marketing-review.js": "cf20d48ef72c2a4a6c39bc35ac802fe6a3b237a0d61f5959d67c149fde9512df",
     "dist/marketing-rules.js": "40f5c4aff368900aaec9326922646abc5cecd956463c7c2c408cb6244630b04b",
     "dist/marketing-staff.js": "d1ee9b22d863640cc8b055a0d85cff0ece0e838b857a037bb880e4cb3ef85ac6",
@@ -149,10 +150,11 @@
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6",
     "supabase/migrations/20261222214000_private_rpc_implementations.sql": "64572599ea25ade160a1ffdc1ddeafe8ce4349c753605fb81d013b495a8cdc29",
-    "supabase/migrations/20261223053500_guest_notice_receipts.sql": "ffed828ac518339dc34c012aa15fbc2c711b1c6b8e2a08ee94577673977ea681"
+    "supabase/migrations/20261223053500_guest_notice_receipts.sql": "ffed828ac518339dc34c012aa15fbc2c711b1c6b8e2a08ee94577673977ea681",
+    "supabase/migrations/20261223133000_confirmation_notice.sql": "25d79ee9849507485d8f57a9fc562bf1aed096531216dac0babbeb4940f8e364"
   },
-  "candidate_base": "fc3cc2ccc2fe3fcbd5ad83cdeea037467c5b6106",
-  "candidate_note": "La carta ya incluye subcategorías. El último cambio requiere actualizar juntos la base, los formularios y las dos funciones de entrada sin abrir la captación pública.",
+  "candidate_base": "28536e98da0d45cb06ad2a30b5b5ddb463aec82e",
+  "candidate_note": "La carta incluye subcategorías. La confirmación del club coteja el aviso que se mostró en la inscripción. Mantener la captación pública cerrada hasta validar los proveedores.",
   "appliedSQL": [
     "supabase/migrations/20261214140000_menu_subcategories.sql"
   ]

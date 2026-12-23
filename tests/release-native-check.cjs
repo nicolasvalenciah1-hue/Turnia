@@ -13,6 +13,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  // Match the hosted service role and the original application baseline.
  await db.exec('grant usage on schema propina_private to service_role');
  await db.exec(fs.readFileSync('supabase/migrations/20261223053500_guest_notice_receipts.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261223133000_confirmation_notice.sql','utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -156,6 +157,7 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  await val(o,"select turnia_booking_table_save($1,null,$2,'Mesa web',4,true) value",[r2,guestRoom]);
  await o.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(Array.from({length:7},()=>[[720,1320]]))]);
  const guestCode=await val(db,"update propina_private.turnia_booking_settings set requests_enabled=true,transactional_mail_enabled=true,privacy_url='https://example.test/privacy',captcha_site_key='test-key' where restaurant_id=$1 returning request_code value",[r2]);
+ await require('./helpers/guest-mail-flow.cjs')({db,restaurant:r2,owner:other,guestCode,day});
  const publicId=uuid();
  const getNotice=async()=>await val(svc1,"select turnia_booking_guest_config($1)->'notice' value",[guestCode]);
  const bookingNotice=await getNotice();

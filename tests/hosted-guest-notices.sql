@@ -1,7 +1,8 @@
 -- Only for the synthetic mobile pilot. Never run on production.
 -- Uses a rolled-back subtransaction. No HTTP requests or dispatch.
 do $test$
-declare rid uuid; actor uuid; menu uuid; code uuid; req uuid:=gen_random_uuid();
+declare job jsonb; cid uuid; verify_hash text; stop_hash text;
+ rid uuid; actor uuid; menu uuid; code uuid; req uuid:=gen_random_uuid();
  prev jsonb; latest jsonb; picked timestamp; day date:=(now() at time zone 'America/Santiago')::date+5;
 begin
  if (select count(*) from auth.users)<>3 or exists(select from propina_private.turnia_mail_budget)
@@ -41,6 +42,36 @@ begin
  end loop;
  if (select count(*) from propina_private.turnia_marketing_consent_events where notice_snapshot=latest)<>1 then raise exception 'marketing receipt'; end if;
  if (select count(*) from propina_private.turnia_marketing_confirmation_queue)<>1 or (select count(*) from propina_private.turnia_booking_mail_queue)<>1 then raise exception 'duplicate';end if;
+ -- Verify an unchanged receipt and reject a policy change after dispatch.
+ -- No service is called. These synthetic jobs exist only in the subtransaction.
+ insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(2,10,20,0);
+ for i in 1..2 loop
+  if i=2 then
+   if public.turnia_marketing_request(menu,'QA','change@example.test',null,null,true,'QA23',latest) is not true
+    then raise exception 'second request'; end if;
+  end if;
+  verify_hash:=encode(extensions.gen_random_bytes(32),'hex');
+  stop_hash:=encode(extensions.gen_random_bytes(32),'hex');
+  job:=public.turnia_confirmation_claim();
+  cid:=(job->>'contact_id')::uuid;
+  if cid is null or public.turnia_confirmation_prepare(cid,(job->>'attempt_id')::uuid,verify_hash,stop_hash) is not true
+   then raise exception 'missing verification'; end if;
+  if public.turnia_confirmation_finish(cid,(job->>'attempt_id')::uuid,'accepted','qa-only-'||i,null) is not true
+   then raise exception 'mock mail'; end if;
+  if i=1 then
+   if public.turnia_marketing_consume(verify_hash,'confirm') is not true then raise exception 'valid confirmation';end if;
+   if
+    (select count(*) from propina_private.turnia_marketing_consent_events where contact_id=cid and event_type='confirmed' and notice_snapshot=latest)<>1
+    then raise exception 'confirmed receipt'; end if;
+  else
+   update propina_private.turnia_marketing_settings set privacy_url='https://example.test/c' where restaurant_id=rid;
+   if public.turnia_marketing_consume(verify_hash,'confirm') is not false then raise exception 'obsolete link';end if;
+   update propina_private.turnia_marketing_settings set privacy_url='https://example.test/b' where restaurant_id=rid;
+   if public.turnia_marketing_consume(verify_hash,'confirm') is not false then raise exception 'link revived';end if;
+   update propina_private.turnia_marketing_settings set enabled=false where restaurant_id=rid;
+  end if;
+  if public.turnia_marketing_consume(stop_hash,'unsubscribe') is not true then raise exception 'opt out';end if;
+ end loop;
  raise sqlstate 'Z9991' using message='undo';
  exception when sqlstate 'Z9991' then null;end;
  if exists(select from propina_private.turnia_marketing_contacts) or exists(select from propina_private.turnia_booking_requests) or exists(select from propina_private.turnia_booking_mail_queue) or exists(select from propina_private.turnia_marketing_confirmation_queue) then raise exception 'dirty';end if;

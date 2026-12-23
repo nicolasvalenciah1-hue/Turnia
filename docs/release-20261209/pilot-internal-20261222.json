@@ -1,16 +1,16 @@
 {
   "scope": "internal",
-  "fingerprint": "ca4acb25ff4d0bd8246c47e3aaf395bd8f9219c86378b8186b9c7ea36acca36f",
+  "fingerprint": "f16d463e7623a81e33caad7921f35bceac8e72635dfd898b49a8828e8b091eb0",
   "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "payments": false,
   "checks": {
     "ci": {
-      "passed": true,
-      "evidence": "GitHub Actions #378 aprobó la versión 6097371 desplegada en el piloto. Comprobar la última revisión antes de publicar."
+      "passed": false,
+      "evidence": "Comprobar el resultado de GitHub Actions del cambio de confirmación y de la revisión final antes de publicar."
     },
     "hostedSQL": {
       "passed": true,
-      "evidence": "evidence/avisos-20261223.md · Supabase registró guest_notice_receipts después de las otras 17 migraciones del piloto. Se rechazaron dos avisos obsoletos y se probó la repetición de ambas solicitudes."
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · En Olivo se comprobó la confirmación vigente y el rechazo del enlace obsoleto. Se probaron ambas bajas y se revirtieron los registros ficticios."
     },
     "authRLS": {
       "passed": true,
@@ -22,7 +22,7 @@
     },
     "backup": {
       "passed": false,
-      "evidence": "evidence/seguridad-recuperacion-20261222.md · Copia lógica actualizada y verificada el 22 de diciembre. Repetir el cotejo en la ventana de publicación."
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · El día 23 coincidieron las 34 comparaciones y las cuatro fotos del respaldo cifrado del día 22. Repetir el cotejo en la ventana de publicación."
     },
     "devices": {
       "passed": true,
@@ -55,12 +55,12 @@
       "evidence": "legal-borradores.md · pendiente de completar y validar por asesoría jurídica."
     },
     "rollback": {
-      "passed": false,
-      "evidence": "Repetir el ensayo con las 17 migraciones pendientes al preparar el lanzamiento. El ensayo anterior abarcó 16."
+      "passed": true,
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Se restauraron las 30 tablas y se aplicaron y revirtieron las 18 migraciones en la base aislada. Se conservaron los campos originales y la conciliación."
     },
     "disabledExternalServices": {
       "passed": false,
-      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se revisaron los nueve servicios en pruebas. En producción persisten una identidad de prueba asignada y un intento de sandbox pendiente. Sin activaciones ni cobros nuevos."
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Los formularios públicos y el envío continúan cerrados. Quedan una asignación y un intento de pago de prueba en producción."
     },
     "manualBookings": {
       "passed": true,
