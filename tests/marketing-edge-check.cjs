@@ -102,7 +102,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  assert.equal(requests.at(-1).data.p_outcome,'uncertain');
  const signup=await load('turnia-marketing-signup');
  env.set('TURNIA_MARKETING_ALLOWED_ORIGINS','https://menu.example.test');
- const signupBody={code:rid,name:'Prueba',email:'client@example.test',month:2,day:29,consent:true,version:'v1',captcha:'captcha-test'};
+ const signupBody={code:rid,name:'Prueba',email:'client@example.test',month:2,day:29,consent:true,version:'v1',notice:{code:rid,purpose:'marketing',version:'v1',text:'Aviso'},captcha:'captcha-test'};
  const register=(overrides={})=>signup(new Request('https://db.example.test/signup',{method:'POST',headers:{origin:'https://menu.example.test','content-type':'application/json'},body:JSON.stringify({...signupBody,...overrides})}));
  let check={success:true,hostname:'menu.example.test',action:'marketing_signup'},captchaCalls=0,writes=[];
  globalThis.fetch=async (url,options)=>{
@@ -113,12 +113,13 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
   }
   assert.equal(url,'https://db.example.test/rest/v1/rpc/turnia_marketing_request');
   writes.push(JSON.parse(options.body));
+  if(writes.length>1)return new Response(null,{status:412});
   return Response.json(true);
  };
  env.set('TURNSTILE_SECRET_KEY','synthetic');
  assert.equal((await register()).status,503);
  env.set('TURNIA_MARKETING_CONFIRMATION_READY','true');
- for(const invalid of [{consent:false},{day:30},{day:null},{version:' '},{code:[rid]}]){
+ for(const invalid of [{consent:false},{notice:null},{notice:{...signupBody.notice,purpose:'booking'}},{day:30},{day:null},{version:' '},{code:[rid]}]){
   assert.equal((await register(invalid)).status,400);
  }
  assert.equal(captchaCalls,0);
@@ -128,7 +129,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
  }
  assert.equal(writes.length,0);
  assert.equal((await register()).status,202);
- assert.deepEqual(writes,[{p_code:rid,p_name:signupBody.name,p_email:signupBody.email,p_month:2,p_day:29,p_consent:true,p_version:'v1'}]);
+ assert.deepEqual(writes,[{p_code:rid,p_name:signupBody.name,p_email:signupBody.email,p_month:2,p_day:29,p_consent:true,p_version:'v1',p_notice:signupBody.notice}]);
+ assert.equal((await register()).status,412);
  console.log('PASS marketing signup: voluntary consent, leap day, CAPTCHA domain/action and no token forwarded to database.');
  console.log('PASS marketing Edge simulation: signed webhook, one-click opt-out, disabled gates, coupon approval, provider outcomes; no real network');
 })().catch(e=>{console.error(e);process.exitCode=1;});

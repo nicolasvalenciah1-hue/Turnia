@@ -11,6 +11,7 @@ export async function rpc(name:string,args:Record<string,unknown>={}){
  const role=env("SUPABASE_SERVICE_ROLE_KEY"),base=env("SUPABASE_URL");
  if(!role||!base)throw Error("configuration");
  const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:role,Authorization:"Bearer "+role,"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+ if(r.status===412&&name==="turnia_booking_guest_request")throw Error("notice_changed");
  if(!r.ok)throw Error("database");return await r.json();
 }
 const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};

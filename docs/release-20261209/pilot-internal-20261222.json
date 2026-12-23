@@ -1,16 +1,16 @@
 {
   "scope": "internal",
-  "fingerprint": "a6fd82e9738b25b7ec1ea92522d0b3bfe44374f8c8e058ab90a75296a963d7ab",
+  "fingerprint": "19c367f1ce7e2d9100ef31176a64fc6bc43be8a04c06621e9e4195e877c5f1eb",
   "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
   "payments": false,
   "checks": {
     "ci": {
-      "passed": true,
-      "evidence": "La revisión 3c57fd1 del piloto pasó GitHub Actions #373. Verificar la última revisión antes de publicar."
+      "passed": false,
+      "evidence": "Contrastar la ejecución asociada al nuevo SHA antes de publicar."
     },
     "hostedSQL": {
-      "passed": true,
-      "evidence": "evidence/seguridad-recuperacion-20261222.md · Las 16 migraciones iniciales se probaron en el piloto. Se agregó la revisión de diez funciones en el proyecto de Olivo."
+      "passed": false,
+      "evidence": "Repetir la verificación alojada de los avisos de reserva y registro en el club para esta versión."
     },
     "authRLS": {
       "passed": true,
@@ -55,8 +55,8 @@
       "evidence": "legal-borradores.md · pendiente de completar y validar por asesoría jurídica."
     },
     "rollback": {
-      "passed": true,
-      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se restauraron las filas y se revirtieron las 16 migraciones pendientes en aislamiento. También se revirtió la simulación de desvinculación de la cuenta de prueba."
+      "passed": false,
+      "evidence": "Repetir el ensayo con las 17 migraciones pendientes al preparar el lanzamiento. El ensayo anterior abarcó 16."
     },
     "disabledExternalServices": {
       "passed": false,

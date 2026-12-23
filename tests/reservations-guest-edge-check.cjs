@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  if(u.origin!=='https://db.example.test')throw Error('external network prohibited');
  if(u.pathname.endsWith('/turnia_booking_guest_config'))return Response.json({name:'Local',duration_minutes:90,advance_days:30,privacy_url:'https://turnia.test/privacy',captcha_site_key:'test'});
  if(u.pathname.endsWith('/turnia_booking_guest_slots'))return Response.json({slots:['2099-01-01T19:00'],duration_minutes:90});
- if(u.pathname.endsWith('/turnia_booking_guest_request'))return Response.json(requestOk);
+ if(u.pathname.endsWith('/turnia_booking_guest_request'))return requestOk===412?new Response(null,{status:412}):Response.json(requestOk);
  if(u.pathname.endsWith('/turnia_booking_guest_resend'))return Response.json(true);
  throw Error('unexpected endpoint');
  };
@@ -32,8 +32,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(calls.length,initialCalls);
  verified=false;assert.equal((await handler(req(slots))).status,400);assert(!calls.some(c=>c.url.endsWith('/turnia_booking_guest_slots')));
  verified=true;const available=await handler(req(slots));assert.equal(available.status,200);assert.deepEqual((await available.json()).slots,['2099-01-01T19:00']);
- action='booking_request';const booking={action:'request',guests:2,captcha:'synthetic',start:'2099-01-01T19:00',request_id,name:'Test',email:'test@example.test',privacy_ack:true};
+ action='booking_request';const booking={action:'request',guests:2,captcha:'synthetic',start:'2099-01-01T19:00',request_id,name:'Test',email:'test@example.test',privacy_ack:true,notice:{code,purpose:'booking',text:'Aviso'}};
  const beforeInvalid=calls.length;
+ assert.equal((await handler(req({...booking,notice:null}))).status,400);
+ assert.equal((await handler(req({...booking,notice:{...booking.notice,purpose:'marketing'}}))).status,400);
  assert.equal((await handler(req({...booking,privacy_ack:false}))).status,400);
  for(const start of ['2099-02-29T14:00','2099-04-31T15:00','2099-12-31T24:00','2099-01-01T14:60']){
   assert.equal((await handler(req({...booking,start}))).status,400);
@@ -41,6 +43,8 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(calls.length,beforeInvalid);
  const accepted=await handler(req(booking));assert.equal(accepted.status,202);assert.deepEqual(await accepted.json(),{received:true,confirmed:false});
  const sent=JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_guest_request')).at(-1).body);assert.equal(sent.p_request,request_id);assert.equal(sent.p_email,'test@example.test');assert(!('captcha' in sent));
+ assert.deepEqual(sent.p_notice,booking.notice);
+ requestOk=412;assert.equal((await handler(req(booking))).status,412);
  requestOk=false;assert.equal((await handler(req(booking))).status,409);
  const resend={action:'resend',request_id,email:'test@example.test',captcha:'synthetic'};
  assert.equal((await handler(req(resend))).status,400,'Wrong CAPTCHA action');

@@ -26,10 +26,10 @@ begin
       privacy_url='https://example.test/privacy',captcha_site_key='synthetic-test-site-key'
       where restaurant_id=rid returning request_code into strict code;
     for i in 1..2 loop
-      if public.turnia_booking_guest_request(code,target,'Visita','guest@example.test',2,local_start) is not true then
+      if public.turnia_booking_guest_request(code,target,'Visita','guest@example.test',2,local_start,public.turnia_booking_guest_config(code)->'notice') is not true then
         raise exception 'Identical request was lost'; end if;
     end loop;
-    if public.turnia_booking_guest_request(code,target,'Visita','guest@example.test',2,local_start+interval '1 hour') is not false then
+    if public.turnia_booking_guest_request(code,target,'Visita','guest@example.test',2,local_start+interval '1 hour',public.turnia_booking_guest_config(code)->'notice') is not false then
       raise exception 'Changed time was accepted'; end if;
     if (select count(*) from propina_private.turnia_booking_requests q
         join propina_private.turnia_booking_mail_queue m on m.request_id=q.id and m.restaurant_id=q.restaurant_id

@@ -10,6 +10,9 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant insert,select,update,delete on storage.objects to authenticated;
  create table propina_private.turnia_worker_teams(restaurant_id uuid);`);
  for(const f of ['20261013212424_special_tips_atomic_closure.sql','20261127230632_turnia_digital_menu.sql','20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261214140000_menu_subcategories.sql','20261215150000_booking_reception.sql','20261216213000_booking_request_retries.sql','20261216220000_shared_mail_budget.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+ // Match the hosted service role and the original application baseline.
+ await db.exec('grant usage on schema propina_private to service_role');
+ await db.exec(fs.readFileSync('supabase/migrations/20261223053500_guest_notice_receipts.sql','utf8'));
  const owner=uuid(),admin=uuid(),viewer=uuid(),other=uuid(),r=uuid(),r2=uuid();
  for(const id of [owner,admin,viewer,other])await db.query('insert into auth.users values($1,now())',[id]);
  for(const [rid,uid] of [[r,owner],[r2,other]])await db.query("insert into propina_restaurants(id,owner_id,name) values($1,$2,'Sintético')",[rid,uid]);
@@ -154,13 +157,26 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  await o.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(Array.from({length:7},()=>[[720,1320]]))]);
  const guestCode=await val(db,"update propina_private.turnia_booking_settings set requests_enabled=true,transactional_mail_enabled=true,privacy_url='https://example.test/privacy',captcha_site_key='test-key' where restaurant_id=$1 returning request_code value",[r2]);
  const publicId=uuid();
- const submitGuest=(client,hour)=>val(client,"select turnia_booking_guest_request($1,$2,'Persona','guest@example.test',2,$3) value",[guestCode,publicId,day+'T'+hour]);
+ const getNotice=async()=>await val(svc1,"select turnia_booking_guest_config($1)->'notice' value",[guestCode]);
+ const bookingNotice=await getNotice();
+ assert.equal(bookingNotice.purpose,'booking');
+ const send=(c,n)=>val(c,"select turnia_booking_guest_request($1,$2,'Persona','guest@example.test',2,$3,$4) value",[guestCode,publicId,day+'T15:00',n]);
+ for(const n of [null,{...bookingNotice,text:'Otro'}, {...bookingNotice,purpose:'marketing'}]){
+  await assert.rejects(()=>send(svc1,n),{code:'PT412'});
+ }
+ await assert.rejects(()=>send(v,bookingNotice),{code:'42501'});
+ await db.query("update propina_private.turnia_booking_settings set privacy_version='2' where restaurant_id=$1",[r2]);
+ await assert.rejects(()=>send(svc1,bookingNotice),{code:'PT412'});
+ assert.equal(await val(db,'select count(*)::int value from propina_private.turnia_booking_requests where request_id=$1',[publicId]),0);
+ const currentNotice=await getNotice();
+ const submitGuest=(client,hour)=>val(client,"select turnia_booking_guest_request($1,$2,'Persona','guest@example.test',2,$3,$4) value",[guestCode,publicId,day+'T'+hour,currentNotice]);
  const raced=await Promise.all([submitGuest(svc1,'15:00'),submitGuest(svc2,'16:00')]);
  assert.equal(raced.filter(Boolean).length,1);
  const savedHour=raced[0]?'15:00':'16:00';
  assert.deepEqual(await Promise.all([submitGuest(svc1,savedHour),submitGuest(svc2,savedHour)]),[true,true]);
  assert.equal(await val(db,"select count(*)::int value from propina_private.turnia_booking_requests q join propina_private.turnia_booking_mail_queue m on m.request_id=q.id and m.restaurant_id=q.restaurant_id where q.restaurant_id=$1 and q.request_id=$2 and m.kind='verify' and q.local_start=$3",[r2,publicId,day+'T'+savedHour]),1);
  console.log('PASS PostgreSQL guest retry: conflicting hours rejected, identical retries share a single verification job.');
+ assert.deepEqual(await val(db,'select notice_snapshot value from propina_private.turnia_booking_requests where request_id=$1',[publicId]),currentNotice);
  const nextBooking=c=>val(c,'select turnia_booking_mail_claim($1) value',[r2]);
  const ownerUsage=c=>val(c,'select turnia_owner_mail_usage() value');
  const principal=uuid();
@@ -255,6 +271,27 @@ const {NativeDatabase}=require('./helpers/database.cjs'),fs=require('node:fs'),a
  assert.equal(current.confirmed_contacts,0);assert(current.upcoming.every(x=>x.recipients===0));
  assert(!JSON.stringify(current).includes('@example.test'));
  console.log('PASS PostgreSQL Marketing: two-tenant quota race, rolling limits, welcome opt-out, birthday coupon once and suppression.');
+ await db.exec('begin');
+ try{
+  const menu=await val(db,`update propina_private.turnia_menus set published='{"name":"Local QA"}' where restaurant_id=$1 returning public_code value`,[r]);
+  await db.query("update propina_private.turnia_marketing_settings set enabled=true,consent_version='new-test' where restaurant_id=$1",[r]);
+  const read=async()=>val(db,"select turnia_marketing_config($1)->'notice' value",[menu]);
+  const first=await read();assert.equal(first.purpose,'marketing');
+  const signup=(c,n)=>val(c,"select turnia_marketing_request($1,'Prueba','receipt@example.test',null,null,true,'new-test',$2) value",[menu,n]);
+  await db.query("update propina_private.turnia_marketing_settings set privacy_url='https://example.test/new' where restaurant_id=$1",[r]);
+  await db.exec('savepoint outdated');
+  await assert.rejects(()=>signup(db,first),{code:'PT412'});
+  await db.exec('rollback to savepoint outdated');
+  const fresh=await read();
+  await db.exec('set local role service_role');
+  assert.equal(await signup(db,fresh),true);
+  assert.equal(await signup(db,fresh),true);
+  await db.exec('reset role');
+  const receipts=await db.query("select e.notice_snapshot from propina_private.turnia_marketing_consent_events e join propina_private.turnia_marketing_contacts c on e.contact_id=c.id where c.email='receipt@example.test'");
+  assert.deepEqual(receipts.rows,[{notice_snapshot:fresh}]);
+  await assert.rejects(()=>signup(v,fresh),{code:'42501'});
+  console.log('PASS guest privacy receipts: changed versions and URLs, tampered notices, role limits and duplicate delivery.');
+ }finally{await db.exec('rollback');}
  await db.exec('set role anon');assert.equal((await db.query("select has_schema_privilege(current_user,'propina_private','usage') allowed")).rows[0].allowed,false);await db.exec('reset role');
  console.log('PASS PostgreSQL combined release: real menu permissions, cross-tenant denial, concurrent booking exclusion, concurrent idempotency single coupon redemption and concurrent review revision protection. Synthetic auth/storage, no hosted services.');
  }finally{await Promise.all(connections.map(c=>c.end()));await db.close();}

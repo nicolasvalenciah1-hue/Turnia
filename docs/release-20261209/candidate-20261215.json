@@ -16,7 +16,8 @@
     "supabase/migrations/20261217174000_membership_requests.sql",
     "supabase/migrations/20261217190000_plan_review_operations.sql",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql",
-    "supabase/migrations/20261222214000_private_rpc_implementations.sql"
+    "supabase/migrations/20261222214000_private_rpc_implementations.sql",
+    "supabase/migrations/20261223053500_guest_notice_receipts.sql"
   ],
   "pendingEdge": [
     "turnia-booking-guest",
@@ -31,7 +32,7 @@
   ],
   "sha256": {
     "dist/app.js": "dbedba6b260237e7caac660709fdd95b12901dd283f5eb16379a515cf7901245",
-    "dist/carta.html": "03f46e33661779984bb817236175922d149905f549e9d4c8f853beb987f4df8c",
+    "dist/carta.html": "4097fdd699f68371240c8de0bb5d079f321c24450dc39c8704cf334e1c08ffd9",
     "dist/carta.js": "eb5415b5e90fa2787ce5346904dc988704801238dccd30e9e8c532f1ab4e3a06",
     "dist/comprobar-vendedor.html": "35a7deb72896381e6ba3ab0168fcf7d3eba2afc9e079f41a09e409dc3fb36b02",
     "dist/comprobar-vendedor.js": "46df6248713a32a098acbbf60169a95d5fb5a1260c6d7ab067364de1b9e95c1a",
@@ -46,7 +47,7 @@
     "dist/marketing-admin.js": "79a5cde7d0194673b236d12f7ece6db36866ebca2463661d9cc6ff367676224f",
     "dist/marketing-campaigns.js": "e2bae3494da24b30001dbca2dc80333c3c54dd54d582db1c7b1932c345bb1be7",
     "dist/marketing-coupons.js": "00b8a8c121f34b75af2f5fc239df93b22669e3b3fe04d0f417d7442c748177f3",
-    "dist/marketing-guest.js": "e3cba7845631bf30b0966bbb62fb926bc9ff68d9806641103642496b17fd3f66",
+    "dist/marketing-guest.js": "65109ada3a93925df2356bcc30d0068f28936c39de3f14711cfb8b52ba88c2ed",
     "dist/marketing-hub.css": "dde375549afeb3623ebd0f84bbe97aca986b206111410d575f447e0c2defc4e0",
     "dist/marketing-preferences.js": "a7b23bad70e3449556ef6162b35a74720f4957abaa2e23beb45d599687694dcb",
     "dist/marketing-preferencias.html": "6a88072bf2262b5e426bc8b060ec2f5fd6bcac15a17186059548f07198ba7245",
@@ -62,11 +63,11 @@
     "dist/registro.js": "60f5370a316bdceaa0844c266d7a1ceb2af0c00c52c22271ad3a9acd3fdac068",
     "dist/reservar-pago-prueba.html": "27325782575fadf6e8dc190704f217e62bb741b812f64c3ad2e7c973e457e9be",
     "dist/reservar-preferencias.html": "df234a975a2468fa455518304f9d18830fd3ed2b3e6f0eba2b60079c76127cd1",
-    "dist/reservar.html": "a526babc8545269e73ef97f678df1f6b1d84fcdca1a8b18a832f4b62bf853b80",
+    "dist/reservar.html": "8796af2bb0d944adb3c2433b5177adfda540ae4e261c968a51154a441c80c4f2",
     "dist/reservations-admin.js": "da3259849e3837f9946c551c2767527446bdf60f3387f5b0c7a077e3d2b384fa",
     "dist/reservations-extras.js": "13c540e36aa90b6f798722f0fcb469df0267f10bbbe78a0ad051be15483e36a0",
     "dist/reservations-guest.css": "5aa48a5ef922209f54d39d78c29d80e91245ca8e39ceeb6a9e7b724cd822a7ca",
-    "dist/reservations-guest.js": "6351730e107b39c49f692048e7bdcce93c26a4e261e5af6432d6c75d5c5fd0c5",
+    "dist/reservations-guest.js": "504067e8cd30b0e96b7779d777c17df4792ff8a970281c356eead26f31216b2c",
     "dist/reservations-operations.js": "7eb8d56eeb3ee04d485f6f2f7923c2f30b2d538191f37f645cc3812274f17961",
     "dist/reservations-preferences.js": "9fd6d68fe13b1a8721aa1e3e6d9fbaa3a421c1aa160fc3159c4146e716842fca",
     "dist/reservations-schedule.js": "ebf8339be7be07b9f99899478ec6fea97561427474ec8ed3d9805fa6b094bb21",
@@ -81,8 +82,8 @@
     "package.json": "bb3b08995f1b7d9091e7bf35ad8057aaa85b7faf344d235f97a39f32915c3db2",
     "render.yaml": "cf7405880e9c2783714f2b3ec8ef5f4c0188482750abe40e2ce2d992f23a9de7",
     "supabase/functions/_shared/booking-mercadopago-sandbox.ts": "f12c82784c7f09355956218451a42e5b93550c87ebdbb2e3dcdd10a18b15ae59",
-    "supabase/functions/_shared/marketing-mail.ts": "ed703b9998991d5a159516e196db9187f09690ebf13f98cb2cd6e22acc08138e",
-    "supabase/functions/turnia-booking-guest/index.ts": "1d9c9e4d369980ac0d8ee3db1f44d434a97f23fc4c6d3520f349732e302d4c99",
+    "supabase/functions/_shared/marketing-mail.ts": "64565357189ffa120463deec8ca9718505bc4dd2e15d32d96ad6bac98223ad54",
+    "supabase/functions/turnia-booking-guest/index.ts": "a9a6241aa12e775ca7e61e01dad8498e1d49efbaf76c5a2c361fba4d7285da63",
     "supabase/functions/turnia-booking-mail-worker/index.ts": "1fb2b92764f02541eed940b8762084fc07015963a734b61f8afb3ac68e859df3",
     "supabase/functions/turnia-booking-preferences/index.ts": "1604d030e2af1b2f053ed0de30861698f9ac66cb289ad7cf586f09c54979fb9f",
     "supabase/functions/turnia-inspect-test-subscription/index.ts": "23ded7a121360439507348980ade67454c2efaaec6b1b4cb30f179e9596b3185",
@@ -92,7 +93,7 @@
     "supabase/functions/turnia-marketing-one-click/index.ts": "7a789328640c42203d46bf148b2c111e69501e9331b4ca545139fc53578623b9",
     "supabase/functions/turnia-marketing-preferences/index.ts": "8038d4ed4a9348f61431303c807c36b2aede8c4f73af63256168ba742cc171f3",
     "supabase/functions/turnia-marketing-promo-worker/index.ts": "80f0c1a0b5f1e2d0f932ccf3a594f9f558ac7c8a48d6598957fc4b23eec5561d",
-    "supabase/functions/turnia-marketing-signup/index.ts": "3064c62262ee88b82053e784447ffab614d6fc3656a5a0d54fe0f27a2ddca02e",
+    "supabase/functions/turnia-marketing-signup/index.ts": "73f1c84b089193acc77cb2fed178bcdee327b8165340ba434f7f99f99e030219",
     "supabase/functions/turnia-sandbox-checkout/index.ts": "888da5e0bc2d3ecb99c3b29fa79f50254ed58bc4b3f145a1d543f98531d9deae",
     "supabase/functions/turnia-sandbox-preflight/index.ts": "3133f02a45a68c56f9f67fe9a8e7975ed16d680b95fac5505eec46bc61512c68",
     "supabase/functions/turnia-support-drain/index.ts": "824d76a8f7704c2743061f565d01d5b21be9b2428984b568ef17b4b312b5536b",
@@ -147,10 +148,11 @@
     "supabase/migrations/20261217174000_membership_requests.sql": "9a1ecaa3a6f2de164057e197495a3c86dabfe51ed600cffe667cade9f3c1a00a",
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6",
-    "supabase/migrations/20261222214000_private_rpc_implementations.sql": "64572599ea25ade160a1ffdc1ddeafe8ce4349c753605fb81d013b495a8cdc29"
+    "supabase/migrations/20261222214000_private_rpc_implementations.sql": "64572599ea25ade160a1ffdc1ddeafe8ce4349c753605fb81d013b495a8cdc29",
+    "supabase/migrations/20261223053500_guest_notice_receipts.sql": "99d58f4555b8fa1ce4a04dd216f88c9a23d9e2cbd6d842943aa45ee51e03ceba"
   },
-  "candidate_base": "2f24015dc83265943bbd34e3a39eeebc390101a8",
-  "candidate_note": "La carta ya incluye subcategorías. La revisión de permisos se aplica al final en pruebas. Producción sigue separada.",
+  "candidate_base": "fc3cc2ccc2fe3fcbd5ad83cdeea037467c5b6106",
+  "candidate_note": "La carta ya incluye subcategorías. El último cambio requiere actualizar juntos la base, los formularios y las dos funciones de entrada sin abrir la captación pública.",
   "appliedSQL": [
     "supabase/migrations/20261214140000_menu_subcategories.sql"
   ]

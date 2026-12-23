@@ -29,13 +29,15 @@ Deno.serve(async(req:Request)=>{
   if(!b||typeof b!=="object"||typeof b.code!=="string"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.code||""))||
    typeof b.name!=="string"||b.name.trim().length<1||b.name.length>100||
    typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()))||
-   b.consent!==true||typeof b.version!=="string"||!b.version.trim()||b.version.length>100||typeof b.captcha!=="string"||b.captcha.length<1||b.captcha.length>2048)return reply(400);
+   b.consent!==true||b.notice?.purpose!=="marketing"||b.notice.code!==b.code.toLowerCase()||b.notice.version!==b.version||
+   typeof b.notice.text!=="string"||!b.notice.text.trim()||typeof b.version!=="string"||!b.version.trim()||b.version.length>100||typeof b.captcha!=="string"||b.captcha.length<1||b.captcha.length>2048)return reply(400);
   if(!((b.month===null&&b.day===null)||(Number.isInteger(b.month)&&Number.isInteger(b.day)&&b.month>=1&&b.month<=12&&b.day>=1&&b.day<=[31,29,31,30,31,30,31,31,30,31,30,31][b.month-1])))return reply(400);
   const captcha=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:b.captcha}),signal:AbortSignal.timeout(8000)});
   if(!captcha.ok)return reply(503);
   const verification=await captcha.json();
   if(verification.success!==true||verification.hostname!==new URL(origin).hostname||verification.action!=="marketing_signup")return reply(400);
-  const result=await fetch(base+"/rest/v1/rpc/turnia_marketing_request",{method:"POST",headers:{apikey:role,Authorization:"Bearer "+role,"Content-Type":"application/json"},body:JSON.stringify({p_code:b.code,p_name:b.name,p_email:b.email,p_month:b.month,p_day:b.day,p_consent:true,p_version:b.version}),signal:AbortSignal.timeout(8000)});
+  const result=await fetch(base+"/rest/v1/rpc/turnia_marketing_request",{method:"POST",headers:{apikey:role,Authorization:"Bearer "+role,"Content-Type":"application/json"},body:JSON.stringify({p_code:b.code,p_name:b.name,p_email:b.email,p_month:b.month,p_day:b.day,p_consent:true,p_version:b.version,p_notice:b.notice}),signal:AbortSignal.timeout(8000)});
+  if(result.status===412)return reply(412);
   if(!result.ok)return reply(503);
   if(await result.json()!==true)return reply(400);
   return reply(202);

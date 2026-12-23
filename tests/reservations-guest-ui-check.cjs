@@ -17,7 +17,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   const b=JSON.parse(opts.body);
   calls.push(b);
   const result={
-   config:{name:'Local de prueba',privacy_url:'https://example.test/privacy',advance_days:30,captcha_site_key:'test'},
+   config:{notice:{code,purpose:'booking',restaurant:'Local de prueba',url:'https://example.test/privacy',version:'test',text:'Aviso de reserva'},name:'Local de prueba',privacy_url:'https://example.test/privacy',advance_days:30,captcha_site_key:'test'},
    slots:{duration_minutes:90,slots:[b.date+'T19:00',b.date+'T19:00',b.date+'T24:70','2001-01-01T10:00',null]},
    request:{received:true,confirmed:false}
   };
@@ -77,7 +77,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  await submit(request);
  assert.notEqual(calls[7].request_id,calls[5].request_id);
  assert.equal(calls[7].guests,3);
- assert.equal(calls[7].privacy_ack,true);
+ assert.equal(calls[7].privacy_ack,true);assert.equal(calls[7].notice.text,$('bookingConsentText').textContent);
  assert(!('consent' in calls[7]));
  assert.equal($('bookingGuestResend').hidden,false);
  assert.match($('bookingGuestNotice').textContent,/espera la confirmación/);

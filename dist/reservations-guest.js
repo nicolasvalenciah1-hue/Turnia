@@ -24,7 +24,12 @@
  function resetRequest(){clearPrivacy();slots=[];selectedDate='';$('bookingReview').textContent='';request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();if(requestWidget!==undefined)window.turnstile.reset(requestWidget);}
  function toggle(v){busy=v;for(const form of [search,request])for(const el of form.querySelectorAll('input,select,button'))el.disabled=v;}
  async function init(){
- try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:'||privacy.username||privacy.password)throw Error('privacy');await waitCaptcha();
+ try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');
+ const n=cfg.notice;
+ if(n?.purpose!=='booking'||n.code!==code.toLowerCase()||n.restaurant!==cfg.name||n.url!==cfg.privacy_url||
+    typeof n.version!=='string'||!n.version.trim()||typeof n.text!=='string'||!n.text.trim())throw Error('notice');
+ $('bookingConsentText').textContent=n.text;
+ const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:'||privacy.username||privacy.password)throw Error('privacy');await waitCaptcha();
  $('bookingName').textContent=cfg.name;$('bookingPrivacy').href=privacy.href;
  if(typeof cfg.menu_code==='string'&&/^[0-9a-f-]{36}$/i.test(cfg.menu_code)){$('bookingMenuAnchor').href='carta.html?c='+encodeURIComponent(cfg.menu_code);$('bookingMenuLink').hidden=false;}
  const parts=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -70,12 +75,17 @@
   return;
  }
  try{
- const r=await api('request',{request_id:requestId,...details,privacy_ack:request.elements.privacy.checked,captcha:requestToken});
+ const r=await api('request',{request_id:requestId,...details,privacy_ack:request.elements.privacy.checked,notice:cfg.notice,captcha:requestToken});
  if(r.received!==true||r.confirmed!==false)throw Error('invalid');
  unresolved=null;lastRequest={request_id:requestId,email:details.email};request.reset();search.reset();content.hidden=true;resend.hidden=false;
  try{resendWidget=window.turnstile.render('#bookingResendCaptcha',{sitekey:cfg.captcha_site_key,size:captchaSize(),action:'booking_resend',callback:t=>resendToken=t,'expired-callback':()=>resendToken='','error-callback':()=>resendToken=''});}catch{resend.hidden=true;}
  say('Solicitud recibida para '+party+(party===1?' persona':' personas')+' el '+selectedDate.split('-').reverse().join('/')+' a las '+details.start.slice(11)+'. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
  catch(error){
+  if(error.message==='412'){
+   unresolved=null;resetRequest();request.reset();content.hidden=true;
+   say('El aviso de privacidad cambió. Recarga la página para leerlo antes de enviar una nueva solicitud.');
+   return;
+  }
   if(error.message==='409'){
    unresolved=null;resetRequest();
    say('No se pudo registrar la solicitud. Revisa tu correo si ya la enviaste y vuelve a buscar horarios. La reserva sigue sin confirmar.');

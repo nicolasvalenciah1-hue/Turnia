@@ -9,6 +9,9 @@ dist = pathlib.Path(__file__).resolve().parents[1] / 'dist'
 code = '11111111-1111-4111-8111-111111111111'
 config = dict(name='Café de la Plaza', privacy_url='https://example.test/privacy',
               captcha_site_key='fixture', advance_days=30, duration_minutes=90, consent_version='v1')
+def notice(purpose):
+    return dict(code=code,purpose=purpose,restaurant=config['name'],url=config['privacy_url'],
+                version='v1',text='He leído la política de privacidad de este restaurante y acepto el uso indicado.')
 headers = {'Access-Control-Allow-Origin': '*','Access-Control-Allow-Headers': 'content-type, apikey',
            'Access-Control-Allow-Methods': 'POST, OPTIONS'}
 
@@ -42,11 +45,11 @@ def check(browser, engine, width):
             if key == 'turnia_public_menu':
                 data = dict(name=config['name'], categories=[dict(id='c1',name='Platos de fondo',items=items)])
             elif key == 'turnia_marketing_config':
-                data = config if public else None
+                data = dict(config,notice=notice('marketing')) if public else None
             elif key == 'turnia_booking_link_for_menu':
                 data = code if public else None
             elif key == 'turnia-booking-guest':
-                data = {'config':config,'slots':dict(slots=[body.get('date','')+'T19:00']*2),
+                data = {'config':dict(config,notice=notice('booking')),'slots':dict(slots=[body.get('date','')+'T19:00']*2),
                         'request':dict(received=True,confirmed=False)}[body['action']]
             else:
                 raise AssertionError(key)
@@ -103,6 +106,7 @@ def check(browser, engine, width):
         assert 'espera la confirmación' in page.inner_text('#bookingGuestNotice')
         requested = [b for _,b in calls if b.get('action')=='request']
         assert len(requested)==1 and requested[0]['privacy_ack'] and 'consent' not in requested[0]
+        assert requested[0]['notice']==notice('booking')
         layout('sent')
         print('PASS',engine,browser.version,width,flush=True)
     finally:

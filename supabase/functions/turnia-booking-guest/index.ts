@@ -29,6 +29,7 @@ Deno.serve(async(req:Request)=>{
  }else{
   if(!uuid(b.request_id)||typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())))return reply(400);
   if(b.action==="request"&&(typeof b.name!=="string"||!b.name.trim()||b.name.length>100||b.privacy_ack!==true||
+   b.notice?.purpose!=="booking"||b.notice.code!==b.code.toLowerCase()||typeof b.notice.text!=="string"||!b.notice.text.trim()||
     typeof b.start!=="string"||!validDate(b.start.slice(0,10))||!/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.start.slice(10))))return reply(400);
  }
  const verification=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:b.captcha}),signal:AbortSignal.timeout(8000)});
@@ -41,7 +42,10 @@ Deno.serve(async(req:Request)=>{
  if(b.action==="slots"){
  const result=await rpc("turnia_booking_guest_slots",{p_code:b.code,p_date:b.date,p_guests:b.guests});return result?reply(200,result):reply(400);
  }
- const result=await rpc("turnia_booking_guest_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_email:b.email,p_guests:b.guests,p_start:b.start});
+ const result=await rpc("turnia_booking_guest_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_email:b.email,p_guests:b.guests,p_start:b.start,p_notice:b.notice});
  return result===true?reply(202,{received:true,confirmed:false}):reply(409,{received:false});
- }catch{return reply(503);}
+ }catch(error){
+  if(error instanceof Error&&error.message==="notice_changed")return reply(412,{received:false});
+  return reply(503);
+ }
 });

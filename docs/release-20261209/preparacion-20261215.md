@@ -1,4 +1,14 @@
-# Turnia · Control de lanzamiento del 15 de diciembre de 2026
+# Turnia · Control de lanzamiento
+
+## 23 de diciembre de 2026
+
+La versión incorpora 17 migraciones pendientes de producción. La última vincula cada solicitud de reserva o de inscripción al texto mostrado, local, finalidad, enlace y versión. Un cambio de aviso exige revisarlo de nuevo. Los registros históricos quedan intactos. Recibir una solicitud de inscripción no autoriza el envío de campañas. Sigue vigente el paso de confirmación por correo.
+
+Para cambiar el contenido de una política aunque se conserve la URL, actualizar también `privacy_version` en Reservas o `consent_version` en Marketing. Conservar cada versión del documento enlazado. El registro guarda el texto breve del formulario y el enlace, no una copia del documento externo.
+
+Con ambos formularios cerrados, aplicar la migración, actualizar las funciones de entrada y después el cliente. Comprobar en aislamiento el rechazo de avisos antiguos, las bajas, los reintentos y el estado de las colas. Mantener desactivada la captación hasta validar los proveedores, textos y recuperación. Si falla la actualización, conservar los formularios cerrados y los comprobantes existentes.
+
+## Historial de diciembre
 
 **Actualización del 22 de diciembre.** La [carta se publicó por separado](evidence/carta-publicada-20261222.md). El [control de seguridad y recuperación](evidence/seguridad-recuperacion-20261222.md) incluye la nueva migración de permisos. El manifiesto actualizado identifica las 16 migraciones pendientes. Las cifras y la versión del 15 que siguen son históricas.
 

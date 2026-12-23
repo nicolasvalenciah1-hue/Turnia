@@ -19,11 +19,11 @@ begin
     update propina_private.turnia_marketing_settings set enabled=true,consent_version='qa22',
       coupons_enabled=true,privacy_url='https://example.test/privacy',captcha_site_key='synthetic-test-site-key'
       where restaurant_id=rid;
-    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,false,'qa22') is not false then
+    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,false,'qa22',public.turnia_marketing_config(menu)->'notice') is not false then
       raise exception 'Missing consent'; end if;
-    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,true,'obsolete') is not false then
+    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,true,'obsolete',public.turnia_marketing_config(menu)->'notice') is not false then
       raise exception 'Stale consent'; end if;
-    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,true,'qa22') is not true then
+    if public.turnia_marketing_request(menu,'Visita','guest@example.test',2::smallint,28::smallint,true,'qa22',public.turnia_marketing_config(menu)->'notice') is not true then
       raise exception 'Consent rejected'; end if;
     insert into propina_private.turnia_mail_budget(per_minute,per_day,per_31_days,promo_per_day) values(2,10,20,5);
     job:=public.turnia_confirmation_claim();
