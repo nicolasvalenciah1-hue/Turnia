@@ -149,7 +149,7 @@
     "supabase/migrations/20261217190000_plan_review_operations.sql": "22e43a09dfdda465a2549520a32c4feb0fb28f27f731e4e6b3a7a5cccf26a0df",
     "supabase/migrations/20261222052000_pilot_access_indexes.sql": "76358fd9cac1c3bfb9337f8c79885786ec29f3fd0fce7e55666de307942eeea6",
     "supabase/migrations/20261222214000_private_rpc_implementations.sql": "64572599ea25ade160a1ffdc1ddeafe8ce4349c753605fb81d013b495a8cdc29",
-    "supabase/migrations/20261223053500_guest_notice_receipts.sql": "99d58f4555b8fa1ce4a04dd216f88c9a23d9e2cbd6d842943aa45ee51e03ceba"
+    "supabase/migrations/20261223053500_guest_notice_receipts.sql": "ffed828ac518339dc34c012aa15fbc2c711b1c6b8e2a08ee94577673977ea681"
   },
   "candidate_base": "fc3cc2ccc2fe3fcbd5ad83cdeea037467c5b6106",
   "candidate_note": "La carta ya incluye subcategorías. El último cambio requiere actualizar juntos la base, los formularios y las dos funciones de entrada sin abrir la captación pública.",

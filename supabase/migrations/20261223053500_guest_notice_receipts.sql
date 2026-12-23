@@ -90,8 +90,11 @@ begin
 end
 $$;
 
-drop function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text);
-drop function public.turnia_booking_guest_request(uuid,uuid,text,text,integer,timestamp);
+-- Preserve the old definitions for a controlled rollback outside the API.
+alter function public.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text) set schema propina_private;
+alter function public.turnia_booking_guest_request(uuid,uuid,text,text,integer,timestamp) set schema propina_private;
+revoke execute on function propina_private.turnia_marketing_request(uuid,text,text,smallint,smallint,boolean,text),
+ propina_private.turnia_booking_guest_request(uuid,uuid,text,text,integer,timestamp) from public,anon,authenticated,service_role;
 revoke execute on function turnia_marketing_public.request_registration(uuid,text,text,smallint,smallint,boolean,text),
  turnia_reservations_public.request(uuid,uuid,text,text,integer,timestamp) from public,anon,authenticated,service_role;
 create function public.turnia_booking_guest_request(p_code uuid,p_request uuid,p_name text,p_email text,p_guests integer,p_start timestamp,p_notice jsonb)
