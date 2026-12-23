@@ -5,12 +5,12 @@
   "payments": false,
   "checks": {
     "ci": {
-      "passed": false,
-      "evidence": "Contrastar la ejecución asociada al nuevo SHA antes de publicar."
+      "passed": true,
+      "evidence": "GitHub Actions #378 aprobó la versión 6097371 desplegada en el piloto. Comprobar la última revisión antes de publicar."
     },
     "hostedSQL": {
-      "passed": false,
-      "evidence": "Repetir la verificación alojada de los avisos de reserva y registro en el club para esta versión."
+      "passed": true,
+      "evidence": "evidence/avisos-20261223.md · Supabase registró guest_notice_receipts después de las otras 17 migraciones del piloto. Se rechazaron dos avisos obsoletos y se probó la repetición de ambas solicitudes."
     },
     "authRLS": {
       "passed": true,
