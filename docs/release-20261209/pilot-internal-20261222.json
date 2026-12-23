@@ -5,8 +5,8 @@
   "payments": false,
   "checks": {
     "ci": {
-      "passed": false,
-      "evidence": "Comprobar el resultado de GitHub Actions del cambio de confirmación y de la revisión final antes de publicar."
+      "passed": true,
+      "evidence": "La revisión 7c81cc6 del piloto pasó GitHub Actions #380. Contrastar el SHA antes de publicar."
     },
     "hostedSQL": {
       "passed": true,
@@ -72,7 +72,7 @@
     },
     "tipReconciliation": {
       "passed": false,
-      "evidence": "evidence/qr-conciliacion-20261222.md · El reparto histórico por trabajador y los fondos publicados cuadran. Solo hubo cierres especiales de ensayo. Falta el contraste de la ventana de publicación y la conformidad operativa."
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Se cotejaron los repartos en ambos entornos. Solo existen cierres especiales en el piloto. Repetir en la ventana de publicación y obtener la conformidad operativa."
     },
     "authorization": {
       "passed": false,

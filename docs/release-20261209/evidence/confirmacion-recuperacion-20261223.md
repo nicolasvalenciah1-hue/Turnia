@@ -29,3 +29,9 @@ El respaldo cifrado del día 22 coincidió con las 34 comparaciones de producci�
 El ensayo completo devuelve 1 por la identidad de prueba y un intento de pago de sandbox pendiente. La simulación de desvinculación conserva el intento pendiente. No se alteraron pagos ni usuarios de producción. Los controles de reversión y de apertura comercial son independientes.
 
 Siguen pendientes la comprobación integral de la recuperación gestionada, el respaldo en la ventana de salida, la revisión de los textos y el contraste operativo. Actualizar las evidencias con cada cambio de versión. La aceptación de un aviso de reserva no concede permisos de publicidad.
+
+## Verificación del despliegue de prueba
+
+La [ejecución 380](https://github.com/nicolasvalenciah1-hue/Turnia/actions/runs/51343111795) aprobó [la revisión del piloto](https://github.com/nicolasvalenciah1-hue/Turnia/commit/7c81cc66b59aa0ffece94c62b13ad0fa877797fa). Render informó que esa revisión estaba activa en Olivo. Se descargaron la página de preferencias, su controlador y la hoja de estilos, y se verificaron las tres huellas frente al manifiesto del despliegue. En Chromium se probaron la confirmación rechazada, la confirmación aceptada y la baja con respuestas simuladas en anchos de 320, 390 y 1440 píxeles. Abrir el enlace no envió solicitudes de cambio.
+
+El cotejo de propinas en ambos proyectos coincidió en los repartos, beneficiarios y pagos registrados. Los cierres especiales solo se pudieron contrastar en Olivo. La versión pública de Render continuó en `c5c5bd0`.
