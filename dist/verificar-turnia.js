@@ -58,6 +58,15 @@
       status.textContent='Ambas verificaciones fueron aceptadas por el servidor.';
       start.textContent='Repetir prueba';
       start.hidden=false;
+    },state=>{
+      if(consumed)return;
+      if(state==='failed'){
+        show(id,'Sin validar','error');
+        status.textContent=name+' · La prueba se detuvo antes de enviar la respuesta al servidor.';
+      }else{
+        show(id,'En curso','busy');
+        status.textContent='Verificando · '+name;
+      }
     });
   }
   start.addEventListener('click',run);
