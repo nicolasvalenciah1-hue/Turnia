@@ -102,7 +102,8 @@ const bookingStaffEditor=window.TurniaBookingStaff?.create({root:$('bookingStaff
 const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),manualOnly:true,rpc:call,onSessionError:bookingSessionError});
 const scheduleEditor=window.TurniaBookingSchedule?.create({root:$('reservationsSchedule'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
 const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:bookingSessionError,onChange:()=>reservationsEditor?.open(true)});
-const titles = {reservations:'Reservas',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
+const campaignEditor=window.TurniaCampaigns?.create({root:$('campaigns'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+const titles = {campaigns:'Marketing',reservations:'Reservas',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
     : !$('restaurantSetup').classList.contains('hide') ? $('setupMessage')
@@ -151,7 +152,7 @@ let navigationVersion=0;
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
-  if (name==='menu' && (!canEdit() || teamSpace)) name='home';
+  if (['menu','campaigns'].includes(name) && (!canEdit() || teamSpace)) name='home';
   if(name==='reservations'&&((!canEdit()&&!canUseReception())||teamSpace))name='access';
   if (personalOnly() && !['mytips','access','support',...(canUseReception()?['reservations']:[])].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
@@ -172,12 +173,15 @@ function setTab(name) {
   if (name === 'notifications') void loadOwnerNotifications();
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
+  if (name === 'campaigns') void campaignEditor?.open();
   if (name === 'reservations') { if (!canEdit()) void bookingStaffEditor?.open(); void reservationsEditor?.open(true); void scheduleEditor?.open(); void operationsEditor?.open(); }
   renderTour();
 }
 function updatePermissions() {
   const editing = canEdit() && !loadingData;
   $('menuNav').classList.toggle('hide',!canEdit()||teamSpace);
+  $('marketingNav').classList.toggle('hide',!canEdit()||teamSpace||personalOnly());
+  campaignEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace&&!personalOnly()});
   menuEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   $('reservationsNav')?.classList.toggle('hide',(!canEdit()&&!canUseReception())||teamSpace||(personalOnly()&&!canUseReception()));
   reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
@@ -289,6 +293,7 @@ function setSettingsStatus(text, kind = 'success') {
 }
 function resetData() {
   menuEditor?.reset();
+  campaignEditor?.reset();
   receptionAccess={}; bookingStaffEditor?.reset(); reservationsEditor?.reset(); scheduleEditor?.reset(); operationsEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;

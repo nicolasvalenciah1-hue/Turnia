@@ -507,3 +507,13 @@
 #roomPlan .floor-info ul{padding-inline-start:18px}
 #roomPlan .floor-info button{min-height:44px}
 
+
+#campaigns .grid>*,#campaigns fieldset,#campaigns .panel{min-width:0;overflow-wrap:anywhere}
+#campaigns fieldset{padding:0;border:0;margin:0}
+#campaigns label{display:block;margin:12px 0}
+#campaigns textarea{width:100%;min-height:135px;font:inherit;resize:vertical}
+#campaigns :is(input,textarea,select){min-width:0;max-width:100%}
+#campaigns button{margin:5px 0;white-space:normal}
+#campaignPreview{padding:18px;border:1px solid #d4e2df;border-radius:14px;background:white;color:#182e39}
+#campaignPreview p{overflow-wrap:anywhere}
+@media(max-width:750px){#campaigns .grid.two{grid-template-columns:minmax(0,1fr)}#campaigns input,#campaigns textarea,#campaigns select{font-size:16px}}

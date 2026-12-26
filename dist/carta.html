@@ -13,6 +13,24 @@
 <button id="menuRetry" type="button" class="menu-retry" hidden>Volver a cargar</button>
 <div id="publicMenu" hidden>
 <header id="publicMenuHeader" class="menu-hero"></header>
+<p id="menuBookingLink" hidden><a href="#" id="menuBookingAnchor" class="menu-reserve-link">Solicitar una reserva</a></p>
+<section id="marketingClub" class="marketing-club" hidden aria-labelledby="marketingTitle">
+ <button id="marketingSkip" type="button" class="menu-retry">Continuar sin registrarme</button>
+ <p class="menu-eyebrow">CLUB DE BENEFICIOS</p>
+ <h2 id="marketingTitle">Únete a nuestro club</h2>
+ <p>Recibe novedades, promociones y beneficios de cumpleaños de este restaurante.</p>
+ <form id="marketingForm">
+  <label>Nombre<input id="marketingName" name="name" autocomplete="given-name" maxlength="100" required></label>
+  <label>Correo electrónico<input id="marketingEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+  <fieldset><legend>Cumpleaños (opcional)</legend><p class="birthday-tip">Solo día y mes para beneficios de cumpleaños.</p><div class="marketing-birthday"><label>Día<input id="marketingDay" type="number" min="1" max="31" inputmode="numeric"></label><label>Mes<select id="marketingMonth"><option value="">Mes</option></select></label></div></fieldset>
+  <label class="marketing-consent"><input id="marketingConsent" autocomplete="off" type="checkbox" required><span id="marketingConsentText"></span></label>
+  <p><a id="marketingPrivacy" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
+  <div id="marketingCaptcha"></div>
+  <button id="marketingSubmit" type="submit" disabled>Unirme al club</button>
+ </form>
+ <p id="marketingStatus" role="status" aria-live="polite"></p>
+</section>
+<button id="marketingReopen" type="button" class="menu-retry" hidden>Unirme al club de beneficios</button>
 <div id="menuFilters" tabindex="-1" class="menu-filter-bar"><label class="menu-search-label" for="menuSearch">Buscar en la carta<input id="menuSearch" autocomplete="off" type="search" placeholder="¿Qué te gustaría probar?" maxlength="100"></label><button id="menuRefresh" type="button" class="menu-retry">Actualizar</button></div>
 <nav id="menuCategories" class="menu-pills" aria-label="Categorías de la carta"></nav>
 <div class="menu-refine">
@@ -27,5 +45,6 @@
 <footer class="menu-footer">Una buena elección empieza aquí. <a href="./">Turnia · Cada turno cuenta</a></footer>
 </main>
 <noscript>Activa JavaScript para consultar los productos y precios de esta carta.</noscript>
-<script src="menu-common.js?v=3"></script><script src="carta.js?v=carta-20261222"></script>
+<script src="menu-common.js?v=3"></script><script src="guest-verification.js?v=1"></script>
+<script src="marketing-guest.js?v=7"></script><script src="carta.js?v=filters-2"></script>
 </body></html>

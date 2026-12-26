@@ -1,0 +1,76 @@
+'use strict';
+(()=>{
+ let loader;
+ function load(){
+  if(typeof window.turnstile?.render==='function')return Promise.resolve();
+  if(loader)return loader;
+  loader=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   const timer=setTimeout(fail,12000);
+   function fail(){
+    clearTimeout(timer);script.onerror=script.onload=null;script.remove();loader=null;
+    reject(Error('verification unavailable'));
+   }
+   script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+   script.async=true;script.onerror=fail;
+   script.onload=()=>{
+    if(typeof window.turnstile?.render!=='function'){fail();return;}
+    clearTimeout(timer);loader=null;resolve();
+   };
+   document.head.append(script);
+  });
+  return loader;
+ }
+ function create(id,sitekey,action,update){
+  const host=document.getElementById(id);
+  let version=0,widget,timeout,disposed=false;
+  const status=document.createElement('p'),retry=document.createElement('button');
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  retry.type='button';retry.textContent='Reintentar verificación';retry.hidden=true;
+  retry.className='menu-retry';retry.dataset.verify=action;
+  host.after(status,retry);
+  function release(){
+   version++;clearTimeout(timeout);
+   if(widget!==undefined){try{window.turnstile.remove(widget);}catch{}widget=undefined;}
+   host.replaceChildren();
+  }
+  function show(message,canRetry){
+   status.hidden=!message;status.textContent=message;retry.hidden=!canRetry;
+  }
+  async function start(){
+   if(disposed)return;
+   release();update('');show('Verificando…',false);
+   const v=version;
+   function fail(message='No pudimos completar la verificación.'){
+    if(disposed||version!==v)return;
+    clearTimeout(timeout);version++;update('');show(message,true);
+   }
+   try{
+    if(!sitekey?.trim())throw Error('missing site key');
+    if(typeof window.turnstile?.render!=='function')await load();
+    if(disposed||version!==v)return;
+    timeout=setTimeout(()=>fail('La verificación tardó demasiado.'),90000);
+    widget=window.turnstile.render('#'+id,{
+     sitekey,action,size:host.clientWidth<305?'compact':'normal',retry:'never',
+     'refresh-expired':'manual','refresh-timeout':'manual',
+     callback:value=>{
+      if(disposed||v!==version)return;
+      if(typeof value!=='string'||!value.trim()||value.length>2048){fail();return;}
+      clearTimeout(timeout);update(value);show('',false);
+     },
+     'expired-callback':()=>fail('La verificación venció. Vuelve a verificar para continuar.'),
+     'timeout-callback':()=>fail('Se agotó el tiempo para verificar.'),
+     'error-callback':()=>{fail();return true;},
+     'unsupported-callback':()=>fail('Este navegador no admite la verificación. Prueba con otro navegador.')
+    });
+   }catch{fail('No se pudo cargar la verificación. Revisa tu conexión.');}
+  }
+  function remove(){
+   disposed=true;release();update('');retry.remove();status.remove();
+  }
+  retry.onclick=()=>void start();
+  void start();
+  return {reset:start,remove};
+ }
+ window.TurniaVerification={create};
+})();

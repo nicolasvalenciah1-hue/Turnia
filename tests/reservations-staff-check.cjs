@@ -33,7 +33,7 @@ const {app,flush}=require('./ui-check.cjs');
  a.d.querySelector('[data-tab="access"]').click();await flush();authorized=true;
  a.d.querySelector('#bookingStaffPanel [data-reception="reload"]').click();await flush();await flush();
  assert(!a.d.querySelector('#reservationsNav').classList.contains('hide'));
- assert(a.d.querySelector('#menuNav').classList.contains('hide'));assert(!a.d.querySelector('#marketingNav'));
+ assert(a.d.querySelector('#menuNav').classList.contains('hide'));assert(a.d.querySelector('#marketingNav').classList.contains('hide'));
  a.d.querySelector('#reservationsNav').click();await flush();await flush();
  assert(!a.d.querySelector('#reservations').classList.contains('hide'));
  assert(a.d.querySelector('[data-booking="new"]'));assert(!a.d.querySelector('[data-booking="new-room"]'));
