@@ -1,8 +1,12 @@
 # Turnia · Control de lanzamiento
 
+## 25 de diciembre de 2026
+
+La [agenda interna](evidence/reservas-internas-20261225.md) y la carta QR están en producción. El manifiesto actual reconoce siete archivos SQL ya aplicados. Quedan doce migraciones y nueve funciones para la entrega completa. Las cifras y revisiones anteriores son históricas. La salida comercial de #54 sigue pendiente.
+
 ## 23 de diciembre de 2026
 
-La versión incorpora 18 migraciones pendientes de producción. La [última revisión](evidence/confirmacion-recuperacion-20261223.md) vuelve a comprobar el aviso al confirmar por correo. La migración anterior vincula cada solicitud de reserva o de inscripción al texto mostrado, local, finalidad, enlace y versión. Un cambio de aviso exige revisarlo de nuevo. Los registros históricos quedan intactos. Recibir una solicitud de inscripción no autoriza el envío de campañas. Sigue vigente el paso de confirmación por correo.
+En esa fecha quedaban 18 migraciones pendientes de producción. La [última revisión](evidence/confirmacion-recuperacion-20261223.md) vuelve a comprobar el aviso al confirmar por correo. La migración anterior vincula cada solicitud de reserva o de inscripción al texto mostrado, local, finalidad, enlace y versión. Un cambio de aviso exige revisarlo de nuevo. Los registros históricos quedan intactos. Recibir una solicitud de inscripción no autoriza el envío de campañas. Sigue vigente el paso de confirmación por correo.
 
 Para cambiar el contenido de una política aunque se conserve la URL, actualizar también `privacy_version` en Reservas o `consent_version` en Marketing. Conservar cada versión del documento enlazado. El registro guarda el texto breve del formulario y el enlace, no una copia del documento externo.
 

@@ -1,16 +1,10 @@
 {
-  "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
+  "live": "559e70bcf37a9b13044ae7acc6dd434df9698c35",
   "pendingSQL": [
     "supabase/migrations/20261209040000_turnia_marketing_foundation.sql",
-    "supabase/migrations/20261209050000_turnia_reservations_foundation.sql",
-    "supabase/migrations/20261209140654_release_reservation_hardening.sql",
     "supabase/migrations/20261209194835_marketing_consent_recovery.sql",
     "supabase/migrations/20261209195211_marketing_review_console.sql",
-    "supabase/migrations/20261214043000_booking_floor.sql",
     "supabase/migrations/20261214051000_marketing_dispatch.sql",
-    "supabase/migrations/20261214130000_booking_notifications.sql",
-    "supabase/migrations/20261215150000_booking_reception.sql",
-    "supabase/migrations/20261216213000_booking_request_retries.sql",
     "supabase/migrations/20261216220000_shared_mail_budget.sql",
     "supabase/migrations/20261217163000_owner_memberships.sql",
     "supabase/migrations/20261217174000_membership_requests.sql",
@@ -156,6 +150,12 @@
   "candidate_base": "28536e98da0d45cb06ad2a30b5b5ddb463aec82e",
   "candidate_note": "La carta incluye subcategorías. La confirmación del club coteja el aviso que se mostró en la inscripción. Mantener la captación pública cerrada hasta validar los proveedores.",
   "appliedSQL": [
-    "supabase/migrations/20261214140000_menu_subcategories.sql"
+    "supabase/migrations/20261214140000_menu_subcategories.sql",
+    "supabase/migrations/20261209050000_turnia_reservations_foundation.sql",
+    "supabase/migrations/20261209140654_release_reservation_hardening.sql",
+    "supabase/migrations/20261214043000_booking_floor.sql",
+    "supabase/migrations/20261214130000_booking_notifications.sql",
+    "supabase/migrations/20261215150000_booking_reception.sql",
+    "supabase/migrations/20261216213000_booking_request_retries.sql"
   ]
 }

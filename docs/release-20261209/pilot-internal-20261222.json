@@ -1,7 +1,7 @@
 {
   "scope": "internal",
-  "fingerprint": "f16d463e7623a81e33caad7921f35bceac8e72635dfd898b49a8828e8b091eb0",
-  "live": "c5c5bd0900954e55ea50f1d0a5fbf9d3e5baab6c",
+  "fingerprint": "b2f0a8db9c26985de842512972a929efdedeb347a7a7cb5010187cfee9cab0c4",
+  "live": "559e70bcf37a9b13044ae7acc6dd434df9698c35",
   "payments": false,
   "checks": {
     "ci": {
@@ -22,7 +22,7 @@
     },
     "backup": {
       "passed": false,
-      "evidence": "evidence/confirmacion-recuperacion-20261223.md · El día 23 coincidieron las 34 comparaciones y las cuatro fotos del respaldo cifrado del día 22. Repetir el cotejo en la ventana de publicación."
+      "evidence": "evidence/reservas-internas-20261225.md · El respaldo del 25 se verificó con 53 comparaciones y cuatro fotos. Repetir el control al publicar la entrega completa."
     },
     "devices": {
       "passed": true,
@@ -56,15 +56,15 @@
     },
     "rollback": {
       "passed": true,
-      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Se restauraron las 30 tablas y se aplicaron y revirtieron las 18 migraciones en la base aislada. Se conservaron los campos originales y la conciliación."
+      "evidence": "evidence/reservas-internas-20261225.md · Se restauraron las 49 tablas en aislamiento y se revirtieron las doce migraciones pendientes sin cambios en los campos originales."
     },
     "disabledExternalServices": {
       "passed": false,
-      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Los formularios públicos y el envío continúan cerrados. Quedan una asignación y un intento de pago de prueba en producción."
+      "evidence": "evidence/reservas-internas-20261225.md · Cobros y solicitudes externas apagados. La asignación y el intento pendiente del entorno de pruebas siguen sin conciliar."
     },
     "manualBookings": {
       "passed": true,
-      "evidence": "evidence/staging-20261222.md · recepción autorizada, reserva, cancelación, revocación y concurrencia."
+      "evidence": "evidence/reservas-internas-20261225.md · Agenda interna publicada por separado en #56. Pruebas locales de alta, permisos y revocación. Las solicitudes públicas siguen cerradas."
     },
     "membershipIsolation": {
       "passed": true,
@@ -72,11 +72,11 @@
     },
     "tipReconciliation": {
       "passed": false,
-      "evidence": "evidence/confirmacion-recuperacion-20261223.md · Se cotejaron los repartos en ambos entornos. Solo existen cierres especiales en el piloto. Repetir en la ventana de publicación y obtener la conformidad operativa."
+      "evidence": "evidence/reservas-internas-20261225.md · Se cotejaron los repartos antes y después de la publicación. No había cierres especiales en producción. Repetir al publicar #54."
     },
     "authorization": {
       "passed": false,
-      "evidence": "El usuario autorizó concluir el trabajo sin compras. La publicación de carta se separó de la apertura comercial. La autorización no cubre cobros, uso público de los borradores privados ni compras."
+      "evidence": "evidence/reservas-internas-20261225.md · La autorización para completar la aplicación sin compras cubre la agenda interna y la carta. Los avisos de revisión siguen en borrador y los cobros se mantienen apagados."
     }
   }
 }

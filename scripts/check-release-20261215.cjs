@@ -19,11 +19,19 @@ for(const file of all){
  }
 }
 const sql=all.filter(p=>p.startsWith('supabase/migrations/202612'));
-// #55 shipped the menu validator and public reader independently.
-assert.deepEqual(manifest.appliedSQL,['supabase/migrations/20261214140000_menu_subcategories.sql']);
+// #55 shipped the menu changes. #56 delivered the six booking migrations as one transaction.
+assert.deepEqual(manifest.appliedSQL,[
+  "supabase/migrations/20261214140000_menu_subcategories.sql",
+  "supabase/migrations/20261209050000_turnia_reservations_foundation.sql",
+  "supabase/migrations/20261209140654_release_reservation_hardening.sql",
+  "supabase/migrations/20261214043000_booking_floor.sql",
+  "supabase/migrations/20261214130000_booking_notifications.sql",
+  "supabase/migrations/20261215150000_booking_reception.sql",
+  "supabase/migrations/20261216213000_booking_request_retries.sql"
+]);
 assert.deepEqual(sql.filter(file=>!manifest.appliedSQL.includes(file)),manifest.pendingSQL);
 assert.equal(sql.length,19);
-assert.equal(manifest.pendingSQL.length,18);
+assert.equal(manifest.pendingSQL.length,12);
 assert.equal(manifest.pendingEdge.length,9);
 for(const slug of manifest.pendingEdge)assert(all.includes('supabase/functions/'+slug+'/index.ts'));
 console.log('Integridad local verificada.',all.length,'archivos,',manifest.pendingSQL.length,'migraciones y',manifest.pendingEdge.length,'funciones pendientes. Publicación bloqueada hasta completar los controles externos.');

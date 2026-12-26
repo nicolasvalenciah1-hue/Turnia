@@ -32,18 +32,36 @@ async function main(){
    and jsonb_typeof(doc->'sequences')='array' and not exists(select 1 from jsonb_each(doc->'tables') t where jsonb_typeof(t.value)<>'array') ok from recovery_payload`)).rows[0].ok);
   const tables=(await db.query(`select schemaname||'.'||tablename as name from pg_tables where schemaname in ('public','propina_private') order by 1`)).rows.map(x=>x.name);
   const names=(await db.query("select jsonb_object_keys(doc->'tables') name from recovery_payload order by 1")).rows.map(x=>x.name);
-  requireCondition(tables.length===30&&JSON.stringify(names)===JSON.stringify(tables));
+  requireCondition(tables.length===30&&tables.every(t=>names.includes(t)));
+  const legacy=names.length===tables.length;
+  requireCondition(legacy||names.length===49);
   await db.exec("insert into auth.users select * from jsonb_populate_recordset(null::auth.users,(select doc->'auth_refs' from recovery_payload))");
   let total=0;
-  for(const name of tables){
+  const restoreTable=async name=>{
    requireCondition(/^(public|propina_private)\.[a-z_0-9]+$/.test(name));
    const result=await db.query(`insert into ${name} overriding system value select * from jsonb_populate_recordset(null::${name},(select doc->'tables'->$1::text from recovery_payload))`,[name]);
    total+=result.rowCount;
-  }
+  };
+  for(const name of tables)await restoreTable(name);
   phase='relations';
   await db.exec(late.join('\n')+'\n'+read('scripts/staging/menu-public-schema.sql'));
-  // Restore the two definitions delivered by #55 before testing pending changes.
+  // The December 22 snapshot predates #56. For newer snapshots restore bookings in
+  // creation order so that parent rows exist before FK checks on child rows.
   for(const entry of manifest.appliedSQL) await db.exec(read(entry));
+  const booking=(await db.query("select 'propina_private.'||relname as name from pg_class where relnamespace='propina_private'::regnamespace and relkind='r' and relname ~ '^turnia_booking' order by oid")).rows.map(x=>x.name);
+  requireCondition(booking.length===19);
+  if(!legacy){
+   requireCondition(booking.every(t=>names.includes(t)));
+   for(const name of booking){
+    requireCondition(/^propina_private[.]turnia_booking[a-z_]*$/.test(name));
+    // Avoid sending messages or generating duplicate audit events on a local replay.
+    // Keep FK checks and constraints active.
+    await db.exec(`alter table ${name} disable trigger user`);
+    await restoreTable(name);
+    await db.exec(`alter table ${name} enable trigger user`);
+   }
+   tables.push(...booking);
+  }
   const sequence=await db.query(`select setval(s.oid,(seq->>'last_value')::bigint,true) from recovery_payload,
     lateral jsonb_array_elements(doc->'sequences') seq,pg_class s join pg_namespace n on n.oid=s.relnamespace
     where n.nspname in ('public','propina_private') and s.relkind='S' and s.relname=seq->>'sequencename' and n.nspname=seq->>'schemaname'`);
