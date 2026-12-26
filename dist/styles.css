@@ -451,7 +451,6 @@
 .area-row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){.area-delete-tools{padding:16px}.area-delete-tools .grid.two{grid-template-columns:1fr}.area-delete-tools button.danger{width:100%}}
 
-#reservations{min-width:0;overflow-wrap:anywhere}#reservations fieldset{border:0;padding:0;margin:0;min-width:0}#reservations input,#reservations select,#reservations textarea{max-width:100%;min-width:0}.booking-room{margin:16px 0;border-top:1px solid #d8e0e7;padding-top:12px}.booking-table-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.booking-table-card{border:1px solid #d8e0e7;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}.booking-table-card small{color:#536276}@media(max-width:680px){#reservations .grid.two{grid-template-columns:minmax(0,1fr)}}
 /* A guest name, headcount and contact must remain distinguishable on small screens. */
 .booking-agenda .booking-party{display:block;overflow-wrap:anywhere;margin-top:4px}
 .booking-agenda td:nth-child(2){overflow-wrap:anywhere}
@@ -507,13 +506,54 @@
 #roomPlan .floor-info ul{padding-inline-start:18px}
 #roomPlan .floor-info button{min-height:44px}
 
+/* Private mail overview */
+.mail-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:14px 0}
+.mail-usage:empty,#mailUsageDetail:empty{display:none}
+.mail-usage .notification-metric strong{font-size:21px;overflow-wrap:anywhere}
+.mail-usage progress{display:block;width:100%;height:10px;accent-color:#087568}
+.mail-usage .near progress{accent-color:#a66105}
+.mail-usage .limit progress{accent-color:#b33832}
+.mail-usage .near small{color:#945404;font-weight:700}
+.mail-usage .limit small{color:#a02d2b;font-weight:700}
 
-#campaigns .grid>*,#campaigns fieldset,#campaigns .panel{min-width:0;overflow-wrap:anywhere}
-#campaigns fieldset{padding:0;border:0;margin:0}
-#campaigns label{display:block;margin:12px 0}
-#campaigns textarea{width:100%;min-height:135px;font:inherit;resize:vertical}
-#campaigns :is(input,textarea,select){min-width:0;max-width:100%}
-#campaigns button{margin:5px 0;white-space:normal}
-#campaignPreview{padding:18px;border:1px solid #d4e2df;border-radius:14px;background:white;color:#182e39}
-#campaignPreview p{overflow-wrap:anywhere}
-@media(max-width:750px){#campaigns .grid.two{grid-template-columns:minmax(0,1fr)}#campaigns input,#campaigns textarea,#campaigns select{font-size:16px}}
+/* Private membership dashboard */
+.membership-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px;margin:18px 0}
+.membership-metrics>div{background:#eff7f6;border-radius:14px;padding:14px;font-size:.82rem;font-weight:600;color:#264c55}
+.membership-metrics strong{display:block;color:#075d67;font-size:1.55rem;line-height:1.4}
+.membership-entry{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+.membership-heading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.15fr) auto;align-items:center;gap:12px;font-size:.92rem}
+.membership-heading small{display:block;margin:4px 0}
+.term-history{padding:2px 16px;margin-top:10px;background:#f6f8fa;border-radius:12px;font-size:.9rem}
+.membership-pages{justify-content:flex-end;gap:10px}
+#membershipsPanel button{min-height:44px}
+@media(max-width:1000px){.membership-heading{grid-template-columns:repeat(2,minmax(0,1fr))}.membership-heading button{justify-self:start}}
+@media(max-width:580px){.membership-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.membership-metrics>div:last-child{grid-column:1/-1}.membership-metrics>div{padding:11px}.membership-heading{font-size:.86rem}.membership-heading button{width:100%;padding:8px}}
+
+#ownerMembershipInbox textarea{display:block;width:100%;min-height:104px;margin:8px 0 12px;padding:12px;font-family:inherit;font-size:1rem;font-weight:400;line-height:1.45;color:var(--ink);border:1px solid #cbd8df;border-radius:12px;resize:vertical}
+#ownerMembershipInbox textarea:focus{outline:2px solid var(--teal);outline-offset:2px}
+#ownerMembershipInbox button,#restaurantMembershipInbox button{min-height:44px}
+#ownerMembershipInbox .membership-entry .row{flex-wrap:wrap}
+#ownerMembershipInbox .membership-entry label{display:block;margin-top:12px}
+#restaurantMembershipInbox .grid{align-items:end;gap:12px}
+#restaurantMembershipInbox select{margin-top:8px}
+#restaurantMembershipInbox .grid button{margin-top:0}
+.incidents-filter{display:flex;align-items:center;gap:10px;min-height:44px}
+.incidents-filter input{width:20px;height:20px;accent-color:var(--teal)}
+#operationsPanel summary{cursor:pointer;font-weight:700;padding:12px 0}
+#operationsPanel .scroll{max-width:100%;overflow:auto}
+#operationsPanel button,#operationsPanel summary{min-height:44px}
+#operationsPanel table{min-width:480px}
+#operationsPanel td{text-align:center;font-variant-numeric:tabular-nums}
+#operationsPanel th{text-transform:none;letter-spacing:normal}
+#operationsPanel thead th:not(:first-child){text-align:center}
+#operationsPanel tbody th{background:transparent}
+#ownerMembershipInbox [data-inquiry=offer],#restaurantMembershipInbox [data-inquiry=accept]{margin:12px 8px 12px 0}
+#operationsPanel .scroll{container-type:inline-size}
+@container (max-width:480px){
+ #operationsPanel table{min-width:0;width:100%;table-layout:fixed}
+ #operationsPanel :is(th,td){white-space:normal;overflow-wrap:anywhere;line-height:1.4;padding:10px 3px;font-size:12px}
+ #operationsPanel th:first-child{width:34%;padding-left:0}
+ #operationsPanel thead th:nth-child(2){width:17%}
+ #operationsPanel thead th:nth-child(3){width:21%}
+ #operationsPanel td{font-size:14px}
+}

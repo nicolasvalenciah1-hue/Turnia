@@ -1,0 +1,46 @@
+#demoBar{display:flex;position:sticky;top:0;z-index:25;background:#14283f;color:#e9f1f3;gap:12px;align-items:center;padding:9px 3.5%;font-size:14px}
+#demoBar>span{margin-right:auto}#demoBar b{letter-spacing:.13em;color:#f6c974;margin-right:10px}
+#demoBar button,.demoGuestHead button{padding:8px 14px;font-size:14px;min-height:36px;border:1px solid #648093;background:transparent;color:white;box-shadow:none}
+#demoBar #demoNext{color:#14283f;background:#f5c875;border-color:#f5c875}
+#app .topbar{height:62px}#app .top-actions,.side-help,#logout,#app [data-go=guide],#app [data-tab=guide],#app [data-tab=access],#app [data-tab=support],#staff .edit-only,#staff button,#staff .form-actions,[data-marketing-review],#app [data-go=access],#app [data-go=support],#app [data-marketing-action=pause]{display:none!important}
+#app .content{padding-top:24px}#app .restaurant-switcher select:disabled{opacity:1;color:var(--ink)}
+#app .sidebar{padding-top:24px}
+#demoGuest{padding:0;width:min(960px,96vw);max-height:94dvh;border:0;border-radius:18px;margin:auto;overscroll-behavior:contain}
+#demoGuest::backdrop{background:#07182ad9}
+.demoGuestHead{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;background:#14283f;padding:10px 20px;color:#fff}
+#demoGuest .menu-hero{padding:24px 0 12px}
+#demoGuest .menu-brand-mark{display:none}
+#demoGuest .menu-eyebrow{color:#216354}
+#demoGuest .menu-page{padding-bottom:36px}
+#demoGuest #marketingReopen{margin:0 auto 10px;width:fit-content}
+#demoGuest .menu-dish{border-radius:12px}
+#demoGuest .menu-dish h3{font-size:18px}
+#demoGuest .menu-pills button:not([aria-pressed=true]){color:#216354;background:white}
+#menuQR svg{max-width:235px;width:100%;margin:auto}#app .menu-share{top:74px}
+#app #reservationsAgenda>.grid,#app #marketing>.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#app #reservationsAgenda>.grid .panel,#app #marketing>.grid .panel{padding:16px}
+#app #reservationsAgenda .panel,#app #marketing .panel{margin-bottom:16px}
+#app #reservationsAgenda .grid h2,#app #marketing .grid h2{margin:4px 0 0}
+#app #reservationsAgenda .panel:has(#bookingDay){display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+#app #reservationsAgenda .panel:has(#bookingDay) label{flex:1;min-width:160px;margin:0}
+#app #reservationsAgenda .panel:has(#bookingDay) input{margin:4px 0 0}
+#app .marketing-hub{margin-bottom:15px}
+#app #campaignPreview{padding:22px;background:#f5f8f4;border-top:4px solid #216354;border-radius:10px;overflow-wrap:anywhere}
+#app #campaignPreview p{line-height:1.6}
+#app #marketingCoupons .grid.two:has(#couponValidate)>.panel:has(#couponValidate){order:-1}
+#app #marketingCoupons .panel:has(#couponValidate):before{content:"Código de ejemplo · OLIVO15";color:#08747a;font-weight:700;display:block;margin-bottom:10px}
+#app #marketingCoupons .panel:has(#couponValidate) input{margin-bottom:8px}
+#app #reservationsAgenda fieldset,#app #marketing fieldset,#app #campaigns fieldset,#app #marketingCoupons fieldset{border:0;min-width:0;padding:0}
+#app #campaigns label,#app #marketingCoupons label{margin-bottom:12px}
+#app #reservationsAgenda .panel,#app .grid>*{min-width:0}
+@media(max-width:960px){#app #reservationsAgenda>.grid,#app #marketing>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#demoBar>span span{display:none}#demoBar{gap:5px;padding:7px 9px}#demoBar b{margin:0;font-size:12px}#demoBar b:after{content:" · Ficticio";font-weight:500;letter-spacing:0}#demoBar button{font-size:12px;padding:7px 9px}#app .menu-share{order:-1;position:static}#app .menu-editor-layout{display:flex;flex-direction:column}#demoGuest .menu-page{padding:0 15px 25px}.demoGuestHead{font-size:13px;padding:8px 12px}#app .topbar{height:auto}#app #reservationsAgenda .panel,#app #marketing .panel{padding:14px}#app #reservationsAgenda .panel:has(#bookingDay) button{width:auto}#app #reservationsAgenda .panel:has(#bookingDay) label{flex-basis:100%}}
+@media(max-width:360px){#demoBar b:after{content:""}}
+
+#demoGuest .menu-refine{flex-wrap:wrap}
+#demoGuest .menu-refine input{width:auto}
+#demoGuest .demoGuestHead{gap:8px}
+#demoGuest .demoGuestHead button{flex:none}
+#app .menu-share [data-demo-exports][hidden]{display:none!important}
+#app .menu-share:has(#menuCardPreview:not([hidden])){position:static}
+@media(max-width:420px){#demoBar>span{flex-shrink:0}#demoBar button{min-height:42px;line-height:1.25;white-space:normal}#demoBar #demoNext{flex:1;min-width:0}#app .menu-share{width:100%}}

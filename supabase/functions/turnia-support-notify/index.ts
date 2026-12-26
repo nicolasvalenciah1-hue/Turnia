@@ -135,7 +135,8 @@ Deno.serve(async (request: Request) => {
     return reply(200, { status: "accepted_by_provider" });
   } catch (error) {
     // Store only a sanitized code, never raw provider response or secrets.
-    const code = /^provider_http_\d{3}$/.test(String(error?.message)) ? String(error.message) : "network_or_provider_error";
+    const message = error instanceof Error ? error.message : "";
+    const code = /^provider_http_\d{3}$/.test(message) ? message : "network_or_provider_error";
     await admin.from("turnia_support_email_outbox").update({
       status: "failed", locked_until: null, last_error: code,
     }).eq("ticket_id", id).eq("status", "sending").eq("attempts", event.attempts + 1);

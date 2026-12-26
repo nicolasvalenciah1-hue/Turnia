@@ -17,6 +17,8 @@ const latest=()=>{
   ],limit:50};
 };
 (async()=>{
+  await require("./helpers/owner-memberships-ui.cjs")();
+  await require("./helpers/membership-requests-ui.cjs")();
   assert.match(sql,/security definer/i);
   assert.match(sql,/set search_path = ''/i);
   assert.match(sql,/propina_private\.is_platform_admin\(\)/i);
@@ -25,6 +27,9 @@ const latest=()=>{
   assert.match(sql,/grant execute on function public\.turnia_owner_support_notification_overview\(\)\s+to authenticated/i);
   assert(!/grant\s+select\s+on\s+public\.turnia_support_email_outbox\s+to authenticated/i.test(sql));
   let data=latest();
+  const usage={configured:true,day:80,day_limit:100,month:210,month_limit:3000,promo:15,promo_limit:15,
+    bookings:10,booking_month:50,reserved_day:20,reserved_month:250};
+  let loadUsage=async()=>({data:usage});
   assert.match(privateAccess,/propina_private\.turnia_notification_owner/);
   assert.match(privateAccess,/sole_account boolean not null default true unique/);
   assert.match(privateAccess,/propina_private\.is_platform_admin\(\)/);
@@ -33,11 +38,26 @@ const latest=()=>{
   assert.match(privateAccess,/grant execute on function public\.turnia_notifications_access\(\) to authenticated/);
   const owner=await app({platform:true,rpcOverrides:{
     propina_platform_snapshot:async()=>({data:{restaurants:[],invitations:[]}}),
+    turnia_owner_mail_usage:()=>loadUsage(),
     turnia_owner_support_notification_overview:async()=>({data})
   }});
   assert(!owner.d.querySelector('#notificationsNav').classList.contains('hide'),'Exclusive navigation is displayed to authorized account');
   owner.d.querySelector('[data-tab="notifications"]').click();
   await flush();await flush();
+  const el=id=>owner.d.getElementById(id);
+  assert.equal(el('mailUsageRows').querySelectorAll('progress').length,3);
+  assert.match(el('mailUsageStatus').textContent,/80 %/);
+  assert.match(el('mailUsageRows').textContent,/Límite alcanzado/);
+  assert.match(el('mailUsageDetail').textContent,/Reservas usó 10/);
+  const reloadUsage=async()=>{el('refreshMailUsage').click();await flush();};
+  loadUsage=async()=>({data:{...usage,day:90}});
+  await reloadUsage();assert.match(el('mailUsageStatus').textContent,/protege/);
+  loadUsage=async()=>({data:{configured:false}});
+  await reloadUsage();assert.match(el('mailUsageStatus').textContent,/pausa/);
+  assert.equal(el('mailUsageRows').textContent,'');
+  loadUsage=async()=>({error:{message:'sensitive-service-error'}});
+  await reloadUsage();assert.match(el('mailUsageStatus').textContent,/No se pudo/);
+  assert(!el('mailUsagePanel').textContent.includes('sensitive-service-error'));
   assert.equal(owner.d.querySelector('#ownerNotificationsSent').textContent,'2');
   assert.equal(owner.d.querySelector('#ownerNotificationsPending').textContent,'1');
   assert.equal(owner.d.querySelector('#ownerNotificationsFailed').textContent,'1');
@@ -62,6 +82,14 @@ const latest=()=>{
   assert.match(owner.d.querySelector('#ownerNotificationsRows').textContent,/Correo entregado/);
   assert.equal(owner.errors.length,0,'No browser errors in notification owner dashboard');
   assert(owner.d.querySelector('#ownerNotificationsPanel').closest('section').id==='notifications','Panel is separate from owner page');
+  let settle;
+  loadUsage=()=>new Promise(resolve=>{settle=resolve;});
+  el('refreshMailUsage').click();await flush();
+  owner.authChange('SIGNED_OUT');
+  settle({data:usage});await flush();
+  assert.equal(el('mailUsageRows').textContent,'');
+  assert.equal(el('ownerNotificationsRows').textContent,'');
+  assert.equal(el('ownerNotificationsSent').textContent,'—');
   owner.dom.window.close();
   const client=await app({platform:false,role:'viewer',restaurantContext:{read_scope:'personal',worker_id:'w1'}});
   assert(client.d.querySelector('#ownerNav').classList.contains('hide'),'Owner panel must be hidden from restaurant viewers');
@@ -81,6 +109,7 @@ const latest=()=>{
   restricted.d.querySelector('[data-tab="notifications"]').click();await flush();
   assert(restricted.d.querySelector('#notifications').classList.contains('hide'),'Non-whitelisted admin cannot navigate to the notification page');
   assert(!restricted.calls.some(call=>call[0]==='turnia_owner_support_notification_overview'),'Private delivery summary is never requested without permission');
+  assert(!restricted.calls.some(call=>call[0]==='turnia_owner_mail_usage'));
   restricted.dom.window.close();
   const denied=await app({platform:true,rpcOverrides:{
     propina_platform_snapshot:async()=>({data:{restaurants:[],invitations:[]}}),

@@ -13,7 +13,7 @@
  function paint(){
   root.classList.toggle('hide',!ctx.mode);
   if(!ctx.mode){root.replaceChildren();return;}
-  root.innerHTML='<h2>Permisos de recepción</h2><p>Recepción puede gestionar reservas y lista de espera, y consultar sus contactos. No concede permisos de carta, propinas ni configuración de sala.</p><p role="status" aria-live="polite">'+esc(notice)+'</p><button type="button" class="secondary" data-reception="reload" '+(busy?'disabled':'')+'>Actualizar permiso'+(ctx.mode==='owner'?'s':'')+'</button>'+
+  root.innerHTML='<h2>Permisos de recepción</h2><p>Recepción puede gestionar reservas, solicitudes web y espera, y consultar sus contactos. No concede permisos de carta, Marketing, propinas ni configuración de sala.</p><p role="status" aria-live="polite">'+esc(notice)+'</p><button type="button" class="secondary" data-reception="reload" '+(busy?'disabled':'')+'>Actualizar permiso'+(ctx.mode==='owner'?'s':'')+'</button>'+
    (ctx.mode==='owner'?staff.map((s,i)=>'<p><strong>'+esc(s.worker_name)+'</strong> · '+(s.allowed?'Autorizado':'Sin permiso')+' <button type="button" class="secondary small" data-reception="toggle" data-index="'+i+'" '+(busy?'disabled':'')+'>'+(s.allowed?'Retirar recepción':'Autorizar recepción')+'</button></p>').join(''):'');
  }
  async function open(){

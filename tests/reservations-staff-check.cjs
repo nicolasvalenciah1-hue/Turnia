@@ -20,13 +20,13 @@ const {app,flush}=require('./ui-check.cjs');
  editor.reset();editor.setContext({rid:'a',userId:'worker',mode:'staff'});await flush();assert.equal(access.at(-1).ok,true);
  editor.reset();assert.equal(root.textContent,'');w.close();
  // Full app navigation for a personal-scope worker with an explicit grant.
- let authorized=false;
+ let authorized=false,requestError=false;
  const a=await app({role:'viewer',platform:false,restaurantContext:{read_scope:'personal',worker_id:'w1'},
- rpcOverrides:{
+ extraScripts:['reservations-admin.js','reservations-schedule.js','reservations-operations.js','reservations-extras.js'],rpcOverrides:{
  turnia_booking_staff_allowed:async()=>({data:authorized}),
  turnia_booking_day:async()=>({data:{rooms:[{id:'r',name:'Salón',active:true}],tables:[{id:'t',room_id:'r',name:'Mesa',active:true,capacity:4,floor_revision:0}],bookings:[]}}),
- turnia_booking_schedule:async()=>({data:{blocks:[]}}),
- turnia_booking_waitlist_list:async()=>({data:[]}),
+ turnia_booking_request_list:async()=>requestError?{error:{message:'offline'}}:{data:{requests:[],requests_enabled:false}},turnia_booking_schedule:async()=>({data:{blocks:[]}}),
+ turnia_booking_mail_day:async()=>({data:{enabled:false,total:0,messages:[]}}),turnia_booking_waitlist_list:async()=>({data:[]}),
  turnia_booking_save:async()=>({data:{id:'new',revision:1}})
  }});
  await flush();assert(a.d.querySelector('#reservationsNav').classList.contains('hide'));
@@ -37,15 +37,15 @@ const {app,flush}=require('./ui-check.cjs');
  a.d.querySelector('#reservationsNav').click();await flush();await flush();
  assert(!a.d.querySelector('#reservations').classList.contains('hide'));
  assert(a.d.querySelector('[data-booking="new"]'));assert(!a.d.querySelector('[data-booking="new-room"]'));
- assert.equal(a.d.querySelector('#reservationsSchedule').textContent,'');assert(!a.d.querySelector('#reservationsExtras'));
+ assert.equal(a.d.querySelector('#reservationsSchedule').textContent,'');assert.equal(a.d.querySelector('#reservationsExtras').textContent,'');
  assert(!a.calls.some(c=>c[0]==='turnia_booking_metrics'));
  const day=a.d.querySelector('#bookingDay'),selected=day.value;
  assert(day.min&&day.min<selected);day.value='2000-01-01';day.dispatchEvent(new a.w.Event('change',{bubbles:true}));
  assert.equal(a.d.querySelector('#bookingDay').value,selected);
- a.d.querySelector('[data-booking="reload"]').click();await flush();
- assert.match(a.d.querySelector('#reservationsAgenda').textContent,/Registro manual/);
- assert.doesNotMatch(a.d.querySelector('#reservationsAgenda').textContent,/Solicitudes web/);
- assert(!a.calls.some(c=>['turnia_booking_mail_day','turnia_booking_request_list'].includes(c[0])));
+ requestError=true;a.d.querySelector('[data-booking="reload"]').click();await flush();
+ assert.match(a.d.querySelector('#reservationsAgenda').textContent,/No pudimos consultar las solicitudes/);
+ assert.doesNotMatch(a.d.querySelector('#reservationsAgenda').textContent,/Recepción pública desactivada/);requestError=false;
+
  a.d.querySelector('[data-booking="new"]').click();const f=a.d.querySelector('#bookingForm');
  f.elements.guest_name.value='Recepción';f.elements.local_start.value='2099-01-01T19:00';f.querySelector('[name="table_ids"]').checked=true;
  f.dispatchEvent(new a.w.Event('submit',{bubbles:true,cancelable:true}));await flush();assert(a.calls.some(c=>c[0]==='turnia_booking_save'&&c[1].p_restaurant==='r1'));

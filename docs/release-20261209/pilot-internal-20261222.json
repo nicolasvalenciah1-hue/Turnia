@@ -1,0 +1,82 @@
+{
+  "scope": "internal",
+  "fingerprint": "84660c8b4c871ee0818292c3ae9b4326bd36fdda072041d0a7dd496a2cdf167a",
+  "live": "932440566307bde0ab4652a8907cc9bf7e29e0e3",
+  "payments": false,
+  "checks": {
+    "ci": {
+      "passed": true,
+      "evidence": "La revisión 7c81cc6 del piloto pasó GitHub Actions #380. Contrastar el SHA antes de publicar."
+    },
+    "hostedSQL": {
+      "passed": true,
+      "evidence": "evidence/confirmacion-recuperacion-20261223.md · En Olivo se comprobó la confirmación vigente y el rechazo del enlace obsoleto. Se probaron ambas bajas y se revirtieron los registros ficticios."
+    },
+    "authRLS": {
+      "passed": true,
+      "evidence": "evidence/seguridad-recuperacion-20261222.md · Se verificaron las firmas y permisos de los diez pares de funciones. Dos sesiones reales de prueba confirmaron los límites del propietario y del trabajador tras el cambio."
+    },
+    "managedRestore": {
+      "passed": false,
+      "evidence": "La copia lógica se restauró en aislamiento. Se probaron el cierre y la renovación de sesiones de prueba y dos objetos idénticos en Storage. Falta una restauración integral gestionada."
+    },
+    "backup": {
+      "passed": false,
+      "evidence": "evidence/campanas-20261225.md · Se cotejaron 71 resultados y cuatro imágenes del respaldo posterior a #57. Renovar durante la apertura comercial."
+    },
+    "devices": {
+      "passed": true,
+      "evidence": "evidence/olivo-iphone-safari-20261222.md · Safari en iPhone, 4 de 4 recorridos. Android y Microsoft Edge confirmados por el usuario con resultado general satisfactorio. Chromium se probó además en cinco anchos emulados.",
+      "iphoneSafari": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true,
+        "completed": 4,
+        "failed": 0,
+        "pending": 0
+      },
+      "pending": [],
+      "android": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true
+      },
+      "microsoftEdge": {
+        "date": "2026-12-22",
+        "environment": "Olivo",
+        "method": "manual",
+        "passed": true
+      }
+    },
+    "legal": {
+      "passed": false,
+      "evidence": "legal-borradores.md · pendiente de completar y validar por asesoría jurídica."
+    },
+    "rollback": {
+      "passed": true,
+      "evidence": "evidence/campanas-20261225.md · Se restauraron las 67 tablas en aislamiento. Se revirtieron las cinco migraciones pendientes sin cambios en los campos originales."
+    },
+    "disabledExternalServices": {
+      "passed": false,
+      "evidence": "evidence/campanas-20261225.md · Envíos, cobros y captación pública apagados. Permanecen la identidad y el intento de prueba sin conciliar."
+    },
+    "manualBookings": {
+      "passed": true,
+      "evidence": "evidence/reservas-internas-20261225.md · Agenda interna publicada por separado en #56. Pruebas locales de alta, permisos y revocación. Las solicitudes públicas siguen cerradas."
+    },
+    "membershipIsolation": {
+      "passed": true,
+      "evidence": "evidence/staging-20261222.md · evaluación restringida a un local y aceptación concurrente."
+    },
+    "tipReconciliation": {
+      "passed": false,
+      "evidence": "evidence/campanas-20261225.md · Los repartos coincidieron antes y después de #57. Repetir durante la ventana comercial."
+    },
+    "authorization": {
+      "passed": false,
+      "evidence": "evidence/reservas-internas-20261225.md · La autorización para completar la aplicación sin compras cubre la agenda interna y la carta. Los avisos de revisión siguen en borrador y los cobros se mantienen apagados."
+    }
+  }
+}

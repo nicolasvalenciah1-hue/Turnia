@@ -1,0 +1,30 @@
+Pruebas del 15 y 16 de diciembre de 2026. Proyecto aislado ugcmnzhgxxomyzlscfjp.
+Las credenciales y sesiones están excluidas.
+
+PASS Real Supabase password authentication for three synthetic identities (email delivery not tested)
+PASS RLS: owners see their restaurant; personal worker and other restaurant cannot administer menu
+PASS Subcategories, draft isolation and product transfer preserve photo, price, ID and QR
+PASS Real Storage photo upload/read, tenant denial, private draft, public publication and pause with stable QR code
+PASS Hosted concurrent reservation exclusion and idempotency; cross-tenant/staff denial
+PASS Reception reads floor, blocks and mail status without editing layout or gaining marketing/menu privileges
+PASS Reception creates and cancels a reservation
+PASS Revocation takes effect on the same authenticated worker session
+PASS Marketing contact isolation, service-only RPC denial and revision-bound campaign review
+
+PASS turnia-marketing-signup HTTP 403
+PASS turnia-booking-guest HTTP 403
+PASS turnia-marketing-mail-worker HTTP 403
+PASS turnia-marketing-promo-worker HTTP 403
+PASS turnia-booking-mail-worker HTTP 403
+PASS turnia-marketing-preferences HTTP 403
+PASS turnia-booking-preferences HTTP 403
+PASS turnia-marketing-one-click HTTP 400
+PASS turnia-marketing-delivery-webhook HTTP 503
+PASS turnia-staging-fixtures HTTP 410
+
+Interfaz local a 390 px con solicitudes enviadas por HTTPS a Auth y RPC alojados, sin respuestas sustituidas.
+PASS UI owner login and agenda using hosted Auth and RPC on 390px
+La misma interacción falló antes del cambio porque la guía ocultó la agenda. La prueba unitaria reproduce el fallo de respuesta tardía.
+Ensayos transaccionales SQL del 15 de diciembre pasaron para consentimiento, token de confirmación, baja, cupón de un solo uso, presupuesto de correos, propinas especiales y conversión de espera. Se revirtieron al finalizar. No se enviaron correos.
+No acredita registro real con verificación por correo, CAPTCHA, entregabilidad, pagos ni dispositivos físicos.
+Inventario antes de pausar: 3 cuentas, 2 locales, 1 imagen, 3 reservas, 0 permisos de recepción activos, 0 contactos, 0 cupos de correo consumidos y 11 migraciones.

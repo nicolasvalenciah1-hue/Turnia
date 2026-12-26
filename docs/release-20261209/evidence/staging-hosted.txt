@@ -1,0 +1,7 @@
+PASS Real Supabase password authentication for three synthetic identities (email delivery not tested)
+PASS RLS: owners see their restaurant; personal worker and other restaurant cannot administer menu
+PASS Real Storage photo upload/read, tenant denial, private draft, public publication and pause with stable QR code
+PASS Hosted concurrent reservation exclusion and idempotency; cross-tenant/staff denial
+PASS Marketing contact isolation, service-only RPC denial and revision-bound campaign review
+PASS Real Edge gateway: nine endpoints reject unauthorized/unconfigured requests; fixture endpoint permanently disabled
+RESULT: 6 hosted checks passed; no commercial email, CAPTCHA completion, payments or physical-browser validation claimed.

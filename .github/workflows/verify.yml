@@ -22,3 +22,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Comprobar sintaxis y flujos simulados
         run: npm test
+
+      - name: Comprobar tipos Edge con Deno
+        run: npm run check:edge
+      - name: PostgreSQL real y concurrencia entre conexiones
+        run: npm run test:postgres
+      - name: Endpoints HTTP en Deno con red externa bloqueada
+        run: npm run test:edge-runtime
+      - name: Dependencias sin vulnerabilidades altas conocidas
+        run: npm audit --audit-level=high
