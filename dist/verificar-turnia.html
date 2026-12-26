@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Turnia · Prueba de verificación</title>
+<link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#14283f;font:16px/1.5 system-ui,sans-serif}
+main{max-width:500px;margin:clamp(20px,7vh,80px) auto;padding:0 16px}
+header{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:780;letter-spacing:-1px;margin:0 0 20px 4px}
+section{background:white;border:1px solid #dce5e8;border-radius:22px;padding:clamp(16px,5vw,30px);box-shadow:0 10px 36px #14283f09}
+small{color:#086870;font-weight:700;letter-spacing:1.6px;font-size:11px}
+h1{font-size:clamp(24px,6vw,30px);letter-spacing:-1px;line-height:1.17;margin:10px 0}
+p{color:#465a6b;margin:12px 0}ul{list-style:none;padding:0;margin:24px 0}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #e3ecec;padding:15px 0;font-weight:620}
+li:last-child{border-bottom:1px solid #e3ecec}
+span{border-radius:8px;color:#415666;background:#eff3f5;font-size:13px;padding:5px 9px;text-align:center}
+span[data-state=ok]{background:#ddf4ec;color:#11553b}span[data-state=busy]{background:#fff3d9;color:#774e00}
+span[data-state=error]{background:#ffeae6;color:#94351e}
+button{width:100%;font:inherit;font-weight:650;background:#14283f;color:white;min-height:50px;border:0;border-radius:12px;cursor:pointer}
+button:hover{background:#0b6571}button:focus-visible{outline:3px solid #d6a64b;outline-offset:3px}
+#status{font-size:15px}#check{text-align:center}footer{text-align:center;font-size:13px;color:#546575;margin-top:20px}
+</style>
+<script defer src="guest-verification.js?v=1"></script>
+<script defer src="verificar-turnia.js?v=1"></script>
+</head>
+<body>
+<main>
+<header><img src="icon.svg" alt="" width="38" height="38"> Turnia</header>
+<section>
+<small>PRUEBA DE TURNSTILE</small>
+<h1>Verificación de formularios</h1>
+<p>Comprueba la conexión con Cloudflare sin crear reservas, registrar clientes ni enviar correos.</p>
+<ul>
+<li>Reservas <span id="booking">Pendiente</span></li>
+<li>Club de beneficios <span id="club">Pendiente</span></li>
+</ul>
+<p role="status" id="status" aria-live="polite">Al iniciar, Cloudflare verificará este navegador para cada formulario.</p>
+<div id="check"></div>
+<button id="start" type="button">Iniciar prueba</button>
+<noscript>Activa JavaScript para realizar la prueba.</noscript>
+</section>
+<footer>Esta prueba no activa los formularios públicos.</footer>
+</main>
+</body></html>
