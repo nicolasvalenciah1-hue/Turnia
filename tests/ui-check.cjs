@@ -114,7 +114,7 @@ async function app({role='owner', platform=true, restaurant=true, loggedIn=true,
   w.supabase={createClient:()=>sb};
   w.confirm=()=>true; w.URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:mock';};w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){};
-  for(const file of ['vendor/qrcode.js','menu-common.js','menu-admin.js'])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
+  for(const file of ['vendor/qrcode.js','menu-common.js','menu-admin.js','reservations-staff.js','reservations-admin.js','reservations-schedule.js','reservations-operations.js'])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
   w.eval(fs.readFileSync(__dirname+'/../dist/special-tips.js','utf8')); w.eval(weeklyExcelCode); w.eval(code.replaceAll('location.replace(', 'window.__navigate(')); await flush();
   return {w,d,calls,errors,dom,authChange,sb,user,context,navigations,blob:()=>capturedBlob};
 }
@@ -135,8 +135,8 @@ if (require.main === module) (async()=>{
   const a=await app();
   const css=fs.readFileSync(__dirname+'/../dist/styles.css','utf8');
   const sw=fs.readFileSync(__dirname+'/../dist/sw.js','utf8');
-  assert(html.includes('styles.css?v=area-safety-20261013-1'),'Styles asset is versioned');
-  assert(html.includes('app.js?v=carta-20261222-1'),'App asset is versioned');
+  assert(html.includes('styles.css?v=reservas-20261225-1'),'Styles asset is versioned');
+  assert(html.includes('app.js?v=reservas-20261225-1'),'App asset is versioned');
   assert(html.includes('weekly-excel.js?v=weekly-settlement-20261012-1'),'Offline XLSX generator is loaded');
   assert(css.includes('.topbar .top-logout{display:inline-flex!important'),'Logout remains visible');
   assert(css.includes('.classic-participation-agreement'),'Classic participation controls are styled');

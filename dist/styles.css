@@ -450,3 +450,60 @@
 .area-delete-tools button.danger{min-width:150px}
 .area-row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){.area-delete-tools{padding:16px}.area-delete-tools .grid.two{grid-template-columns:1fr}.area-delete-tools button.danger{width:100%}}
+
+#reservations{min-width:0;overflow-wrap:anywhere}#reservations fieldset{border:0;padding:0;margin:0;min-width:0}#reservations input,#reservations select,#reservations textarea{max-width:100%;min-width:0}.booking-room{margin:16px 0;border-top:1px solid #d8e0e7;padding-top:12px}.booking-table-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.booking-table-card{border:1px solid #d8e0e7;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}.booking-table-card small{color:#536276}@media(max-width:680px){#reservations .grid.two{grid-template-columns:minmax(0,1fr)}}
+/* A guest name, headcount and contact must remain distinguishable on small screens. */
+.booking-agenda .booking-party{display:block;overflow-wrap:anywhere;margin-top:4px}
+.booking-agenda td:nth-child(2){overflow-wrap:anywhere}
+@media(max-width:700px){
+ #reservationsAgenda table.booking-agenda{min-width:0;width:100%;display:block}
+ .booking-agenda thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .booking-agenda tbody{display:grid;gap:12px}
+ .booking-agenda tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:12px;gap:8px}
+ .booking-agenda td{border:none;white-space:normal;padding:0;min-width:0}
+ .booking-agenda td:nth-child(2){grid-column:1/-1;grid-row:1;font-weight:700;font-size:16px}
+ .booking-agenda td:nth-child(4){grid-column:1/-1;color:var(--teal);font-weight:600}
+ .booking-agenda td:last-child{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+ .booking-agenda td:last-child button{min-height:42px;flex:auto}
+}
+
+#bookingFloor summary{cursor:pointer;font-weight:700;font-size:1.12rem;padding:8px 0}
+#roomPlan{min-width:0;overflow-wrap:anywhere}
+#roomPlan label{margin-top:12px}
+#roomPlan .floor-scroll{overflow:auto;margin:14px 0;max-height:62vh;overscroll-behavior:contain}
+#roomPlan .floor-grid,#roomPlan .floor-tray{display:grid;gap:8px;padding:5px}
+#roomPlan .floor-grid{grid-template-columns:repeat(6,minmax(98px,1fr));min-width:638px;background:#eff3f5;border-radius:12px}
+#roomPlan .floor-tray{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin-block:10px}
+#roomPlan [data-floor-table],#roomPlan .floor-grid button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:76px;padding:7px;background:white;color:#14283f;box-shadow:none;border:1px solid #a6b8c3;white-space:normal;font-size:14px}
+#roomPlan button[data-kind=seated]{background:#d4f4ea;border-color:#16725c}
+#roomPlan button[data-kind=planned]{background:#e1efff;border-color:#5378a0}
+#roomPlan button[data-kind=blocked]{background:#fff0d3;border-color:#ad7028}
+#roomPlan button[aria-pressed=true],#roomPlan button:focus-visible{outline:3px solid #066e72;outline-offset:1px}
+#roomPlan .floor-grid button[data-slot]{border:1px dashed #719199;background:transparent;font-size:21px}
+#roomPlan .floor-grid button[data-slot]:enabled:hover{background:#d4f4ea}
+
+#reservations .booking-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#reservations .booking-service,#reservations [data-request-id],#bookingStaffPanel p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#reservations .booking-service label,#reservations .booking-service small,#reservations [data-request-id]>p,#reservations [data-request-id]>fieldset{flex:1 0 100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#reservations [data-request-id]>p{margin:0}
+#bookingStaffPanel strong{overflow-wrap:anywhere;min-width:0}
+@media(max-width:800px){
+ #reservations .booking-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+ #reservations .booking-summary .panel{display:flex;flex-direction:column;justify-content:space-between;padding:12px;margin:0;min-width:0}
+ #reservations .booking-summary p{font-size:12px;line-height:1.35;margin-bottom:6px}
+ #reservations .booking-summary h2{margin:0}
+ #reservations .booking-service button,#reservations [data-request-id] button{flex:1 1 auto;min-height:44px}
+ #bookingStaffPanel button,#reservationsAgenda #bookingFloor summary{min-height:44px}
+ #reservations input:not([type=checkbox]),#reservations select,#reservations textarea{font-size:16px;max-width:100%;min-width:0}
+}
+#roomPlan .floor-views{display:flex;gap:10px;margin:14px 4px}
+#roomPlan .floor-views button{flex:1;min-height:44px}
+#roomPlan .floor-views [aria-pressed=true]{background:#125c56;color:white}
+#roomPlan .floor-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 4px}
+#roomPlan .floor-list [data-floor-table]{display:grid;width:100%;min-height:52px;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;padding:12px}
+#roomPlan .floor-list small{grid-column:1/-1}
+#roomPlan .floor-list small:empty{display:none}
+#roomPlan .floor-info{padding:8px 12px;background:#f3f7f7;border-radius:0 0 12px 12px}
+#roomPlan .floor-info ul{padding-inline-start:18px}
+#roomPlan .floor-info button{min-height:44px}
+

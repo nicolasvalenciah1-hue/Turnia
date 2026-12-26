@@ -88,7 +88,21 @@ const hasWorkerLink = () => !!currentRestaurant()?.worker_id;
 const canManageTeam = () => !!rid && currentRestaurant()?.role === 'owner';
 const roleLabel = role => ({owner:'Propietario del local',admin:'Administrador del local',viewer:'Solo consulta'}[role] || 'Cliente');
 const menuEditor = window.TurniaMenuAdmin?.create({root:$('menu'),rpc:call,storage:sb.storage,errorText,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
-const titles = {menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
+let receptionAccess={};
+const canUseReception=()=>receptionAccess.allowed===true&&receptionAccess.rid===rid&&receptionAccess.userId===user?.id&&!teamSpace;
+function bookingSessionError(e){
+ if(isMissingSession(e)){expireSession();return;}
+ if(e?.code==='42501'&&!canEdit()){receptionAccess={};updatePermissions();if(tab==='reservations')setTab('access');}
+}
+const bookingStaffEditor=window.TurniaBookingStaff?.create({root:$('bookingStaffPanel'),rpc:call,onSessionError:bookingSessionError,onAccess:(allowed,c)=>{
+ if(c.rid!==rid||c.userId!==user?.id)return;
+ receptionAccess={rid:c.rid,userId:c.userId,allowed};updatePermissions();
+ if(!allowed&&!canEdit()&&tab==='reservations')setTab('access');
+}});
+const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),manualOnly:true,rpc:call,onSessionError:bookingSessionError});
+const scheduleEditor=window.TurniaBookingSchedule?.create({root:$('reservationsSchedule'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
+const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:bookingSessionError,onChange:()=>reservationsEditor?.open(true)});
+const titles = {reservations:'Reservas',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
     : !$('restaurantSetup').classList.contains('hide') ? $('setupMessage')
@@ -138,7 +152,8 @@ function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
   if (name==='menu' && (!canEdit() || teamSpace)) name='home';
-  if (personalOnly() && !['mytips','access','support'].includes(name)) name = 'mytips';
+  if(name==='reservations'&&((!canEdit()&&!canUseReception())||teamSpace))name='access';
+  if (personalOnly() && !['mytips','access','support',...(canUseReception()?['reservations']:[])].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
   navigationVersion++;
   tab = name;
@@ -152,17 +167,23 @@ function setTab(name) {
   closeDrawer();
   if (name === 'guide') renderGuide();
   if (name === 'distribution') renderPayouts();
-  if (name === 'access') void loadTeam();
+  if (name === 'access') { void loadTeam(); void bookingStaffEditor?.open(); }
   if (name === 'owner') { void loadPlatform(); void loadOwnerSupport(); }
   if (name === 'notifications') void loadOwnerNotifications();
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
+  if (name === 'reservations') { if (!canEdit()) void bookingStaffEditor?.open(); void reservationsEditor?.open(true); void scheduleEditor?.open(); void operationsEditor?.open(); }
   renderTour();
 }
 function updatePermissions() {
   const editing = canEdit() && !loadingData;
   $('menuNav').classList.toggle('hide',!canEdit()||teamSpace);
   menuEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
+  $('reservationsNav')?.classList.toggle('hide',(!canEdit()&&!canUseReception())||teamSpace||(personalOnly()&&!canUseReception()));
+  reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
+  scheduleEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  operationsEditor?.setContext({rid,userId:user?.id,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
+  bookingStaffEditor?.setContext({rid,userId:user?.id,mode:!rid||!user||teamSpace?null:currentRestaurant()?.role==='owner'?'owner':currentRestaurant()?.role==='viewer'&&hasWorkerLink()?'staff':null});
   document.querySelectorAll('.edit-only').forEach(el => el.classList.toggle('hide', !canEdit()));
   $('saveFlexShift').disabled = !editing;
   ['saveDay','addArea','addWorker','amount','shiftHours'].forEach(id => $(id).disabled = !editing);
@@ -268,6 +289,7 @@ function setSettingsStatus(text, kind = 'success') {
 }
 function resetData() {
   menuEditor?.reset();
+  receptionAccess={}; bookingStaffEditor?.reset(); reservationsEditor?.reset(); scheduleEditor?.reset(); operationsEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;
   supportVersion++; supportTickets=[]; selectedSupportTicket=null;
