@@ -21,7 +21,7 @@
   });
   return loader;
  }
- function create(id,sitekey,action,update){
+ function create(id,sitekey,action,update,onState){
   const host=document.getElementById(id);
   let version=0,widget,timeout,disposed=false;
   const status=document.createElement('p'),retry=document.createElement('button');
@@ -39,11 +39,11 @@
   }
   async function start(){
    if(disposed)return;
-   release();update('');show('Verificando…',false);
+   release();update('');show('Verificando…',false);onState?.('checking');
    const v=version;
    function fail(message='No pudimos completar la verificación.'){
     if(disposed||version!==v)return;
-    clearTimeout(timeout);version++;update('');show(message,true);
+    clearTimeout(timeout);version++;update('');show(message,true);onState?.('failed');
    }
    try{
     if(!sitekey?.trim())throw Error('missing site key');
@@ -60,7 +60,21 @@
      },
      'expired-callback':()=>fail('La verificación venció. Vuelve a verificar para continuar.'),
      'timeout-callback':()=>fail('Se agotó el tiempo para verificar.'),
-     'error-callback':()=>{fail();return true;},
+     'error-callback':code=>{
+       const ref=typeof code==='string'||typeof code==='number'?String(code):'';
+       const reason={
+         '110100':'Cloudflare no reconoce la clave pública.',
+         '110110':'Cloudflare no encontró la clave pública.',
+         '110200':'Cloudflare no tiene autorizado este dominio.',
+         '110600':'Se agotó el tiempo de verificación.',
+         '110620':'Se agotó el tiempo de interacción.',
+         '200500':'No se pudo cargar el cuadro de Cloudflare.',
+         '400021':'La configuración regional del widget no coincide con la de la clave.'
+       };
+       const message=Object.hasOwn(reason,ref)?reason[ref]:'Cloudflare no pudo completar la verificación.';
+       fail(message+(/^\d{6}$/.test(ref)?' Código '+ref+'.':''));
+       return true;
+     },
      'unsupported-callback':()=>fail('Este navegador no admite la verificación. Prueba con otro navegador.')
     });
    }catch{fail('No se pudo cargar la verificación. Revisa tu conexión.');}

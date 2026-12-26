@@ -36,6 +36,29 @@ const tick=()=>new Promise(r=>setImmediate(r));
     assert.deepEqual(Object.keys(JSON.parse(options.body)),['captcha']);
     assert.equal(options.credentials,'omit');
   }
+  $('start').click();await tick();
+  const retry=w.document.querySelector('button[data-verify]');
+  for(const [event,code,match] of [
+    ['error','600010',/Código 600010/],
+    ['error','110200',/autorizado este dominio/],
+    ['error','not-for-display',/Cloudflare no pudo/],
+    ['timeout',null,/agotó el tiempo/],
+    ['unsupported',null,/no admite/]
+  ]){
+    const previous=widgets.at(-1);
+    previous[event+'-callback'](code);await tick();
+    assert.equal($('booking').dataset.state,'error');
+    assert.equal($('club').textContent,'Pendiente');
+    assert.match($('status').textContent,/antes de enviar/);
+    assert.match(w.document.body.textContent,match);
+    assert(!w.document.body.textContent.includes('not-for-display'));
+    assert.equal(retry.hidden,false);
+    retry.click();await tick();
+    previous.callback('stale');
+    assert.equal($('booking').dataset.state,'busy');
+    assert.equal(calls.length,3);
+  }
+  widgets.at(-1)['error-callback']('600010');
   w.close();
   console.log('PASS Turnstile check: separate actions, retry, no customer payload');
 })().catch(e=>{console.error(e);process.exitCode=1;});
