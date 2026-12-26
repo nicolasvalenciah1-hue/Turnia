@@ -2,7 +2,7 @@
 
 ## 25 de diciembre de 2026
 
-La [agenda interna](evidence/reservas-internas-20261225.md) y la carta QR están en producción. El manifiesto actual reconoce siete archivos SQL ya aplicados. Quedan doce migraciones y nueve funciones para la entrega completa. Las cifras y revisiones anteriores son históricas. La salida comercial de #54 sigue pendiente.
+La [agenda interna](evidence/reservas-internas-20261225.md), la carta QR y el [editor de campañas](evidence/campanas-20261225.md) están publicados. El manifiesto identifica catorce archivos SQL ya aplicados. Quedan cinco migraciones y nueve funciones para la entrega completa. Las cifras anteriores son históricas. La apertura comercial de #54 sigue pendiente.
 
 ## 23 de diciembre de 2026
 

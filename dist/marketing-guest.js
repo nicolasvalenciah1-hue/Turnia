@@ -2,26 +2,18 @@
 (() => {
  const $=id=>document.getElementById(id), code=new URL(location.href).searchParams.get('c');
  const base='https://kfaolqnrqlypoyzkejlt.supabase.co',key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
- let identity='',cfg=null,token='',widget=null,version=0,skipped=false,complete=false,busy=false,scriptPromise=null;
+ let identity='',cfg=null,token='',widget=null,version=0,skipped=false,complete=false,busy=false;
  const form=$('marketingForm'), club=$('marketingClub'), status=$('marketingStatus');
  for(let i=0;i<12;i++){const o=document.createElement('option');o.value=String(i+1);o.textContent=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2020,i,1)));$('marketingMonth').append(o);}
  function sync(){ $('marketingSubmit').disabled=busy||!cfg||!token||!$('marketingConsent').checked; }
  function close(){club.hidden=true;$('marketingReopen').hidden=!cfg||complete;}
- function resetCaptcha(){token='';if(widget!==null&&window.turnstile)window.turnstile.reset(widget);sync();}
- function loadCaptcha(){
-  if(window.turnstile)return Promise.resolve();
-  if(!scriptPromise)scriptPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=resolve;s.onerror=()=>{s.remove();scriptPromise=null;reject(Error('captcha'));};document.head.append(s);});
-  return scriptPromise;
- }
- async function open(){
+ function removeCaptcha(){widget?.remove();widget=null;token='';sync();}
+ function open(){
   if(!cfg||complete)return;
   club.hidden=false;$('marketingReopen').hidden=true;
-  const active=cfg;
-  try{await loadCaptcha();if(cfg!==active||club.hidden||!window.turnstile)return;
-   if(widget===null)widget=window.turnstile.render($('marketingCaptcha'),{sitekey:cfg.captcha_site_key,action:'marketing_signup',size:$('marketingCaptcha').clientWidth<300?'compact':'normal',callback:t=>{token=t;sync();},'expired-callback':()=>{token='';sync();},'error-callback':()=>{token='';sync();status.textContent='No pudimos verificar el registro. Puedes continuar viendo la carta.';}});
-  }catch{status.textContent='No pudimos cargar la verificación. Puedes continuar viendo la carta.';}
+  if(!widget)widget=window.TurniaVerification.create('marketingCaptcha',cfg.captcha_site_key,'marketing_signup',t=>{token=t;sync();});
  }
- function clear(){identity='';cfg=null;token='';complete=false;form.hidden=false;$('marketingSkip').textContent='Continuar sin registrarme';$('marketingPrivacy').removeAttribute('href');$('marketingConsentText').textContent='';if(widget!==null&&window.turnstile)window.turnstile.remove(widget);widget=null;form.reset();status.textContent='';close();sync();}
+ function clear(){identity='';cfg=null;token='';complete=false;form.hidden=false;$('marketingSkip').textContent='Continuar sin registrarme';$('marketingPrivacy').removeAttribute('href');$('marketingConsentText').textContent='';removeCaptcha();form.reset();status.textContent='';close();sync();}
  async function ready(e){
   const n=++version;
   try{
@@ -39,15 +31,15 @@
    if(!complete){if(skipped)close();else void open();}sync();
   }catch{if(n===version)clear();}
  }
- $('marketingSkip').onclick=()=>{skipped=true;form.reset();status.textContent='';close();$('menuFilters').focus();resetCaptcha();};
+ $('marketingSkip').onclick=()=>{skipped=true;form.reset();status.textContent='';close();$('menuFilters').focus();removeCaptcha();};
  $('marketingReopen').onclick=()=>{skipped=false;void open();$('marketingName').focus();};
  // A restored form is not a new decision to join this restaurant's club.
  function clearConsent(){ $('marketingConsent').checked=false;sync(); }
- window.addEventListener('pagehide',clearConsent);
- window.addEventListener('pageshow',e=>{if(e.persisted)clearConsent();});
+ window.addEventListener('pagehide',()=>{clearConsent();removeCaptcha();});
+ window.addEventListener('pageshow',e=>{if(e.persisted){clearConsent();if(!club.hidden)open();}});
  $('marketingConsent').onchange=sync;
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||!cfg||!token||!form.reportValidity()||!$('marketingConsent').checked)return;
+  e.preventDefault();if(busy||club.hidden||complete||!cfg||!token||!form.reportValidity()||!$('marketingConsent').checked)return;
   if(!$('marketingName').value.trim()){status.textContent='Indica tu nombre para unirte al club.';$('marketingName').focus();return;}
   const day=$('marketingDay').value,month=$('marketingMonth').value;
   const d=day?Number(day):null,m=month?Number(month):null;
@@ -67,7 +59,7 @@
    if(cfg!==active)return;
    complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;if(!club.hidden)status.focus();else close();
   }catch{if(cfg===active)status.textContent='No pudimos procesar la solicitud. Intenta nuevamente o continúa viendo la carta.';}
-  finally{fields.forEach(el=>el.disabled=false);busy=false;resetCaptcha();}
+  finally{fields.forEach(el=>el.disabled=false);busy=false;if(cfg===active){if(complete||club.hidden)removeCaptcha();else widget?.reset();}sync();}
  };
  window.addEventListener('turnia:menu-ready',ready);
  window.addEventListener('turnia:menu-unavailable',()=>{version++;clear();});

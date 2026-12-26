@@ -34,7 +34,7 @@ async function main(){
   const names=(await db.query("select jsonb_object_keys(doc->'tables') name from recovery_payload order by 1")).rows.map(x=>x.name);
   requireCondition(tables.length===30&&tables.every(t=>names.includes(t)));
   const legacy=names.length===tables.length;
-  requireCondition(legacy||names.length===49);
+  requireCondition(legacy||names.length===49||names.length===67);
   await db.exec("insert into auth.users select * from jsonb_populate_recordset(null::auth.users,(select doc->'auth_refs' from recovery_payload))");
   let total=0;
   const restoreTable=async name=>{
@@ -48,6 +48,8 @@ async function main(){
   // The December 22 snapshot predates #56. For newer snapshots restore bookings in
   // creation order so that parent rows exist before FK checks on child rows.
   for(const entry of manifest.appliedSQL) await db.exec(read(entry));
+  // #57 keeps the unused mail usage procedure closed until pilot_access_indexes.
+  await db.exec('revoke execute on function public.turnia_owner_mail_usage() from authenticated');
   const booking=(await db.query("select 'propina_private.'||relname as name from pg_class where relnamespace='propina_private'::regnamespace and relkind='r' and relname ~ '^turnia_booking' order by oid")).rows.map(x=>x.name);
   requireCondition(booking.length===19);
   if(!legacy){
@@ -61,6 +63,19 @@ async function main(){
     await db.exec(`alter table ${name} enable trigger user`);
    }
    tables.push(...booking);
+  }
+  if(names.length===67){
+   const club=(await db.query("select 'propina_private.'||relname as name from pg_class where relnamespace='propina_private'::regnamespace and relkind='r' order by oid")).rows.map(x=>x.name).filter(t=>!tables.includes(t));
+   requireCondition(club.length===18&&club.every(t=>names.includes(t)));
+   for(const name of club){
+    requireCondition(/^propina_private[.]turnia_[a-z_]+$/.test(name));
+    // The migration seeds the plan catalog. Only replace those rows in this isolated database.
+    if(name==='propina_private.turnia_marketing_plan_catalog')await db.exec('delete from propina_private.turnia_marketing_plan_catalog');
+    await db.exec(`alter table ${name} disable trigger user`);
+    await restoreTable(name);
+    await db.exec(`alter table ${name} enable trigger user`);
+   }
+   tables.push(...club);
   }
   const sequence=await db.query(`select setval(s.oid,(seq->>'last_value')::bigint,true) from recovery_payload,
     lateral jsonb_array_elements(doc->'sequences') seq,pg_class s join pg_namespace n on n.oid=s.relnamespace
@@ -116,7 +131,7 @@ async function main(){
    console.log('PASS local detachment and reversal. Remaining blockers:',blockers.filter(k=>k!=='sandbox_identity_clear').join(', ')||'none');
   }
   phase='rollback';await db.exec('rollback');
-  requireCondition((await db.query("select to_regclass('propina_private.turnia_plan_evaluation') is null and to_regclass('propina_private.turnia_marketing_contacts') is null ok")).rows[0].ok);
+  requireCondition((await db.query("select to_regclass('propina_private.turnia_plan_evaluation') is null and to_regclass('propina_private.turnia_marketing_contacts') is not null ok")).rows[0].ok);
   await compare();
   requireCondition(JSON.stringify(await reconcile())===JSON.stringify(initial));
   console.log('PASS local restore, upgrade and rollback, original fields unchanged.',tables.length,'tables,',total,'rows,',manifest.pendingSQL.length,'migrations.');

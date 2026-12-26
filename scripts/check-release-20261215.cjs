@@ -19,7 +19,7 @@ for(const file of all){
  }
 }
 const sql=all.filter(p=>p.startsWith('supabase/migrations/202612'));
-// #55 shipped the menu changes. #56 delivered the six booking migrations as one transaction.
+// Production batches delivered in #55, #56 and #57, in actual deployment order.
 assert.deepEqual(manifest.appliedSQL,[
   "supabase/migrations/20261214140000_menu_subcategories.sql",
   "supabase/migrations/20261209050000_turnia_reservations_foundation.sql",
@@ -27,11 +27,18 @@ assert.deepEqual(manifest.appliedSQL,[
   "supabase/migrations/20261214043000_booking_floor.sql",
   "supabase/migrations/20261214130000_booking_notifications.sql",
   "supabase/migrations/20261215150000_booking_reception.sql",
-  "supabase/migrations/20261216213000_booking_request_retries.sql"
+  "supabase/migrations/20261216213000_booking_request_retries.sql",
+  "supabase/migrations/20261209040000_turnia_marketing_foundation.sql",
+  "supabase/migrations/20261209194835_marketing_consent_recovery.sql",
+  "supabase/migrations/20261209195211_marketing_review_console.sql",
+  "supabase/migrations/20261214051000_marketing_dispatch.sql",
+  "supabase/migrations/20261216220000_shared_mail_budget.sql",
+  "supabase/migrations/20261223053500_guest_notice_receipts.sql",
+  "supabase/migrations/20261223133000_confirmation_notice.sql"
 ]);
 assert.deepEqual(sql.filter(file=>!manifest.appliedSQL.includes(file)),manifest.pendingSQL);
 assert.equal(sql.length,19);
-assert.equal(manifest.pendingSQL.length,12);
+assert.equal(manifest.pendingSQL.length,5);
 assert.equal(manifest.pendingEdge.length,9);
 for(const slug of manifest.pendingEdge)assert(all.includes('supabase/functions/'+slug+'/index.ts'));
 console.log('Integridad local verificada.',all.length,'archivos,',manifest.pendingSQL.length,'migraciones y',manifest.pendingEdge.length,'funciones pendientes. Publicación bloqueada hasta completar los controles externos.');

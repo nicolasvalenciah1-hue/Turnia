@@ -1,7 +1,7 @@
 {
   "scope": "internal",
-  "fingerprint": "b2f0a8db9c26985de842512972a929efdedeb347a7a7cb5010187cfee9cab0c4",
-  "live": "559e70bcf37a9b13044ae7acc6dd434df9698c35",
+  "fingerprint": "84660c8b4c871ee0818292c3ae9b4326bd36fdda072041d0a7dd496a2cdf167a",
+  "live": "932440566307bde0ab4652a8907cc9bf7e29e0e3",
   "payments": false,
   "checks": {
     "ci": {
@@ -22,7 +22,7 @@
     },
     "backup": {
       "passed": false,
-      "evidence": "evidence/reservas-internas-20261225.md · El respaldo del 25 se verificó con 53 comparaciones y cuatro fotos. Repetir el control al publicar la entrega completa."
+      "evidence": "evidence/campanas-20261225.md · Se cotejaron 71 resultados y cuatro imágenes del respaldo posterior a #57. Renovar durante la apertura comercial."
     },
     "devices": {
       "passed": true,
@@ -56,11 +56,11 @@
     },
     "rollback": {
       "passed": true,
-      "evidence": "evidence/reservas-internas-20261225.md · Se restauraron las 49 tablas en aislamiento y se revirtieron las doce migraciones pendientes sin cambios en los campos originales."
+      "evidence": "evidence/campanas-20261225.md · Se restauraron las 67 tablas en aislamiento. Se revirtieron las cinco migraciones pendientes sin cambios en los campos originales."
     },
     "disabledExternalServices": {
       "passed": false,
-      "evidence": "evidence/reservas-internas-20261225.md · Cobros y solicitudes externas apagados. La asignación y el intento pendiente del entorno de pruebas siguen sin conciliar."
+      "evidence": "evidence/campanas-20261225.md · Envíos, cobros y captación pública apagados. Permanecen la identidad y el intento de prueba sin conciliar."
     },
     "manualBookings": {
       "passed": true,
@@ -72,7 +72,7 @@
     },
     "tipReconciliation": {
       "passed": false,
-      "evidence": "evidence/reservas-internas-20261225.md · Se cotejaron los repartos antes y después de la publicación. No había cierres especiales en producción. Repetir al publicar #54."
+      "evidence": "evidence/campanas-20261225.md · Los repartos coincidieron antes y después de #57. Repetir durante la ventana comercial."
     },
     "authorization": {
       "passed": false,

@@ -87,7 +87,7 @@ def check(browser, engine, width):
         assert page.locator('.menu-dish').count()==2
         assert all(k!='turnia-marketing-signup' for k,_ in calls)
         page.tap('#menuBookingAnchor')
-        page.tap('#bookingGuestSearch button')
+        page.tap('#bookingGuestSearch button[type=submit]')
         page.locator('#bookingReview').wait_for()
         assert '90 min' in page.inner_text('#bookingReview')
         assert page.locator('select[name=start] option').count()==1
@@ -95,13 +95,13 @@ def check(browser, engine, width):
         assert not page.is_checked('input[name=privacy]')
         page.check('input[name=privacy]')
         page.reload()
-        page.tap('#bookingGuestSearch button')
+        page.tap('#bookingGuestSearch button[type=submit]')
         page.locator('#bookingReview').wait_for()
         assert not page.is_checked('input[name=privacy]')
         page.fill('input[name=name]','Visita QA')
         page.fill('input[name=email]','visit@example.test')
         page.check('input[name=privacy]')
-        page.tap('#bookingGuestRequest button')
+        page.tap('#bookingGuestRequest button[type=submit]')
         page.locator('#bookingGuestResend').wait_for()
         assert 'espera la confirmación' in page.inner_text('#bookingGuestNotice')
         requested = [b for _,b in calls if b.get('action')=='request']

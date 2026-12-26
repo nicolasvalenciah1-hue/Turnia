@@ -22,10 +22,8 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname in ('public','propina_private')")).rows[0].n,30);
  const delivered=require('../docs/release-20261209/candidate-20261215.json').appliedSQL;
  for(const file of delivered)await db.exec(fs.readFileSync(file,'utf8'));
- for(const f of ['20261209040000_turnia_marketing_foundation.sql','20261209050000_turnia_reservations_foundation.sql','20261209140654_release_reservation_hardening.sql','20261209194835_marketing_consent_recovery.sql','20261209195211_marketing_review_console.sql','20261214043000_booking_floor.sql','20261214051000_marketing_dispatch.sql','20261214130000_booking_notifications.sql','20261215150000_booking_reception.sql','20261216213000_booking_request_retries.sql','20261216220000_shared_mail_budget.sql']) {
-  const path='supabase/migrations/'+f;
-  if(!delivered.includes(path))await db.exec(fs.readFileSync(path,'utf8'));
- }
+ await db.exec('revoke execute on function public.turnia_owner_mail_usage() from authenticated');
+ assert.equal((await db.query("select has_function_privilege('authenticated','public.turnia_owner_mail_usage()','execute') allowed")).rows[0].allowed,false);
  assert.equal((await db.query('select count(*)::int n from propina_restaurants')).rows[0].n,0);
  assert.equal((await db.query("select has_table_privilege('anon','propina_private.turnia_marketing_contacts','select') allowed")).rows[0].allowed,false);
  await assert.rejects(()=>db.exec('begin;'+baseline+'commit;'),/empty application schema/);
@@ -44,8 +42,6 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222052000_pilot_access_indexes.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222214000_private_rpc_implementations.sql','utf8'));
- await db.exec(fs.readFileSync('supabase/migrations/20261223053500_guest_notice_receipts.sql','utf8'));
- await db.exec(fs.readFileSync('supabase/migrations/20261223133000_confirmation_notice.sql','utf8'));
  assert.deepEqual(await readExisting(),before);
  await db.exec('rollback');
  assert.equal((await db.query("select to_regprocedure('public.turnia_issue_trial(text)') is null as gone")).rows[0].gone,true);
@@ -54,8 +50,6 @@ assert(!baseline.includes('nyqbftnnbdqiiipvkixo')&&!baseline.includes('kfaolqnrq
  await db.exec(fs.readFileSync('supabase/migrations/20261217190000_plan_review_operations.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222052000_pilot_access_indexes.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261222214000_private_rpc_implementations.sql','utf8'));
- await db.exec(fs.readFileSync('supabase/migrations/20261223053500_guest_notice_receipts.sql','utf8'));
- await db.exec(fs.readFileSync('supabase/migrations/20261223133000_confirmation_notice.sql','utf8'));
  for(const fn of ['public.propina_membership_context()','public.turnia_owner_mail_usage()']){
    const result=await db.query("select prosecdef,has_function_privilege('anon',oid,'execute') as guest,has_function_privilege('authenticated',oid,'execute') as member,has_function_privilege('service_role',oid,'execute') as service from pg_proc where oid=$1::regprocedure",[fn]);
    assert.deepEqual(result.rows,[{prosecdef:false,guest:false,member:true,service:false}]);

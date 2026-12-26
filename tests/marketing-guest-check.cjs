@@ -8,6 +8,7 @@ const flush=()=>new Promise(r=>setTimeout(r,25));
  w.AbortSignal.timeout=()=>new w.AbortController().signal;
  w.turnstile={render:(el,opts)=>{captchaOptions=opts;return 'widget';},reset:()=>{},remove:()=>{}};
  w.fetch=async(url,args)=>{if(url.includes('turnia_marketing_config'))return {ok:true,json:async()=>config};submissions.push(JSON.parse(args.body));return {ok:true,status:accepted?202:200,json:async()=>({ok:accepted})};};
+ w.eval(fs.readFileSync('dist/guest-verification.js','utf8'));
  w.eval(fs.readFileSync('dist/marketing-guest.js','utf8'));
  const ready=()=>w.dispatchEvent(new w.CustomEvent('turnia:menu-ready',{detail:{name:'Local de prueba'}}));
  ready();await flush();assert.equal($('marketingClub').hidden,true);
