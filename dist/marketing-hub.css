@@ -33,3 +33,11 @@
   :is(#marketing,#marketingRules,#marketingStats,#marketingCoupons,.marketing-review) :is(input,textarea,select){font-size:16px}
   .marketing-review{padding:16px}
 }
+
+.club-privacy{margin-top:14px;border-top:1px solid #d8e0e7;padding-top:12px;font-size:.92rem;line-height:1.55}
+.club-privacy summary,#trialOverview summary{cursor:pointer;color:#205c60;font-weight:700;padding:6px 0}
+.club-privacy h3{font-size:1rem;margin:14px 0 6px}.club-privacy p{margin:6px 0}
+#couponStaffPanel,#trialOverview{min-width:0;overflow-wrap:anywhere}
+#couponStaffPanel fieldset{min-width:0;padding:0;border:0}
+#couponStaffPanel input{max-width:100%;min-width:0}
+#couponStaffPanel button,#trialOverview button{margin:6px 0;white-space:normal}
