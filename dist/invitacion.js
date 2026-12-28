@@ -35,7 +35,8 @@
     try {
       code = $('invitationCode').value.trim().toLowerCase();
       if (!/^[a-f0-9]{64}$/.test(code)) throw Error('Introduce el código completo de 64 caracteres.');
-      const info = check(await sb.rpc('turnia_validate_invitation_account', { token: code }));
+      const info = check(await sb.rpc('turnia_invitation_terms', { token: code }));
+      $('trialTerms').classList.toggle('hide',info.trial_90!==true);
       needsPassword = info.needs_password; validated = true;
       $('confirmCode').classList.add('hide'); $('createInvitationAccount').classList.remove('hide');
       $('newAccountFields').classList.toggle('hide', !needsPassword);
