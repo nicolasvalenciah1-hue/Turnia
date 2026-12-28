@@ -185,16 +185,90 @@
    hint.className=problem?'notice error':'state-text';
    return !problem;
  }
+ // Saved combinations are shortcuts. Availability is checked atomically on booking save.
+ let groups=null,groupDraft=null;
+ async function readGroups(v){
+   groups=null;
+   if(ctx.manage!==true)return;
+   try{
+     const rows=await rpc('turnia_booking_group_list',{p_restaurant:ctx.rid});
+     if(valid(v)&&Array.isArray(rows))groups=rows.filter(g=>Array.isArray(g.table_ids));
+   }catch(e){if(valid(v))onSessionError(e);}
+ }
+ function groupTables(g){
+   const selected=active().filter(t=>g.table_ids.includes(t.id));
+   if(selected.length!==g.table_ids.length||selected.length<2||selected.length>4||
+      new Set(selected.map(t=>t.room_id)).size!==1)return [];
+   return selected;
+ }
+ function groupText(g){
+   const tables=groupTables(g);
+   return esc(g.label)+' · '+(tables.length?tables.reduce((n,t)=>n+Number(t.capacity),0)+' cupos':'Mesas no disponibles');
+ }
+ function groupPicker(){
+   const rows=groups?.filter(g=>g.active&&groupTables(g).length);
+   if(!rows?.length||ctx.manage!==true)return '';
+   return '<label>Usar una combinación guardada<select id="bookingGroupPicker"><option value="">Elegir mesas</option>'+
+     rows.map(g=>'<option value="'+esc(g.id)+'">'+groupText(g)+'</option>').join('')+'</select></label>';
+ }
+ function groupPanel(labelTable){
+   if(ctx.manage!==true)return '';
+   if(!groups)return '<p class="muted">No se pudieron consultar las combinaciones. Puedes seleccionar las mesas manualmente.</p>';
+   const form=groupDraft,available=active();
+   const editor=form?'<form id="bookingGroup"><fieldset '+(busy?'disabled':'')+'><legend>Selecciona de 2 a 4 mesas del mismo salón</legend>'+
+     '<label>Nombre de la combinación<input name="label" maxlength="80" required value="'+esc(form.label)+'"></label>'+
+     data.tables.filter(t=>available.includes(t)||form.table_ids.includes(t.id)).map(t=>
+       '<label><input type="checkbox" name="tables" value="'+esc(t.id)+'" '+(form.table_ids.includes(t.id)?'checked':'')+'> '+
+       esc(labelTable(t.id))+' · '+Number(t.capacity)+' cupos'+(available.includes(t)?'':' (inactiva)')+'</label>').join('')+
+     '<label><input type="checkbox" name="active" '+(form.active?'checked':'')+'> Habilitada</label>'+
+     '<p role="alert" class="state-text"></p><button type="submit">Guardar combinación</button> '+
+     '<button type="button" class="secondary" data-booking="clear-group">Cancelar</button></fieldset></form>':
+     '<button type="button" class="secondary" data-booking="new-group" '+(busy||available.length<2?'disabled':'')+'>Nueva combinación</button>';
+   return '<div class="booking-room"><h3>Combinaciones de mesas</h3><p class="muted">Guarda mesas que puedas juntar físicamente. Elegir una combinación reemplaza la selección manual. El horario se verifica al guardar la reserva.</p>'+
+     (available.length<2?'<p>Habilita al menos dos mesas en un salón.</p>':'')+editor+
+     groups.map(g=>'<p><strong>'+groupText(g)+'</strong> · '+(g.active?'Habilitada':'Desactivada')+'<br>'+
+       g.table_ids.map(id=>esc(labelTable(id))).join(' + ')+' <button type="button" class="ghost small" data-booking="edit-group" data-id="'+esc(g.id)+'" '+(busy||form?'disabled':'')+'>Editar combinación</button></p>').join('')+'</div>';
+ }
+ function captureGroup(form){
+   const fields=new FormData(form);
+   groupDraft={...groupDraft,label:String(fields.get('label')||''),active:fields.has('active'),table_ids:fields.getAll('tables').map(String)};
+ }
+ function saveGroup(form){
+   if(!groupDraft||ctx.manage!==true||!groups||!data)return;
+   captureGroup(form);
+   const {id,label,active:enabled,table_ids:ids}=groupDraft;
+   const issue=form.querySelector('[role="alert"]');
+   if(!label.trim()){issue.textContent='Escribe un nombre para la combinación.';return;}
+   const tables=data.tables.filter(t=>ids.includes(t.id));
+   if(ids.length<2||ids.length>4||tables.length!==ids.length||new Set(tables.map(t=>t.room_id)).size!==1){
+     issue.textContent='Selecciona de 2 a 4 mesas del mismo salón.';return;
+   }
+   if(enabled&&!groupTables(groupDraft).length){issue.textContent='Elige mesas habilitadas.';return;}
+   if(groups.some(g=>g.id!==id&&ids.length===g.table_ids.length&&ids.every(k=>g.table_ids.includes(k)))){
+     issue.textContent='Esta combinación ya existe. Puedes editarla en la lista.';return;
+   }
+   void act('turnia_booking_group_save',{p_id:id,p_label:label.trim(),p_tables:ids,p_active:enabled},()=>{groupDraft=null;});
+ }
  function keepChanges(e){
    const form=e.target.form;
    if(!ctx.allowed||busy||!form||!root.contains(form))return;
-   if(form.id==='bookingForm'&&draft){captureBooking(form);showCapacity();}
+   if(form.id==='bookingGroup'&&groupDraft&&ctx.manage===true)captureGroup(form);
+   if(form.id==='bookingForm'&&draft){
+     if(e.target.id==='bookingGroupPicker'&&ctx.manage===true){
+       const group=groups?.find(g=>g.id===e.target.value&&g.active);
+       if(!group||!groupTables(group).length)return;
+       for(const box of form.querySelectorAll('[name="table_ids"]'))box.checked=group.table_ids.includes(box.value);
+     }else if(e.target.name==='table_ids'&&form.querySelector('#bookingGroupPicker')){
+       form.querySelector('#bookingGroupPicker').value='';
+     }
+     captureBooking(form);showCapacity();
+   }
    if(form.id==='bookingRoom'&&roomDraft)roomDraft={...roomDraft,name:form.elements.name.value,active:form.elements.active.checked};
    if(form.id==='bookingTable'&&tableDraft)tableDraft={...tableDraft,room_id:form.elements.room.value,name:form.elements.name.value,capacity:form.elements.capacity.value,active:form.elements.active.checked};
  }
  root.addEventListener('input',keepChanges);
  root.addEventListener('change',keepChanges);
- function reset(){bookingDirty=false;mail=null;mailExpanded=false;floor=freshFloor();filter=emptyFilter();version++;busy=false;data=null;day=localDate(new Date());notice='';draft=null;roomDraft=null;tableDraft=null;requests=null;root.replaceChildren();}
+ function reset(){groups=null;groupDraft=null;bookingDirty=false;mail=null;mailExpanded=false;floor=freshFloor();filter=emptyFilter();version++;busy=false;data=null;day=localDate(new Date());notice='';draft=null;roomDraft=null;tableDraft=null;requests=null;root.replaceChildren();}
  function setContext(next){if(next.rid!==ctx.rid||next.userId!==ctx.userId||next.allowed!==ctx.allowed||next.manage!==ctx.manage){reset();ctx=next;if(!root.classList.contains('hide'))void open();}else ctx=next;}
  const option=(id,label,selected)=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(label)+'</option>';
  const active=()=>data?.tables.filter(t=>t.active&&data.rooms.some(r=>r.id===t.room_id&&r.active))||[];
@@ -250,13 +324,14 @@
  '<div class="panel booking-service"><label>Fecha de servicio<input type="date" id="bookingDay" '+(ctx.manage===false?'min="'+firstReceptionDay()+'"':'')+'  value="'+esc(day)+'" '+(busy?'disabled':'')+'></label><button type="button" class="secondary" data-booking="reload" '+(busy?'disabled':'')+'>Actualizar</button> <button type="button" class="secondary" data-booking="today" '+(busy?'disabled':'')+'>Hoy</button> <button type="button" data-booking="new" '+(busy||!data||!active().length?'disabled':'')+'>Nueva reserva</button>'+(ctx.manage===false?'<small class="state-text">Recepción puede consultar desde ayer, en hora de Chile.</small>':'')+'</div>'+
  (!data?'':'<div class="booking-summary">'+[['Reservas activas del día',live.length],['Comensales previstos',live.reduce((sum,b)=>sum+b.party_size,0)],['Mesas habilitadas',active().length],['En mesa (registros del día)',rows.filter(b=>b.status==='seated').length]].map(([k,v])=>'<div class="panel"><p class="muted">'+k+'</p><h2>'+esc(String(v))+'</h2></div>').join('')+'</div>'+
  floorPanel()+
- (draft?'<div class="panel"><h2>'+(draft.id?'Editar reserva':'Nueva reserva')+'</h2><form id="bookingForm"><fieldset '+(busy?'disabled':'')+'><fieldset><legend>Mesas (1 a 4 del mismo salón)</legend><p class="muted">Selecciona solo mesas que puedan unirse físicamente.</p>'+active().map(t=>'<label><input type="checkbox" name="table_ids" value="'+esc(t.id)+'" '+((draft.table_ids||[draft.table_id]).includes(t.id)?'checked':'')+'> '+esc(labelTable(t.id)+' ('+t.capacity+' personas)')+'</label>').join('')+'<p id="bookingCapacity" role="status" aria-live="polite" tabindex="-1"></p></fieldset><label>Nombre<input name="guest_name" required maxlength="100" value="'+esc(draft.guest_name)+'"></label><label>Contacto (opcional)<input name="guest_contact" maxlength="200" value="'+esc(draft.guest_contact)+'"></label><label>Comensales<input type="number" name="party_size" min="1" max="40" required value="'+esc(String(draft.party_size))+'"></label><label>Fecha y hora Chile continental<input type="datetime-local" name="local_start" required value="'+esc(draft.local_start)+'"></label><label>Duración estimada (minutos)<input type="number" name="duration_minutes" min="15" max="360" required value="'+esc(String(draft.duration_minutes))+'"></label>'+(!draft.id?'<label>Origen<select name="source">'+option('manual','Reserva manual',draft.source)+option('walk_in','Cliente sin reserva',draft.source)+'</select></label><label>Estado inicial<select name="status">'+option('confirmed','Confirmada',draft.status)+option('pending','Pendiente',draft.status)+'</select></label>':'')+'<label>Observaciones (opcional)<textarea name="note" maxlength="300">'+esc(draft.note)+'</textarea></label><button type="submit">Guardar reserva</button> <button type="button" class="ghost" data-booking="clear-booking">Cancelar</button></fieldset></form></div>':'')+
+ (draft?'<div class="panel"><h2>'+(draft.id?'Editar reserva':'Nueva reserva')+'</h2><form id="bookingForm"><fieldset '+(busy?'disabled':'')+'><fieldset><legend>Mesas (1 a 4 del mismo salón)</legend><p class="muted">Selecciona solo mesas que puedan unirse físicamente.</p>'+groupPicker()+active().map(t=>'<label><input type="checkbox" name="table_ids" value="'+esc(t.id)+'" '+((draft.table_ids||[draft.table_id]).includes(t.id)?'checked':'')+'> '+esc(labelTable(t.id)+' ('+t.capacity+' personas)')+'</label>').join('')+'<p id="bookingCapacity" role="status" aria-live="polite" tabindex="-1"></p></fieldset><label>Nombre<input name="guest_name" required maxlength="100" value="'+esc(draft.guest_name)+'"></label><label>Contacto (opcional)<input name="guest_contact" maxlength="200" value="'+esc(draft.guest_contact)+'"></label><label>Comensales<input type="number" name="party_size" min="1" max="40" required value="'+esc(String(draft.party_size))+'"></label><label>Fecha y hora Chile continental<input type="datetime-local" name="local_start" required value="'+esc(draft.local_start)+'"></label><label>Duración estimada (minutos)<input type="number" name="duration_minutes" min="15" max="360" required value="'+esc(String(draft.duration_minutes))+'"></label>'+(!draft.id?'<label>Origen<select name="source">'+option('manual','Reserva manual',draft.source)+option('walk_in','Cliente sin reserva',draft.source)+'</select></label><label>Estado inicial<select name="status">'+option('confirmed','Confirmada',draft.status)+option('pending','Pendiente',draft.status)+'</select></label>':'')+'<label>Observaciones (opcional)<textarea name="note" maxlength="300">'+esc(draft.note)+'</textarea></label><button type="submit">Guardar reserva</button> <button type="button" class="ghost" data-booking="clear-booking">Cancelar</button></fieldset></form></div>':'')+
  '<div class="panel"><h2>Agenda del día</h2>'+(rows.length?agendaControls(rooms)+'<div style="overflow-x:auto"><table class="booking-agenda"><thead><tr><th>Horario Chile</th><th>Cliente</th><th>Mesa</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rows.map(b=>'<tr><td>'+esc(localTime(new Date(b.starts_at)))+'–'+esc(localTime(new Date(b.ends_at)))+'</td><td>'+esc(b.guest_name)+'<small class="state-text booking-party">'+esc(String(b.party_size))+(b.party_size===1?' persona':' personas')+(b.guest_contact?' · '+esc(b.guest_contact):'')+'</small></td><td>'+esc(idsFor(b).map(labelTable).join(' + '))+'</td><td>'+esc(labels[b.status]||b.status)+'</td><td>'+(['pending','confirmed'].includes(b.status)?'<button type="button" class="ghost small" data-booking="edit" data-id="'+esc(b.id)+'">Editar</button> ':'')+(states[b.status]||[]).map(s=>'<button type="button" class="secondary small" data-booking="status" data-id="'+esc(b.id)+'" data-state="'+s+'">'+labels[s]+'</button>').join(' ')+'</td></tr>').join('')+'</tbody></table></div>':'<p>No hay reservas para esta fecha.</p>')+'</div>'+
  (manualOnly?'':( mailPanel()+
  '<div class="panel"><h2>Solicitudes web</h2><p class="muted">Una solicitud no retiene mesa ni confirma asistencia. Revisa disponibilidad al aceptar. Solo aparecen solicitudes con correo verificado. Comprueba la entrega de la notificación antes de asumir que el cliente conoce la decisión.</p>'+(requests?.requests_enabled&&requests.code?'<p>Enlace del restaurante: <a href="reservar.html?c='+encodeURIComponent(requests.code)+'" target="_blank" rel="noopener noreferrer">Abrir página de solicitudes</a></p>':!requests?'<p role="status">No pudimos consultar las solicitudes. Pulsa Actualizar para volver a intentarlo.</p>':requests.requests_enabled?'<p class="muted">Enlace de solicitudes sin verificar.</p>':'<p class="muted">Recepción pública desactivada.</p>')+(requests?.requests||[]).map(q=>'<form data-request-id="'+esc(q.id)+'" class="booking-room"><p><strong>'+esc(q.guest_name)+'</strong> · '+esc(String(q.party_size))+' personas</p><p>'+esc(q.local_start.replace('T',' ').slice(0,16))+' · '+esc(q.email)+'</p><fieldset><legend>Mesas para asignar</legend>'+active().map(t=>'<label><input type="checkbox" name="request_tables" value="'+esc(t.id)+'"> '+esc(labelTable(t.id)+' ('+t.capacity+')')+'</label>').join('')+'</fieldset><button type="submit" '+(busy?'disabled':'')+'>Aceptar con selección</button> <button type="submit" data-auto="true" '+(busy?'disabled':'')+'>Asignar automáticamente</button> <button type="button" class="secondary" data-booking="decline-request" data-id="'+esc(q.id)+'">Rechazar</button></form>').join('')+'</div>'))+
  (ctx.manage===false?'':'<div class="panel"><h2>Salones y mesas</h2><p class="muted">Configura la capacidad de cada mesa. Desactivar conserva el historial.</p><button type="button" class="secondary" data-booking="new-room">Nuevo salón</button> <button type="button" class="secondary" data-booking="new-table" '+(!rooms.some(r=>r.active)?'disabled':'')+'>Nueva mesa</button>'+
  (roomDraft?'<form id="bookingRoom"><fieldset '+(busy?'disabled':'')+'><label>Nombre del salón<input name="name" required maxlength="80" value="'+esc(roomDraft.name)+'"></label><label><input type="checkbox" name="active" '+(roomDraft.active?'checked':'')+'> Habilitado</label><button type="submit">Guardar salón</button> <button type="button" class="ghost" data-booking="clear-room">Cancelar</button></fieldset></form>':'')+
  (tableDraft?'<form id="bookingTable"><fieldset '+(busy?'disabled':'')+'><label>Salón<select name="room" required>'+rooms.filter(r=>r.active).map(r=>option(r.id,r.name,tableDraft.room_id)).join('')+'</select></label><label>Nombre de mesa<input name="name" required maxlength="40" value="'+esc(tableDraft.name)+'"></label><label>Capacidad<input type="number" name="capacity" min="1" max="40" required value="'+esc(String(tableDraft.capacity))+'"></label><label><input type="checkbox" name="active" '+(tableDraft.active?'checked':'')+'> Habilitada</label><button type="submit">Guardar mesa</button> <button type="button" class="ghost" data-booking="clear-table">Cancelar</button></fieldset></form>':'')+
+ groupPanel(labelTable)+
  rooms.map(r=>'<div class="booking-room"><h3>'+esc(r.name)+' '+(!r.active?'(Inactivo)':'')+'</h3><button type="button" class="ghost small" data-booking="edit-room" data-id="'+esc(r.id)+'">Editar salón</button><div class="booking-table-grid">'+tables.filter(t=>t.room_id===r.id).map(t=>{const b=live.find(x=>idsFor(x).includes(t.id)&&x.status==='seated'),count=live.filter(x=>idsFor(x).includes(t.id)).length;return '<div class="booking-table-card"><strong>'+esc(t.name)+'</strong><small>'+t.capacity+' personas · '+(!t.active||!r.active?'Inactiva':b?'Ocupada':count?count+' reserva(s) del día':'Sin reservas del día')+'</small><button type="button" class="ghost small" data-booking="edit-table" data-id="'+esc(t.id)+'" '+(!r.active?'disabled':'')+'>Editar</button></div>';}).join('')+'</div></div>').join('')+'</div>'));
  applyFilters();
  if(draft)showCapacity();
@@ -269,8 +344,8 @@
  }
  }
  async function readRequests(v){try{const q=await rpc('turnia_booking_request_list',{p_restaurant:ctx.rid});if(valid(v))requests=Array.isArray(q?.requests)?q:null;}catch(e){if(valid(v)){requests=null;onSessionError(e);}}}
- async function open(force=false){if(!ctx.allowed||!ctx.rid||busy||(!force&&data))return;const v=++version;busy=true;data=null;requests=null;notice='Cargando agenda…';paint();try{const r=await rpc('turnia_booking_day',{p_restaurant:ctx.rid,p_date:day});if(!valid(v))return;if(!Array.isArray(r?.bookings)||!Array.isArray(r.rooms)||!Array.isArray(r.tables))throw Error('invalid');data=r;floor.selected='';if(manualOnly)await readBlocks(v);else await Promise.all([readRequests(v),readBlocks(v),readMail(v)]);if(valid(v))notice='';}catch(e){if(valid(v)){onSessionError(e);notice='No pudimos cargar las reservas.';}}finally{if(valid(v)){busy=false;paint();}}}
- async function act(name,args,onDone){if(busy||!ctx.allowed)return;const v=++version;let saved=false;busy=true;notice='Guardando…';paint();try{await rpc(name,{p_restaurant:ctx.rid,...args});if(!valid(v))return;saved=true;onDone();const r=await rpc('turnia_booking_day',{p_restaurant:ctx.rid,p_date:day});if(!valid(v))return;if(!Array.isArray(r?.bookings)||!Array.isArray(r.rooms)||!Array.isArray(r.tables))throw Error('invalid');data=r;floor.selected='';if(manualOnly)await readBlocks(v);else await Promise.all([readRequests(v),readBlocks(v),readMail(v)]);if(valid(v))notice=name==='turnia_floor_move'?'Plano guardado. Las reservas no cambiaron.':'Cambios guardados.';}catch(e){if(valid(v)){onSessionError(e);
+ async function open(force=false){if(!ctx.allowed||!ctx.rid||busy||(!force&&data))return;const v=++version;busy=true;data=null;requests=null;notice='Cargando agenda…';paint();try{const r=await rpc('turnia_booking_day',{p_restaurant:ctx.rid,p_date:day});if(!valid(v))return;if(!Array.isArray(r?.bookings)||!Array.isArray(r.rooms)||!Array.isArray(r.tables))throw Error('invalid');data=r;floor.selected='';await Promise.all([readGroups(v),readBlocks(v),...(manualOnly?[]:[readRequests(v),readMail(v)])]);if(valid(v))notice='';}catch(e){if(valid(v)){onSessionError(e);notice='No pudimos cargar las reservas.';}}finally{if(valid(v)){busy=false;paint();}}}
+ async function act(name,args,onDone){if(busy||!ctx.allowed)return;const v=++version;let saved=false;busy=true;notice='Guardando…';paint();try{await rpc(name,{p_restaurant:ctx.rid,...args});if(!valid(v))return;saved=true;onDone();const r=await rpc('turnia_booking_day',{p_restaurant:ctx.rid,p_date:day});if(!valid(v))return;if(!Array.isArray(r?.bookings)||!Array.isArray(r.rooms)||!Array.isArray(r.tables))throw Error('invalid');data=r;floor.selected='';await Promise.all([readGroups(v),readBlocks(v),...(manualOnly?[]:[readRequests(v),readMail(v)])]);if(valid(v))notice=name==='turnia_floor_move'?'Plano guardado. Las reservas no cambiaron.':'Cambios guardados.';}catch(e){if(valid(v)){onSessionError(e);
  if(saved){
    data=null;requests=null;
    notice='Cambio guardado. No pudimos actualizar la agenda. Pulsa Actualizar para ver el resultado.';
@@ -283,6 +358,14 @@
  if(!data)return;
  if(ctx.manage===false&&/^(new|edit|clear)-(room|table)$/.test(a))return;
  if(a==='decline-request'){if(!window.confirm('¿Rechazar la solicitud? Debes comunicarlo al cliente.'))return;void act('turnia_booking_request_review',{p_id:id,p_accept:false,p_tables:null},()=>{});return;}
+ if(a.endsWith('-group')){
+   if(ctx.manage!==true||!groups)return;
+   if(a==='clear-group')groupDraft=null;
+   else if(groupDraft)return;
+   else if(a==='new-group')groupDraft={id:null,label:'',table_ids:[],active:true};
+   else if(a==='edit-group'){const row=groups.find(g=>g.id===id);if(row)groupDraft={...row};}
+   paint();root.querySelector('#bookingGroup input')?.focus();return;
+ }
  if(a==='new-room')roomDraft={id:null,name:'',active:true};
  if(a==='edit-room')roomDraft={...data.rooms.find(r=>r.id===id)};
  if(a==='clear-room')roomDraft=null;
@@ -297,7 +380,8 @@
  paint();
  if(a==='new'||a==='edit')root.querySelector('#bookingForm [name="guest_name"]')?.focus();
  });
- root.addEventListener('submit',e=>{const f=e.target;if(f.dataset.requestId){e.preventDefault();if(busy||!ctx.allowed)return;const q=requests?.requests.find(x=>x.id===f.dataset.requestId);const ids=new FormData(f).getAll('request_tables').map(String),auto=e.submitter?.dataset.auto==='true';if(!q||(!auto&&(ids.length<1||ids.length>4))){notice='Selecciona entre una y cuatro mesas para aceptar.';paint();return;}if(!window.confirm('¿Aceptar la solicitud y registrar la reserva? Comprueba posteriormente el envío de confirmación.'))return;void act('turnia_booking_request_review',{p_id:q.id,p_accept:true,p_tables:auto?null:ids},()=>{day=q.local_start.slice(0,10);});return;}if(!['bookingRoom','bookingTable','bookingForm'].includes(f.id))return;e.preventDefault();if(busy||!ctx.allowed||!f.reportValidity())return;if(ctx.manage===false&&f.id!=='bookingForm')return;const fd=new FormData(f);
+ root.addEventListener('submit',e=>{const f=e.target;if(f.dataset.requestId){e.preventDefault();if(busy||!ctx.allowed)return;const q=requests?.requests.find(x=>x.id===f.dataset.requestId);const ids=new FormData(f).getAll('request_tables').map(String),auto=e.submitter?.dataset.auto==='true';if(!q||(!auto&&(ids.length<1||ids.length>4))){notice='Selecciona entre una y cuatro mesas para aceptar.';paint();return;}if(!window.confirm('¿Aceptar la solicitud y registrar la reserva? Comprueba posteriormente el envío de confirmación.'))return;void act('turnia_booking_request_review',{p_id:q.id,p_accept:true,p_tables:auto?null:ids},()=>{day=q.local_start.slice(0,10);});return;}if(!['bookingRoom','bookingTable','bookingForm','bookingGroup'].includes(f.id))return;e.preventDefault();if(busy||!ctx.allowed||!f.reportValidity())return;if(ctx.manage===false&&f.id!=='bookingForm')return;const fd=new FormData(f);
+ if(f.id==='bookingGroup'){saveGroup(f);return;}
  if(f.id==='bookingRoom'&&roomDraft){roomDraft={...roomDraft,name:String(fd.get('name')),active:fd.has('active')};void act('turnia_booking_room_save',{p_room:roomDraft.id,p_name:roomDraft.name,p_active:roomDraft.active},()=>{roomDraft=null;});}
  if(f.id==='bookingTable'&&tableDraft){tableDraft={...tableDraft,room_id:String(fd.get('room')),name:String(fd.get('name')),capacity:Number(fd.get('capacity')),active:fd.has('active')};void act('turnia_booking_table_save',{p_table:tableDraft.id,p_room:tableDraft.room_id,p_name:tableDraft.name,p_capacity:tableDraft.capacity,p_active:tableDraft.active},()=>{tableDraft=null;});}
  if(f.id==='bookingForm'&&draft){

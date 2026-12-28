@@ -102,8 +102,24 @@ const bookingStaffEditor=window.TurniaBookingStaff?.create({root:$('bookingStaff
 const reservationsEditor=window.TurniaReservations?.create({root:$('reservationsAgenda'),manualOnly:true,rpc:call,onSessionError:bookingSessionError});
 const scheduleEditor=window.TurniaBookingSchedule?.create({root:$('reservationsSchedule'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();},onChange:()=>reservationsEditor?.open(true)});
 const operationsEditor=window.TurniaBookingOperations?.create({root:$('reservationsOperations'),rpc:call,onSessionError:bookingSessionError,onChange:()=>reservationsEditor?.open(true)});
-const campaignEditor=window.TurniaCampaigns?.create({root:$('campaigns'),rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
-const titles = {campaigns:'Marketing',reservations:'Reservas',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
+const marketingTabs = new Set(['campaigns','marketing','marketingRules','marketingCoupons','marketingStats']);
+const canManageMarketing = () => canEdit() && !teamSpace && !personalOnly();
+function createMarketingPanel(module,root) {
+  return module?.create({root,rpc:call,onSessionError:e=>{if(isMissingSession(e))expireSession();}});
+}
+const marketingPanels = {
+  campaigns:createMarketingPanel(window.TurniaCampaigns,$('campaigns')),
+  marketing:createMarketingPanel(window.TurniaMarketingAdmin,$('marketing')),
+  marketingRules:createMarketingPanel(window.TurniaMarketingRules,$('marketingRules')),
+  marketingCoupons:createMarketingPanel(window.TurniaCoupons,$('marketingCoupons')),
+  marketingStats:createMarketingPanel(window.TurniaMarketingStats,$('marketingStats'))
+};
+const marketingReview=createMarketingPanel(window.TurniaMarketingReview,document.body);
+const marketingModules=[...Object.values(marketingPanels),marketingReview];
+function syncMarketingHub(name) {
+  $('marketingHub').classList.toggle('hide',!marketingTabs.has(name)||!canManageMarketing());
+}
+const titles = {campaigns:'Campañas',marketing:'Clientes y cumpleaños',marketingRules:'Automatizaciones',marketingCoupons:'Cupones',marketingStats:'Estadísticas de marketing',reservations:'Reservas',menu:'Carta digital',mytips:'Mis propinas',home:'Inicio',daily:'Registrar propinas',distribution:'Reparto',history:'Historial',staff:'Equipo y áreas',access:'Accesos y ajustes',owner:'Panel de propietario',notifications:'Notificaciones',support:'Ayuda y soporte',guide:'Guía de uso'};
 function msg(text = '', tone = 'info') {
   const target = recoveryMode ? $('recoveryMessage')
     : !$('restaurantSetup').classList.contains('hide') ? $('setupMessage')
@@ -152,15 +168,16 @@ let navigationVersion=0;
 function setTab(name) {
   if (name === 'flex') { setDayMode('flex'); name = 'daily'; }
   if (!titles[name] || name === 'owner' && !context?.platform_admin || name === 'notifications' && !canViewNotifications()) return;
-  if (['menu','campaigns'].includes(name) && (!canEdit() || teamSpace)) name='home';
+  if ((name==='menu' || marketingTabs.has(name)) && !canManageMarketing()) name='home';
   if(name==='reservations'&&((!canEdit()&&!canUseReception())||teamSpace))name='access';
   if (personalOnly() && !['mytips','access','support',...(canUseReception()?['reservations']:[])].includes(name)) name = 'mytips';
   if (name === 'mytips' && !hasWorkerLink()) name = 'access';
   navigationVersion++;
   tab = name;
+  syncMarketingHub(name);
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('hide', el.id !== name));
   document.querySelectorAll('[data-tab]').forEach(el => {
-    const active = el.dataset.tab === name;
+    const active = el.id==='marketingNav' ? marketingTabs.has(name) : el.dataset.tab === name;
     el.classList.toggle('active', active);
     if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
@@ -173,15 +190,21 @@ function setTab(name) {
   if (name === 'notifications') void loadOwnerNotifications();
   if (name === 'support') void loadSupport();
   if (name === 'menu') void menuEditor?.open();
-  if (name === 'campaigns') void campaignEditor?.open();
+  if (marketingTabs.has(name)) {
+    const panel=marketingPanels[name];
+    if(panel) void panel.open(name==='marketingStats'||name==='marketingRules');
+    else $(name).textContent='No se cargó esta sección. Actualiza la página para volver a intentarlo.';
+  }
   if (name === 'reservations') { if (!canEdit()) void bookingStaffEditor?.open(); void reservationsEditor?.open(true); void scheduleEditor?.open(); void operationsEditor?.open(); }
   renderTour();
 }
 function updatePermissions() {
   const editing = canEdit() && !loadingData;
   $('menuNav').classList.toggle('hide',!canEdit()||teamSpace);
-  $('marketingNav').classList.toggle('hide',!canEdit()||teamSpace||personalOnly());
-  campaignEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace&&!personalOnly()});
+  const marketingContext={rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canManageMarketing()};
+  $('marketingNav').classList.toggle('hide',!marketingContext.allowed);
+  syncMarketingHub(tab);
+  for(const module of marketingModules) module?.setContext(marketingContext);
   menuEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   $('reservationsNav')?.classList.toggle('hide',(!canEdit()&&!canUseReception())||teamSpace||(personalOnly()&&!canUseReception()));
   reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
@@ -293,7 +316,8 @@ function setSettingsStatus(text, kind = 'success') {
 }
 function resetData() {
   menuEditor?.reset();
-  campaignEditor?.reset();
+  $('marketingHub').classList.add('hide');
+  for(const module of marketingModules) module?.reset();
   receptionAccess={}; bookingStaffEditor?.reset(); reservationsEditor?.reset(); scheduleEditor?.reset(); operationsEditor?.reset();
   specialClosures=[];specialRows=[];specialDrafts.clear();
   areas = []; workers = []; days = []; shifts = []; payouts = []; flexShifts = []; flexPayouts = []; restaurantBusiness = {}; restaurantBusinessFor = ''; membershipContext = []; myTips = []; myTipsLoaded = false;
@@ -1950,6 +1974,7 @@ async function openSupportTicket(id){
   if(selectedSupportTicket?.id!==id)return;
   // Always switch to the support tab so owner can answer tickets for any restaurant.
   tab='support';
+  syncMarketingHub(tab);
   document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('hide',el.id!=='support'));
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab==='support'));
   $('currentSection').textContent='Ayuda y soporte';
