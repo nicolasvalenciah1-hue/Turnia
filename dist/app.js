@@ -116,7 +116,8 @@ const marketingPanels = {
   marketingStats:createMarketingPanel(window.TurniaMarketingStats,$('marketingStats'))
 };
 const marketingReview=createMarketingPanel(window.TurniaMarketingReview,document.body);
-const marketingModules=[...Object.values(marketingPanels),marketingReview];
+const openingReview=createMarketingPanel(window.TurniaOpeningReview,$('openingReview'));
+const marketingModules=[...Object.values(marketingPanels),marketingReview,openingReview];
 function syncMarketingHub(name) {
   $('marketingHub').classList.toggle('hide',!marketingTabs.has(name)||!canManageMarketing());
 }
