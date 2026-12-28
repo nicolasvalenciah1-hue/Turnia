@@ -41,3 +41,20 @@
 #couponStaffPanel fieldset{min-width:0;padding:0;border:0}
 #couponStaffPanel input{max-width:100%;min-width:0}
 #couponStaffPanel button,#trialOverview button{margin:6px 0;white-space:normal}
+#openingReview{color:#14283f;padding:4px 0 18px;margin:6px 0 16px;border-bottom:1px solid #d8e0e7;overflow-wrap:anywhere}
+#openingReview .launch-head,#openingReview .launch-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#openingReview .launch-head{justify-content:space-between}
+#openingReview h3{font-size:1.09rem}
+#openingReview .launch-checks{list-style:none;padding:0;margin:12px 0 20px;border-top:1px solid #e2e9ec}
+#openingReview li{display:flex;justify-content:space-between;gap:6px 14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e2e9ec;padding:10px 0}
+#openingReview li strong{font-size:.79rem;border-radius:8px;padding:3px 9px}
+#openingReview .configured{background:#def3eb;color:#205640}
+#openingReview .pending{background:#f5f0e3;color:#695028}
+#openingReview fieldset{margin:12px 0 0;min-width:0;padding:0;border:0}
+#openingReview .launch-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+#openingReview label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;color:#243e54;line-height:1.42}
+#openingReview :is(input,textarea){width:100%;min-width:0;font-size:16px;font-weight:400;line-height:1.46;padding:10px;resize:vertical;border:1px solid #c3d3d5;border-radius:10px;font-family:inherit}
+#openingReview [data-count]{margin:12px 0;color:#485c70}
+#openingReview [data-feedback]{font-weight:600;color:#205c60}
+#openingReview [data-preview]{white-space:pre-wrap;user-select:text;background:#f3f7f7;line-height:1.55;border-radius:12px;padding:16px;font-size:.93rem}
+#openingReview button{min-height:44px;white-space:normal}
