@@ -291,7 +291,85 @@
  }
  root.addEventListener('input',keepChanges);
  root.addEventListener('change',keepChanges);
- function reset(){groups=null;groupDraft=null;bookingDirty=false;mail=null;mailExpanded=false;floor=freshFloor();filter=emptyFilter();version++;busy=false;data=null;day=localDate(new Date());notice='';draft=null;roomDraft=null;tableDraft=null;requests=null;root.replaceChildren();}
+ let linkExpanded=false;
+ function bookingURL(){
+   const code=requests?.code;
+   if(manualAgenda()||typeof code!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(code))return '';
+   const url=new URL('reservar.html',location.href);
+   url.searchParams.set('c',code);
+   return url.href;
+ }
+ function linkPanel(){
+   if(manualAgenda())return '';
+   const url=bookingURL(),live=requests?.requests_enabled===true;
+   const tag=!requests?'Sin verificar':!live?'En pausa':url?'Activo':'Sin enlace';
+   const actions='<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir enlace</a>'+
+     '<button type="button" class="secondary small" data-res-link="copy">Copiar enlace</button>'+
+     '<button type="button" class="secondary small" data-res-link="png">Descargar QR</button>'+
+     (typeof navigator.share==='function'?'<button type="button" class="secondary small" data-res-link="share">Compartir</button>':'');
+   return '<details class="panel res-link" '+(linkExpanded?'open':'')+'><summary>Enlace y QR de reservas <span class="'+(live&&url?'rl-live':'')+'">'+tag+'</span></summary>'+
+     (url?'<div class="rl-body"><div class="rl-code"></div><div><strong>'+esc(ctx.name||'Reservas')+'</strong>'+
+     '<p>'+(live?'Este enlace lleva al formulario de reservas del local. La mesa se confirma al aceptar la solicitud.':'Recepción pública desactivada. Puedes probar el enlace y preparar el QR. Al abrirlo ahora, el cliente verá que las reservas no están disponibles.')+'</p>'+
+     '<input aria-label="Enlace directo de reservas" readonly value="'+esc(url)+'"><div class="rl-actions">'+actions+'</div>'+
+     '<p class="rl-note" role="status" aria-live="polite"></p></div></div>':
+     '<p>'+(requests?'Este local aún no tiene un enlace disponible. Revisa la configuración de reservas y actualiza la agenda.':'No se pudo consultar el enlace. Pulsa Actualizar para reintentar.')+'</p>')+'</details>';
+ }
+ function bindLink(){
+   const panel=root.querySelector('.res-link');
+   if(!panel)return;
+   const url=bookingURL(),note=panel.querySelector('.rl-note');
+   let qr;
+   function draw(){
+     if(!url||qr||!panel.open)return;
+     try{
+       const code=window.qrcode(0,'M');code.addData(url);code.make();
+       panel.querySelector('.rl-code').innerHTML=code.createSvgTag({cellSize:5,margin:20,scalable:true});
+       const svg=panel.querySelector('svg');
+       svg.setAttribute('role','img');svg.setAttribute('aria-label','QR de reservas de '+(ctx.name||'este local'));
+       qr=code;
+     }catch{
+       panel.querySelector('[data-res-link="png"]').disabled=true;
+       note.textContent='No se pudo crear el QR. Puedes copiar el enlace o recargar Turnia.';
+     }
+   }
+   panel.ontoggle=()=>{if(root.contains(panel)){linkExpanded=panel.open;draw();}};
+   draw();
+   if(!url)return;
+   const input=panel.querySelector('input');
+   input.onclick=()=>input.select();
+   panel.addEventListener('click',async e=>{
+     const b=e.target.closest('[data-res-link]');
+     if(!b||!root.contains(panel)||!ctx.allowed||url!==bookingURL()||b.disabled)return;
+     const cmd=b.dataset.resLink;
+     const current=()=>ctx.allowed&&root.contains(panel)&&url===bookingURL();
+     note.textContent='';
+     try{
+       if(cmd==='copy'){
+         await navigator.clipboard.writeText(url);
+         if(current())note.textContent='Enlace de reservas copiado.';
+       }else if(cmd==='share'){
+         if(!requests.requests_enabled&&!window.confirm('Las reservas web están en pausa. ¿Compartir el enlace solo para pruebas?'))return;
+         await navigator.share({title:'Reservas · '+ctx.name,url});
+       }else if(cmd==='png'){
+         draw();
+         const n=qr.getModuleCount(),step=Math.floor(1600/(n+8));
+         const canvas=document.createElement('canvas');canvas.width=canvas.height=step*(n+8);
+         const g=canvas.getContext('2d');
+         g.fillStyle='#fff';g.fillRect(0,0,canvas.width,canvas.height);g.fillStyle='#000';
+         for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))g.fillRect((x+4)*step,(y+4)*step,step,step);
+         const save=document.createElement('a');
+         save.href=canvas.toDataURL('image/png');
+         save.download='turnia-reservas-'+(String(ctx.name||'local').replace(/[^a-z0-9]+/gi,'-').slice(0,50))+'.png';
+         panel.append(save);save.click();save.remove();
+       }
+     }catch(err){
+       if(!current()||err?.name==='AbortError')return;
+       input.focus();input.select();
+       note.textContent=cmd==='png'?'No se pudo descargar la imagen. Intenta desde otro navegador.':'Seleccioné el enlace. Usa la opción Copiar de tu dispositivo.';
+     }
+   });
+ }
+ function reset(){linkExpanded=false;groups=null;groupDraft=null;bookingDirty=false;mail=null;mailExpanded=false;floor=freshFloor();filter=emptyFilter();version++;busy=false;data=null;day=localDate(new Date());notice='';draft=null;roomDraft=null;tableDraft=null;requests=null;root.replaceChildren();}
  function setContext(next){if(next.rid!==ctx.rid||next.userId!==ctx.userId||next.allowed!==ctx.allowed||next.manage!==ctx.manage){reset();ctx=next;if(!root.classList.contains('hide'))void open();}else ctx=next;}
  const option=(id,label,selected)=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(label)+'</option>';
  const active=()=>data?.tables.filter(t=>t.active&&data.rooms.some(r=>r.id===t.room_id&&r.active))||[];
@@ -344,6 +422,7 @@
  const rows=data?.bookings||[],live=rows.filter(b=>['pending','confirmed','seated'].includes(b.status)),rooms=data?.rooms||[],tables=data?.tables||[];
  const labelTable=id=>{const t=tables.find(x=>x.id===id);return t?(rooms.find(r=>r.id===t.room_id)?.name||'')+' · '+t.name:'Mesa';};
  root.innerHTML='<div class="page-heading"><div><p class="eyebrow">TURNIA RESERVAS</p><h1>Reservas y gestión de mesas</h1><p class="muted">'+esc(ctx.name||'Tu restaurante')+' · Agenda interna. '+esc(webState)+'</p></div></div><p role="status" class="notice" aria-live="polite">'+esc(notice)+'</p>'+
+ (data?linkPanel():'')+
  '<div class="panel booking-service"><label>Fecha de servicio<input type="date" id="bookingDay" '+(ctx.manage===false?'min="'+firstReceptionDay()+'"':'')+'  value="'+esc(day)+'" '+(busy?'disabled':'')+'></label><button type="button" class="secondary" data-booking="reload" '+(busy?'disabled':'')+'>Actualizar</button> <button type="button" class="secondary" data-booking="today" '+(busy?'disabled':'')+'>Hoy</button> <button type="button" data-booking="new" '+(busy||!data||!active().length?'disabled':'')+'>Nueva reserva</button>'+(ctx.manage===false?'<small class="state-text">Recepción puede consultar desde ayer, en hora de Chile.</small>':'')+'</div>'+
  (!data?'':'<div class="booking-summary">'+[['Reservas activas del día',live.length],['Comensales previstos',live.reduce((sum,b)=>sum+b.party_size,0)],['Mesas habilitadas',active().length],['En mesa (registros del día)',rows.filter(b=>b.status==='seated').length]].map(([k,v])=>'<div class="panel"><p class="muted">'+k+'</p><h2>'+esc(String(v))+'</h2></div>').join('')+'</div>'+
  floorPanel()+
@@ -356,6 +435,7 @@
  (tableDraft?'<form id="bookingTable"><fieldset '+(busy?'disabled':'')+'><label>Salón<select name="room" required>'+rooms.filter(r=>r.active).map(r=>option(r.id,r.name,tableDraft.room_id)).join('')+'</select></label><label>Nombre de mesa<input name="name" required maxlength="40" value="'+esc(tableDraft.name)+'"></label><label>Capacidad<input type="number" name="capacity" min="1" max="40" required value="'+esc(String(tableDraft.capacity))+'"></label><label><input type="checkbox" name="active" '+(tableDraft.active?'checked':'')+'> Habilitada</label><button type="submit">Guardar mesa</button> <button type="button" class="ghost" data-booking="clear-table">Cancelar</button></fieldset></form>':'')+
  groupPanel(labelTable)+
  rooms.map(r=>'<div class="booking-room"><h3>'+esc(r.name)+' '+(!r.active?'(Inactivo)':'')+'</h3><button type="button" class="ghost small" data-booking="edit-room" data-id="'+esc(r.id)+'">Editar salón</button><div class="booking-table-grid">'+tables.filter(t=>t.room_id===r.id).map(t=>{const b=live.find(x=>idsFor(x).includes(t.id)&&x.status==='seated'),count=live.filter(x=>idsFor(x).includes(t.id)).length;return '<div class="booking-table-card"><strong>'+esc(t.name)+'</strong><small>'+t.capacity+' personas · '+(!t.active||!r.active?'Inactiva':b?'Ocupada':count?count+' reserva(s) del día':'Sin reservas del día')+'</small><button type="button" class="ghost small" data-booking="edit-table" data-id="'+esc(t.id)+'" '+(!r.active?'disabled':'')+'>Editar</button></div>';}).join('')+'</div></div>').join('')+'</div>'));
+ bindLink();
  applyFilters();
  if(draft)showCapacity();
  const mailDetails=root.querySelector('#bookingMail');
