@@ -77,15 +77,37 @@
    const scroll=panel.querySelector('.floor-scroll');
    const previous=scroll&&{room:scroll.dataset.room,left:scroll.scrollLeft,top:scroll.scrollTop};
    const views=['list','map'].map(v=>'<button type="button" class="secondary small" data-floor-view="'+v+'" aria-pressed="'+(floor.view===v)+'">'+(v==='list'?'Lista':'Plano')+'</button>').join('');
-   const layout=compact?'<div class="floor-list">'+list.map(t=>'<div>'+tile(t)+(chosen===t?'<div aria-live="polite" class="floor-info">'+detail+'</div>':'')+'</div>').join('')+'</div>':
+   const room=rooms.find(r=>r.id===floor.room);
+   const enhanced=window.TurniaPlan&&room?.floor_plan&&Number.isInteger(room.plan_revision);
+   const custom=!compact&&enhanced;
+   const layout=custom?'<div data-plan-host></div>':compact?'<div class="floor-list">'+list.map(t=>'<div>'+tile(t)+(chosen===t?'<div aria-live="polite" class="floor-info">'+detail+'</div>':'')+'</div>').join('')+'</div>':
      (unplaced.length?'<h3>Sin ubicar</h3><div class="floor-tray">'+unplaced.map(tile).join('')+'</div>':'')+
      '<div aria-live="polite">'+detail+'</div><div class="floor-scroll" tabindex="0" aria-label="Distribución de mesas"><div class="floor-grid">'+slots+'</div></div>'+
      (rows<24&&editable?'<button type="button" class="secondary small" data-more-row="'+rows+'">Añadir fila</button>':'');
    panel.innerHTML='<label>Salón del plano<select id="floorRoom">'+rooms.map(r=>option(r.id,r.name,floor.room)).join('')+'</select></label>'+
      '<div class="floor-views" role="group" aria-label="Vista de mesas">'+views+'</div>'+
-     '<p class="state-text">Selecciona una mesa para ver sus horarios en Chile. La vista no confirma disponibilidad.</p>'+
+     (custom?'':'<p class="state-text">Selecciona una mesa para ver sus horarios en Chile. La vista no confirma disponibilidad.</p>')+
      (floor.blocks===null?'<p role="alert">No se pudieron verificar los bloqueos. Actualiza la agenda.</p>':'')+
      (!compact&&ctx.manage!==false&&!editable?'<p>La edición del plano requiere la actualización de la base de datos.</p>':'')+layout;
+   if(custom){
+     const rid=ctx.rid,gen=version;
+     const tables=list.map(t=>{
+       const activeBookings=data.bookings.filter(b=>states[b.status]&&idsFor(b).includes(t.id));
+       const blocks=(floor.blocks||[]).filter(b=>!b.table_id||b.table_id===t.id);
+       const kind=activeBookings.some(b=>b.status==='seated')?'seated':blocks.length?'blocked':activeBookings.length?'planned':'idle';
+       const details=activeBookings.map(b=>period(b)+' · '+labels[b.status]+' · '+b.party_size+' personas');
+       details.push(...blocks.map(b=>period(b)+' · Bloqueo'));
+       return {...t,kind,details:details.length?details:['Sin reservas activas para esta fecha.']};
+     });
+     window.TurniaPlan.mount(panel.querySelector('[data-plan-host]'),{room,tables,editable:editable&&!busy,
+       save:async({plan,tables})=>{
+         if(!valid(gen)||busy||ctx.rid!==rid||ctx.manage===false||floor.room!==room.id)throw Error('Actualiza el salón');
+         try{return await rpc('turnia_plan_save',{p_restaurant:rid,p_room:room.id,p_revision:room.plan_revision,p_plan:plan,p_tables:tables});}
+         catch(e){if(valid(gen))onSessionError(e);throw e;}
+       },
+       afterSave:()=>{if(valid(gen)){floor.expanded=true;void open(true);}}
+     });
+   }
    const next=panel.querySelector('.floor-scroll');
    if(next&&previous&&previous.room===floor.room){
      next.scrollLeft=previous.left;
@@ -101,7 +123,7 @@
  });
  root.addEventListener('click',e=>{
    const b=e.target.closest('#roomPlan button');
-   if(!b||busy||!ctx.allowed||!data||b.disabled)return;
+   if(!b||busy||!ctx.allowed||!data||b.disabled||b.closest("[data-plan-host]"))return;
    if(b.dataset.floorView){
      const mode=b.dataset.floorView;
      if(!['map','list'].includes(mode)||mode===floor.view)return;
