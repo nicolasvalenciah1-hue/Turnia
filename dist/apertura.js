@@ -18,10 +18,10 @@
   const switches=[['requests','Solicitudes web'],['bookingMail','Correos de reservas'],['club','Inscripción al club'],['promos','Promociones'],['coupons','Emisión de cupones']];
   function create({root,rpc,onSessionError=()=>{}}){
     const section=root.closest('details');
-    let ctx={},generation=0,data=null,busy=false,dirty=false;
+    let ctx={},generation=0,data=null,busy=false,dirty=false,purpose='booking';
     const current=v=>generation===v && ctx.allowed;
     function reset(){
-      generation++;busy=false;data=null;dirty=false;ctx={};section.open=false;root.replaceChildren();
+      generation++;busy=false;data=null;dirty=false;purpose='booking';ctx={};section.open=false;root.replaceChildren();
     }
     function setContext(next){
       if(next.rid!==ctx.rid||next.userId!==ctx.userId||!next.allowed)reset();
@@ -38,18 +38,19 @@
     }
     function preview(){
       const doc=body();
+      const booking=purpose==='booking';
       const lines=[
         'BORRADOR PRIVADO · '+ctx.name,
         'Versión interna '+(dirty?'sin guardar':data.revision||'inicial'),
-        '', 'Reservas',
-        'Usamos tu nombre, correo, fecha, hora y número de personas para gestionar la solicitud y enviarte avisos de tu reserva. Verificar tu correo permite revisar la solicitud. Tu mesa se confirma cuando el restaurante la acepta. Solicitar una reserva no te inscribe en promociones.',
-        '', 'Club de beneficios',
+        '', booking?'Reservas':'Club de beneficios',
+        booking?'Usamos tu nombre, correo, fecha, hora y número de personas para gestionar la solicitud y enviarte avisos de tu reserva. Verificar tu correo permite revisar la solicitud. Tu mesa se confirma cuando el restaurante la acepta. Solicitar una reserva no te inscribe en promociones.':
         'La inscripción es opcional. Si la confirmas, usaremos tu nombre y correo para enviarte novedades y beneficios. Puedes indicar el día y mes de tu cumpleaños para recibir promociones. Puedes darte de baja desde cada correo sin cancelar tus reservas.',
         '', 'Información del restaurante'
       ];
       for(const [key,label] of fields)lines.push(label+'\n'+(doc[key]||'[Por completar]')+'\n');
       lines.push('Documento interno para revisión. Guardar este texto no cambia los avisos públicos ni activa los formularios.');
       root.querySelector('[data-preview]').textContent=lines.join('\n');
+      root.querySelector('[data-copy]').textContent=booking?'Copiar aviso de reservas':'Copiar aviso del club';
       const pending=fields.filter(([key])=>!doc[key]).length;
       root.querySelector('[data-count]').textContent=pending?pending+(pending===1?' campo por completar':' campos por completar'):'Campos completos. Falta revisar el contenido.';
     }
@@ -60,17 +61,20 @@
         '<p>Los estados reflejan la configuración guardada. Verifica aparte el dominio, el remitente y la entrega de correos.</p>'+
         '<ul class="launch-checks">'+checks.map(c=>row(c,false)).join('')+'</ul>'+
         '<h3>Controles de apertura</h3><ul class="launch-checks">'+switches.map(c=>row(c,true)).join('')+'</ul>'+
-        (editor?'<h3>Borrador privado del aviso</h3><p>Solo la cuenta propietaria del local puede leer y guardar este borrador. Puedes dejar campos pendientes. No incluyas datos de clientes ni contraseñas.</p>'+
+        (editor?'<h3>Avisos de privacidad</h3><p>Los dos avisos comparten los datos del restaurante. Solo la cuenta propietaria puede leer y guardar el borrador. No incluyas datos de clientes ni contraseñas.</p>'+
           '<form autocomplete="off"><fieldset><div class="launch-fields">'+fields.map(([key,label,max],i)=>{
             const attr=' name="'+key+'" maxlength="'+max+'"';
             return '<label>'+label+(i<2?'<input type="'+(i===1?'email':'text')+'"'+attr+' value="'+esc(draft[key])+'">':'<textarea rows="4"'+attr+'>'+esc(draft[key])+'</textarea>')+'</label>';
           }).join('')+'</div><p data-count></p><div class="launch-actions"><button type="submit">Guardar borrador</button>'+
-          '<button type="button" class="secondary" data-copy>Copiar borrador</button></div></fieldset></form>'+
+          '</div></fieldset></form>'+
+          '<div class="launch-actions notice-actions"><label>Aviso para revisar<select data-purpose><option value="booking">Reservas</option><option value="club">Club de beneficios</option></select></label>'+
+          '<button type="button" class="secondary" data-copy>Copiar aviso</button></div>'+
           '<p role="status" aria-live="polite" data-feedback></p>'+
           '<details><summary>Vista previa del borrador</summary><div tabindex="0" data-preview></div></details>':
           '<p class="notice">El borrador está reservado a la cuenta propietaria del restaurante.</p>');
       if(editor){
         root.querySelector('[data-feedback]').textContent=data.revision?'Versión interna '+data.revision+' · '+new Date(data.updated).toLocaleString('es-CL',{timeZone:'America/Santiago'}):'Aún no hay versiones guardadas.';
+        root.querySelector('[data-purpose]').value=purpose;
         preview();
       }
     }
@@ -97,17 +101,22 @@
         dirty=true;preview();root.querySelector('[data-feedback]').textContent='Cambios sin guardar.';
       }
     });
+    root.addEventListener('change',event=>{
+      if(!ctx.allowed||!data?.editable||!event.target.matches('[data-purpose]'))return;
+      purpose=event.target.value==='club'?'club':'booking';
+      preview();
+    });
     root.addEventListener('click',async event=>{
       if(!ctx.allowed||busy)return;
       if(event.target.closest('[data-refresh]')){void load();return;}
       if(!data?.editable||!event.target.closest('[data-copy]'))return;
-      const v=generation;
+      const v=generation,selected=purpose;
       const box=root.querySelector('[data-preview]');
       try{
         await navigator.clipboard.writeText(box.textContent);
-        if(current(v))root.querySelector('[data-feedback]').textContent='Borrador copiado para revisión privada.';
+        if(current(v)&&selected===purpose)root.querySelector('[data-feedback]').textContent='Aviso '+(selected==='booking'?'de reservas':'del club')+' copiado para revisión privada.'+(dirty?' Hay cambios sin guardar.':'');
       }catch{
-        if(!current(v))return;
+        if(!current(v)||selected!==purpose)return;
         box.parentElement.open=true;box.focus();
         root.querySelector('[data-feedback]').textContent='Selecciona y copia el texto de la vista previa.';
       }
