@@ -292,6 +292,76 @@
  root.addEventListener('input',keepChanges);
  root.addEventListener('change',keepChanges);
  let linkExpanded=false;
+ // Rehearsal is scoped to the current agenda. Only the existing read-only
+ // availability RPC is used. No guest details, consent, holds or mail.
+ function rehearse(panel){
+   if(!ctx.allowed||manualAgenda()||!root.contains(panel)||panel.querySelector('dialog'))return;
+   const rid=ctx.rid,gen=version;
+   const dialog=document.createElement('dialog');
+   dialog.className='booking-rehearsal';
+   dialog.setAttribute('aria-labelledby','rehearsal-title');
+   dialog.innerHTML='<header><span>Prueba interna</span><button type="button" class="secondary small" data-close>Cerrar</button></header>'+
+     '<h2 id="rehearsal-title">'+esc(ctx.name||'Reservas')+'</h2>'+
+     '<p>Consulta horarios del local. No se guarda una reserva ni se envían correos.</p>'+
+     '<form autocomplete="off"><fieldset><label>Fecha<input type="date" name="date" required></label>'+
+     '<div class="rehearsal-pair"><label>Personas<input name="guests" type="number" min="1" max="40" required value="2"></label>'+
+     '<label>Duración (min)<input type="number" name="minutes" min="15" max="360" required value="90"></label></div>'+
+     '<button type="submit">Buscar horarios</button></fieldset></form>'+
+     '<p role="status" data-result></p>'+
+     '<section hidden data-sample><p data-selection></p><label>Horario de Chile<select aria-label="Horario de Chile"></select></label>'+
+     '<dl><dt>Nombre</dt><dd>Cliente de prueba</dd><dt>Correo</dt><dd>cliente@example.test</dd></dl>'+
+     '<p>El cliente deberá leer el aviso de privacidad. La reserva no lo inscribe en promociones.</p>'+
+     '<button type="button" data-simulate>Simular solicitud</button>'+
+     '<button type="button" class="secondary" data-edit>Cambiar búsqueda</button></section>'+
+     '<section hidden data-finish tabindex="-1"><h3>Simulación completada</h3><p data-summary></p>'+
+     '<p>En una reserva real, el cliente verificaría su correo y esperaría la confirmación del local. No se ha ocupado ninguna mesa.</p>'+
+     '<button type="button" class="secondary" data-again>Probar otro horario</button></section>';
+   panel.append(dialog);
+   const q=s=>dialog.querySelector(s),form=q('form'),fields=q('fieldset'),date=form.elements.date;
+   const sample=q('[data-sample]'),finish=q('[data-finish]'),status=q('[data-result]'),times=q('select');
+   const today=localDate(new Date()),last=new Date(today+'T12:00:00Z');
+   last.setUTCDate(last.getUTCDate()+365);
+   date.min=today;date.max=last.toISOString().slice(0,10);
+   date.value=day>=today&&day<=date.max?day:today;
+   let seq=0;
+   const current=()=>valid(gen)&&ctx.rid===rid&&!manualAgenda()&&root.contains(dialog)&&dialog.open;
+   function clear(){
+     seq++;fields.disabled=false;times.replaceChildren();sample.hidden=true;
+     finish.hidden=true;form.hidden=false;status.textContent='';
+   }
+   dialog.addEventListener('close',()=>{seq++;dialog.remove();});
+   q('[data-close]').onclick=()=>dialog.close();
+   form.oninput=clear;
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     if(!current()||fields.disabled||!form.reportValidity())return;
+     clear();
+     const n=seq,selected=date.value,guests=Number(form.elements.guests.value),minutes=Number(form.elements.minutes.value);
+     fields.disabled=true;status.textContent='Consultando horarios…';
+     try{
+       const result=await rpc('turnia_booking_availability',{p_restaurant:rid,p_date:selected,p_guests:guests,p_minutes:minutes});
+       if(!current()||n!==seq)return;
+       if(result?.configured===false){status.textContent='Activa los horarios de servicio en la agenda para hacer esta prueba.';return;}
+       if(result?.configured!==true||!Array.isArray(result.slots))throw Error('availability');
+       const options=[...new Set(result.slots.map(s=>s?.local_start).filter(s=>typeof s==='string'&&s.slice(0,10)===selected&&/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.slice(10))))].sort();
+       if(result.slots.length&&!options.length)throw Error('availability');
+       if(!options.length){status.textContent='No hay horarios para ese grupo y duración. Prueba otra fecha.';return;}
+       for(const s of options)times.add(new Option(s.slice(11),s));
+       q('[data-selection]').textContent=selected.split('-').reverse().join('/')+' · '+guests+(guests===1?' persona · ':' personas · ')+minutes+' min';
+       form.hidden=true;sample.hidden=false;status.textContent='';times.focus();
+     }catch(e){
+       if(current()&&n===seq){status.textContent='No pudimos consultar los horarios. Inténtalo de nuevo.';onSessionError(e);}
+     }finally{if(current()&&n===seq)fields.disabled=false;}
+   };
+   q('[data-simulate]').onclick=()=>{
+     if(!current()||sample.hidden||!times.value)return;
+     q('[data-summary]').textContent=date.value.split('-').reverse().join('/')+' · '+times.value.slice(11)+' · '+
+       form.elements.guests.value+(Number(form.elements.guests.value)===1?' persona · ':' personas · ')+form.elements.minutes.value+' min';
+     status.textContent='';form.hidden=true;sample.hidden=true;finish.hidden=false;finish.focus();
+   };
+   q('[data-edit]').onclick=q('[data-again]').onclick=()=>{clear();date.focus();};
+   dialog.showModal();date.focus();
+ }
  function bookingURL(){
    const code=requests?.code;
    if(manualAgenda()||typeof code!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(code))return '';
@@ -303,7 +373,8 @@
    if(manualAgenda())return '';
    const url=bookingURL(),live=requests?.requests_enabled===true;
    const tag=!requests?'Sin verificar':!live?'En pausa':url?'Activo':'Sin enlace';
-   const actions='<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir enlace</a>'+
+   const actions='<button type="button" class="small" data-res-link="demo">Probar reserva</button>'+
+     '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir enlace</a>'+
      '<button type="button" class="secondary small" data-res-link="copy">Copiar enlace</button>'+
      '<button type="button" class="secondary small" data-res-link="png">Descargar QR</button>'+
      (typeof navigator.share==='function'?'<button type="button" class="secondary small" data-res-link="share">Compartir</button>':'');
@@ -341,6 +412,7 @@
      const b=e.target.closest('[data-res-link]');
      if(!b||!root.contains(panel)||!ctx.allowed||url!==bookingURL()||b.disabled)return;
      const cmd=b.dataset.resLink;
+     if(cmd==='demo'){rehearse(panel);return;}
      const current=()=>ctx.allowed&&root.contains(panel)&&url===bookingURL();
      note.textContent='';
      try{
