@@ -27,7 +27,8 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
   '20261223133000_confirmation_notice.sql',
   '20261228220446_restaurant_opening_review.sql',
   '20261229131000_room_plans.sql',
-  '20261229192000_booking_link_preview.sql'
+  '20261229192000_booking_link_preview.sql',
+  '20261230033730_booking_web_receipts.sql'
  ]) await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);await db.query("insert into public.propina_access(user_id,restaurant_id,role,read_scope) values($1,$2,'owner','shared')",[u,r]);}
@@ -260,6 +261,44 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await db.exec('reset role');
  await db.query("update propina_private.turnia_menus set published=null where restaurant_id=$1",[r1]);
  await db.exec('set role anon');assert.equal(await call('select turnia_booking_link_for_menu($1) result',[menuCode]),null);await db.exec('reset role');
+ // The receipt channel is separate from email; there is no guest PII in public responses.
+ const testDay=await call("select to_char((now() at time zone 'America/Santiago')::date+3,'YYYY-MM-DD') result");
+ await identity(other);await db.exec('set role authenticated');
+ await db.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(week)]);
+ await db.query('select turnia_plan_save($1,$2,0,$3,$4)',[r2,room2,{cols:3,rows:3,marks:{1:'door'}},JSON.stringify([{id:table2,revision:0,shape:'round',slot:5}])]);
+ await db.exec('reset role');
+ await db.query("update propina_private.turnia_booking_settings set requests_enabled=true,receipt_until=now()+interval '1 hour',privacy_url='https://example.test/notice', captcha_site_key='test' where restaurant_id=$1",[r2]);
+ const webCode=await call("select request_code result from propina_private.turnia_booking_settings where restaurant_id=$1",[r2]);
+ const webCfg=()=>call('select turnia_booking_web_config($1) result',[webCode]);
+ const receiptOptions=()=>call('select turnia_booking_web_slots($1,$2,4) result',[webCode,testDay]);
+ const ticket=uuid(),receipt=()=>call('select turnia_booking_web_status($1,$2) result',[webCode,ticket]);
+ await db.exec('set role anon');
+ assert.equal(await call('select turnia_booking_link_for_menu($1) result',[otherCode]),webCode);
+ await assert.rejects(webCfg,/permission denied/);await assert.rejects(receipt,/permission denied/);
+ await db.exec('reset role');await db.exec('set role service_role');
+ const pilot=await webCfg();assert.equal(pilot.mode,'web');assert.equal(pilot.rooms[0].tables[0].id,table2);
+ assert.equal(await call('select turnia_booking_guest_config($1) result',[webCode]),null);
+ const submitTicket=(id,tid=table2,consent=pilot.notice,at='19:00')=>call('select turnia_booking_web_request($1,$2,$3,4,$4,$5,$6) result',[webCode,id,'Prueba web',testDay+'T'+at,tid,consent]);
+ const hour=testDay+'T19:00';assert.deepEqual((await receiptOptions()).choices[hour],[table2]);
+ assert.equal(await submitTicket(uuid(),table1),false);assert.equal(await submitTicket(uuid(),table2,{...pilot.notice,version:'old'}),false);
+ assert.equal(await submitTicket(ticket),true);assert.equal(await submitTicket(ticket),true);assert.equal(await submitTicket(uuid(),table2,pilot.notice,'19:30'),false);
+ assert(!Object.keys((await receiptOptions()).choices).includes(hour));
+ assert.equal((await receipt()).status,'pending');assert(!JSON.stringify(await receipt()).includes('Prueba web'));
+ assert.equal(await call('select turnia_booking_web_status($1,$2) result',[requestCode,ticket]),null);
+ await db.exec('reset role');await db.exec('set role authenticated');
+ const inboxWeb=await call('select turnia_booking_request_list($1) result',[r2]);
+ assert.equal(inboxWeb.requests.length,1);assert.equal(inboxWeb.requests[0].web_table_id,table2);assert.equal(inboxWeb.requests[0].email,null);
+ const applyWeb=(tables)=>call('select turnia_booking_request_review($1,$2,true,$3) result',[r2,inboxWeb.requests[0].id,tables?JSON.stringify(tables):null]);
+ await assert.rejects(()=>applyWeb([table1]),/Confirma la mesa/);const confirmed=await applyWeb(null);assert.equal(confirmed.status,'accepted');
+ await db.exec('reset role');await db.exec('set role service_role');
+ assert.equal((await receipt()).status,'confirmed');assert(!Object.keys((await receiptOptions()).choices).includes(hour));
+ await db.exec('reset role');await db.exec('set role authenticated');
+ await status(r2,confirmed.booking_id,1,'cancelled');await db.exec('reset role');
+ assert.equal(await call('select count(*)::int result from propina_private.turnia_booking_mail_queue where restaurant_id=$1',[r2]),0);
+ await db.query("update propina_private.turnia_booking_settings set receipt_until=now()-interval '1 minute' where restaurant_id=$1",[r2]);
+ await db.exec('set role service_role');assert.equal(await webCfg(),null);assert.equal(await submitTicket(uuid()),false);assert.equal((await receipt()).status,'cancelled');
+ await db.exec('reset role');
+ console.log('PASS web receipts: live table selection, tenant isolation, explicit notice, overlap, review, cancellation, expiry and no mail');
  console.log('PASS reservations DB: tenant privacy, table capacity, overlap, idempotency, revision conflicts and state transitions');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
