@@ -1,6 +1,9 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),code=new URL(location.href).searchParams.get('c');
+ const demo=new URL(location.href).searchParams.get('demo')==='1';
+ const validCode=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code||'');
+ const liveUrl='reservar.html?c='+encodeURIComponent(code);
  const search=$('bookingGuestSearch'),request=$('bookingGuestRequest'),notice=$('bookingGuestNotice'),content=$('bookingGuestContent');
  const endpoint='https://kfaolqnrqlypoyzkejlt.supabase.co/functions/v1/turnia-booking-guest';
  const key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
@@ -13,10 +16,10 @@
   const chosen=request.elements.start.value;
   $('bookingReview').textContent=slots.includes(chosen)?
    'Solicitud para '+party+(party===1?' persona':' personas')+' · '+selectedDate.split('-').reverse().join('/')+' a las '+chosen.slice(11)+
-   (duration?' · '+duration+' min':'')+'. Falta la confirmación del restaurante.':'';
+   (duration?' · '+duration+' min':'')+(demo?' · Ejemplo sin reserva.':'. Falta la confirmación del restaurante.'):'';
  }
  request.elements.start.onchange=review;
- function clearPrivacy(){request.elements.privacy.checked=false;}
+ function clearPrivacy(){if(!demo)request.elements.privacy.checked=false;}
  window.addEventListener('pagehide',clearPrivacy);
  window.addEventListener('pageshow',e=>{
   if(!e.persisted)return;
@@ -27,7 +30,17 @@
  function resetRequest(){clearPrivacy();slots=[];selectedDate='';$('bookingReview').textContent='';request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();requestWidget?.remove();requestWidget=undefined;}
  function toggle(v){busy=v;for(const form of [search,request])for(const el of form.querySelectorAll('input,select,button'))el.disabled=v;}
  async function init(){
- try{if(!/^[0-9a-f-]{36}$/i.test(code||''))throw Error('invalid');cfg=await api('config');
+ try{if(!validCode)throw Error('invalid');
+ if(demo){
+  // Explicit, local-only example. Never use live availability, credentials or guest data.
+  cfg={duration_minutes:90,advance_days:30};
+  $('bookingDemo').hidden=false;$('bookingLiveLink').href=liveUrl;
+  $('bookingName').textContent='Prueba de reserva';$('bookingIntro').hidden=true;
+  document.title='Simulación de reserva · Turnia';
+  $('bookingPersonal').remove();
+  request.querySelector('button[type=submit]').textContent='Simular solicitud';
+ }else{
+ cfg=await api('config');
  const n=cfg.notice;
  if(n?.purpose!=='booking'||n.code!==code.toLowerCase()||n.restaurant!==cfg.name||n.url!==cfg.privacy_url||
     typeof n.version!=='string'||!n.version.trim()||typeof n.text!=='string'||!n.text.trim())throw Error('notice');
@@ -35,20 +48,25 @@
  const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:'||privacy.username||privacy.password)throw Error('privacy');
  $('bookingName').textContent=cfg.name;$('bookingPrivacy').href=privacy.href;
  if(typeof cfg.menu_code==='string'&&/^[0-9a-f-]{36}$/i.test(cfg.menu_code)){$('bookingMenuAnchor').href='carta.html?c='+encodeURIComponent(cfg.menu_code);$('bookingMenuLink').hidden=false;}
+ }
  const parts=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const date=['year','month','day'].map(type=>parts.find(p=>p.type===type).value).join('-');
  search.elements.date.min=date;search.elements.date.value=date;
  const end=new Date(date+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+cfg.advance_days);search.elements.date.max=end.toISOString().slice(0,10);
- searchWidget=window.TurniaVerification.create('bookingSearchCaptcha',cfg.captcha_site_key,'booking_slots',t=>searchToken=t);
+ if(!demo)searchWidget=window.TurniaVerification.create('bookingSearchCaptcha',cfg.captcha_site_key,'booking_slots',t=>searchToken=t);
  content.hidden=false;say('Selecciona la fecha y el número de personas.',false);
- }catch{content.hidden=true;say('Las solicitudes de reserva no están disponibles. Contacta directamente al restaurante.');}
+ }catch{content.hidden=true;
+ if(validCode&&!demo){
+  $('bookingRetry').href=liveUrl;$('bookingDemoLink').href=liveUrl+'&demo=1';$('bookingUnavailable').hidden=false;
+ }
+ say(demo?'No se pudo iniciar la simulación.':'Las solicitudes de reserva no están disponibles. Contacta directamente al restaurante.');}
  }
  search.addEventListener('input',e=>{
   if(busy||!['date','guests'].includes(e.target.name))return;
   resetRequest();say('Busca horarios para la fecha y el número de personas seleccionados.',false);
  });
- search.addEventListener('submit',async e=>{e.preventDefault();if(busy||!search.reportValidity()||!searchToken){say('Completa la verificación de seguridad.');return;}resetRequest();toggle(true);say('Buscando horarios…',false);
- try{selectedDate=search.elements.date.value;party=Number(search.elements.guests.value);const r=await api('slots',{date:selectedDate,guests:party,captcha:searchToken});
+ search.addEventListener('submit',async e=>{e.preventDefault();if(busy||!search.reportValidity()||(!demo&&!searchToken)){say('Completa la verificación de seguridad.');return;}resetRequest();toggle(true);say('Buscando horarios…',false);
+ try{selectedDate=search.elements.date.value;party=Number(search.elements.guests.value);const r=demo?{slots:['13:00','19:00','20:30'].map(t=>selectedDate+'T'+t)}:await api('slots',{date:selectedDate,guests:party,captcha:searchToken});
  if(!Array.isArray(r.slots))throw Error('slots');
  slots=[...new Set(r.slots.filter(s=>typeof s==='string'&&s.slice(0,10)===selectedDate&&/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.slice(10))))].sort();
  if(r.slots.length&&!slots.length)throw Error('slots');
@@ -56,16 +74,22 @@
  if(!Number.isInteger(duration)||duration<=0)duration=null;
  if(!slots.length){say('No encontramos horarios para esa fecha. Prueba otro día.');return;}
  for(const s of slots){const o=document.createElement('option');o.value=s;o.textContent=s.slice(11);request.elements.start.append(o);}
- request.hidden=false;review();requestId=crypto.randomUUID();
- if(requestWidget===undefined)requestWidget=window.TurniaVerification.create('bookingRequestCaptcha',cfg.captcha_site_key,'booking_request',t=>requestToken=t);
+ request.hidden=false;review();if(!demo)requestId=crypto.randomUUID();
+ if(!demo&&requestWidget===undefined)requestWidget=window.TurniaVerification.create('bookingRequestCaptcha',cfg.captcha_site_key,'booking_request',t=>requestToken=t);
  const selected=$('bookingSelection');
  const label=new Intl.DateTimeFormat('es-CL',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(search.elements.date.value+'T12:00:00Z'));
  selected.textContent=label+' · '+party+(party===1?' persona':' personas')+'. Elige un horario. La mesa aún no está confirmada.';
- say('Elige un horario y completa tu solicitud.',false);selected.focus();
+ say(demo?'Elige un horario de ejemplo.':'Elige un horario y completa tu solicitud.',false);selected.focus();
  }catch{request.hidden=true;requestId=null;say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';searchWidget?.reset();toggle(false);}});
- request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||!requestId||!requestToken){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
+ request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||(!demo&&(!requestId||!requestToken))){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
  if(selectedDate!==search.elements.date.value||party!==Number(search.elements.guests.value)||!slots.includes(request.elements.start.value)){
   toggle(false);resetRequest();say('Vuelve a buscar horarios para comprobar tu selección.');return;
+ }
+ if(demo){
+  const label=$('bookingReview').textContent;
+  resetRequest();toggle(false);
+  say('Simulación terminada. '+label+' No se envió ninguna solicitud. Puedes probar otra fecha.');
+  return;
  }
  const details={guests:party,start:request.elements.start.value,name:request.elements.name.value.trim(),email:request.elements.email.value.trim()};
  if(!details.name){toggle(false);say('Ingresa tu nombre para enviar la solicitud.');return;}
