@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return reply(405);
  const secret=env("TURNSTILE_SECRET_KEY");
  if(new URL(req.url).search==="?check=turnstile")return checkOnly(req,headers,secret,origin,"check_booking");
- if(env("TURNIA_BOOKING_REQUESTS_READY")!=="true"||!secret)return reply(503);
+ if(!secret)return reply(503);
  try{
  if(!req.headers.get("content-type")?.startsWith("application/json"))return reply(415);
  const reader=req.body?.getReader();if(!reader)return reply(400);let size=0;let raw="";const decoder=new TextDecoder();
@@ -24,6 +24,33 @@ Deno.serve(async(req:Request)=>{
  let b;
  try{b=JSON.parse(raw);}catch{return reply(400);}
  if(!b||!uuid(b.code))return reply(400);
+ // The separately enabled online-receipt channel never uses the email queue.
+ if(b.action==="web_status"){
+  if(!uuid(b.request_id))return reply(400);
+  const receipt=await rpc("turnia_booking_web_status",{p_code:b.code,p_request:b.request_id});
+  return receipt?reply(200,receipt):reply(404);
+ }
+ if(b.action==="web_config"){
+  const cfg=await rpc("turnia_booking_web_config",{p_code:b.code});
+  return cfg?reply(200,cfg):reply(404);
+ }
+ if(b.action==="web_slots"||b.action==="web_request"){
+  if(!Number.isInteger(b.guests)||b.guests<1||b.guests>40||typeof b.captcha!=="string"||!b.captcha||b.captcha.length>2048)return reply(400);
+  const lookup=b.action==="web_slots";
+  if(lookup&&!validDate(b.date))return reply(400);
+  if(!lookup&&(!uuid(b.request_id)||!uuid(b.table)||typeof b.name!=="string"||!b.name.trim()||b.name.length>100||
+    b.privacy_ack!==true||b.notice?.purpose!=="booking"||b.notice.code!==b.code.toLowerCase()||typeof b.notice.text!=="string"||!b.notice.text.trim()||
+    typeof b.start!=="string"||!validDate(b.start.slice(0,10))||!/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.start.slice(10))||"email" in b))return reply(400);
+  const checked=await verifyTurnstile(secret,b.captcha,origin,lookup?"booking_slots":"booking_request");
+  if(checked!==200)return reply(checked);
+  if(lookup){
+   const result=await rpc("turnia_booking_web_slots",{p_code:b.code,p_date:b.date,p_guests:b.guests});
+   return result?reply(200,result):reply(404);
+  }
+  const result=await rpc("turnia_booking_web_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_guests:b.guests,p_start:b.start,p_table:b.table,p_notice:b.notice});
+  return result===true?reply(202,{received:true,confirmed:false}):reply(409,{received:false});
+ }
+ if(env("TURNIA_BOOKING_REQUESTS_READY")!=="true")return reply(503);
  if(b.action==="config"){const cfg=await rpc("turnia_booking_guest_config",{p_code:b.code});return cfg?reply(200,cfg):reply(404);}
  if(!["slots","request","resend"].includes(b.action)||(b.action!=="resend"&&(!Number.isInteger(b.guests)||b.guests<1||b.guests>40))||typeof b.captcha!=="string"||!b.captcha||b.captcha.length>2048)return reply(400);
  if(b.action==="slots"){
