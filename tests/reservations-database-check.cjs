@@ -28,7 +28,8 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
   '20261228220446_restaurant_opening_review.sql',
   '20261229131000_room_plans.sql',
   '20261229192000_booking_link_preview.sql',
-  '20261230033730_booking_web_receipts.sql'
+  '20261230033730_booking_web_receipts.sql',
+  '20261230155030_booking_guest_contact_and_hours.sql'
  ]) await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);await db.query("insert into public.propina_access(user_id,restaurant_id,role,read_scope) values($1,$2,'owner','shared')",[u,r]);}
@@ -279,22 +280,52 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  const pilot=await webCfg();assert.equal(pilot.mode,'web');assert.equal(pilot.rooms[0].tables[0].id,table2);
  assert.equal(await call('select turnia_booking_guest_config($1) result',[webCode]),null);
  const submitTicket=(id,tid=table2,consent=pilot.notice,at='19:00')=>call('select turnia_booking_web_request($1,$2,$3,4,$4,$5,$6) result',[webCode,id,'Prueba web',testDay+'T'+at,tid,consent]);
+ assert.equal(pilot.contact_fields,true);
+ const phone='+56 9 1234 5678',email='cliente@example.test';
+ const contactTicket=(id,tel=phone,mail=email)=>call('select turnia_booking_web_request($1,$2,$3,4,$4,$5,$6,$7,$8) result',[webCode,id,'Prueba web',testDay+'T19:00',table2,pilot.notice,tel,mail]);
+ assert.equal(await contactTicket(uuid(),'123'),false);assert.equal(await contactTicket(uuid(),phone,'bad'),false);
  const hour=testDay+'T19:00';assert.deepEqual((await receiptOptions()).choices[hour],[table2]);
  assert.equal(await submitTicket(uuid(),table1),false);assert.equal(await submitTicket(uuid(),table2,{...pilot.notice,version:'old'}),false);
- assert.equal(await submitTicket(ticket),true);assert.equal(await submitTicket(ticket),true);assert.equal(await submitTicket(uuid(),table2,pilot.notice,'19:30'),false);
+ assert.equal(await contactTicket(ticket),true);assert.equal(await contactTicket(ticket),true);
+ assert.equal(await submitTicket(ticket),false);assert.equal(await contactTicket(ticket,phone,'otro@example.test'),false);assert.equal(await submitTicket(uuid(),table2,pilot.notice,'19:30'),false);
  assert(!Object.keys((await receiptOptions()).choices).includes(hour));
- assert.equal((await receipt()).status,'pending');assert(!JSON.stringify(await receipt()).includes('Prueba web'));
+ assert.equal((await receipt()).status,'pending');assert(!JSON.stringify(await receipt()).includes('Prueba web'));assert(!JSON.stringify(await receipt()).includes(phone));assert(!JSON.stringify(await receipt()).includes(email));
  assert.equal(await call('select turnia_booking_web_status($1,$2) result',[requestCode,ticket]),null);
  await db.exec('reset role');await db.exec('set role authenticated');
  const inboxWeb=await call('select turnia_booking_request_list($1) result',[r2]);
- assert.equal(inboxWeb.requests.length,1);assert.equal(inboxWeb.requests[0].web_table_id,table2);assert.equal(inboxWeb.requests[0].email,null);
+ assert.equal(inboxWeb.requests.length,1);assert.equal(inboxWeb.requests[0].web_table_id,table2);assert.equal(inboxWeb.requests[0].email,null);assert.equal(inboxWeb.requests[0].web_phone,phone);assert.equal(inboxWeb.requests[0].web_contact_email,email);
+ await assert.rejects(()=>db.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(week.map(()=>[]))]),/solicitudes pendientes/);
  const applyWeb=(tables)=>call('select turnia_booking_request_review($1,$2,true,$3) result',[r2,inboxWeb.requests[0].id,tables?JSON.stringify(tables):null]);
  await assert.rejects(()=>applyWeb([table1]),/Confirma la mesa/);const confirmed=await applyWeb(null);assert.equal(confirmed.status,'accepted');
  await db.exec('reset role');await db.exec('set role service_role');
  assert.equal((await receipt()).status,'confirmed');assert(!Object.keys((await receiptOptions()).choices).includes(hour));
  await db.exec('reset role');await db.exec('set role authenticated');
+ const webAgenda=await call('select turnia_booking_day($1,$2) result',[r2,testDay]);
+ assert.equal(webAgenda.bookings.find(x=>x.id===confirmed.booking_id).guest_contact,phone+' · '+email);
  await status(r2,confirmed.booking_id,1,'cancelled');await db.exec('reset role');
  assert.equal(await call('select count(*)::int result from propina_private.turnia_booking_mail_queue where restaurant_id=$1',[r2]),0);
+ const setWebHours=async(enabled,ranges)=>{
+  await db.exec('reset role');await identity(other);await db.exec('set role authenticated');
+  await db.query('select turnia_booking_hours_save($1,$2,$3)',[r2,enabled,JSON.stringify(week.map(()=>ranges))]);
+  const sc=await call('select turnia_booking_schedule($1,$2) result',[r2,testDay]);
+  assert.equal(sc.enabled,enabled);assert.equal(sc.web_mode,true);assert.deepEqual(sc.week[0],ranges);
+  await db.exec('reset role');await db.exec('set role service_role');
+ };
+ await setWebHours(true,[[540,780]]);let options=await receiptOptions();
+ assert(options.slots.includes(testDay+'T09:00'));assert(!options.slots.includes(hour));assert(!options.slots.includes(testDay+'T12:00'));
+ assert.equal(await submitTicket(uuid()),false);
+ await setWebHours(true,[[1080,1380]]);options=await receiptOptions();
+ assert(options.slots.includes(hour));assert(!options.slots.includes(testDay+'T09:00'));
+ await setWebHours(true,[[540,1380]]);options=await receiptOptions();
+ assert(options.slots.includes(hour)&&options.slots.includes(testDay+'T09:00'));
+ await setWebHours(true,[]);assert.deepEqual((await receiptOptions()).slots,[]);
+ await setWebHours(false,[[540,1380]]);assert.equal(await webCfg(),null);
+ assert.equal(await receiptOptions(),null);assert.equal(await submitTicket(uuid()),false);assert.equal((await receipt()).status,'cancelled');
+ await db.exec('reset role');await db.exec('set role anon');assert.equal(await call('select turnia_booking_link_for_menu($1) result',[otherCode]),null);
+ await setWebHours(true,[[540,1380]]);assert.equal((await webCfg()).mode,'web');assert.equal(await submitTicket(uuid()),true);
+ await db.exec('reset role');await identity(owner);await db.exec('set role authenticated');
+ await assert.rejects(()=>db.query('select turnia_booking_hours_save($1,false,$2)',[r2,JSON.stringify(week)]),/Sin permiso/);
+ await db.exec('reset role');
  await db.query("update propina_private.turnia_booking_settings set receipt_until=now()-interval '1 minute' where restaurant_id=$1",[r2]);
  await db.exec('set role service_role');assert.equal(await webCfg(),null);assert.equal(await submitTicket(uuid()),false);assert.equal((await receipt()).status,'cancelled');
  await db.exec('reset role');

@@ -67,6 +67,11 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  action='booking_request';requestOk=true;assert.equal((await handler(req(web))).status,202);
  const webSent=JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_web_request')).at(-1).body);
  assert(!('p_email' in webSent));assert.equal(webSent.p_table,code);
+ for(const fields of [{phone:'000'},{phone:12345},{phone:'1234567890123456'},{contact_email:'a@b'},{contact_email:'bad@example.test\n'},{contact_email:[]}])assert.equal((await handler(req({...web,...fields}))).status,400);
+ const contact={phone:'+56 9 1234 5678',contact_email:'cliente@example.test'};
+ assert.equal((await handler(req({...web,...contact}))).status,202);
+ const details=JSON.parse(calls.filter(c=>c.url.endsWith('/turnia_booking_web_request')).at(-1).body);
+ assert.equal(details.p_phone,contact.phone);assert.equal(details.p_contact_email,contact.contact_email);
  assert.equal((await handler(req({action:'web_status',request_id}))).status,200);
  assert.equal((await handler(req({action:'web_status',request_id:'bad'}))).status,400);
  assert.equal((await handler(req(web,'https://evil.test'))).status,403);

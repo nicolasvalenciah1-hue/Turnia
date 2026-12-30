@@ -94,7 +94,11 @@
  }else{
  try{cfg=await api('config');}catch(e){if(!['503','404'].includes(e.message))throw e;cfg=await api('web_config');if(!isWeb()||!Array.isArray(cfg.rooms)||!cfg.rooms.length)throw Error('invalid');}
  if(isWeb()){
-  $('bookingEmailLabel').remove();$('bookingIntro').textContent='Selecciona una mesa y guarda el enlace para comprobar la confirmación. No se enviará un correo.';
+  if(cfg.contact_fields===true){
+   $('bookingPhoneLabel').hidden=false;request.elements.phone.disabled=false;
+   $('emailOptional').hidden=false;request.elements.email.required=false;request.elements.email.maxLength=160;
+  }else $('bookingEmailLabel').remove();
+  $('bookingIntro').textContent='Selecciona una mesa y guarda el enlace para comprobar la confirmación. No se enviará un correo.';
   $('bookingMenuAnchor').textContent='Volver a la carta';
  }
  const n=cfg.notice;
@@ -150,7 +154,20 @@
  }
   if(isWeb()&&(!table||!byTime().includes(table.id))){toggle(false);say('Selecciona una mesa disponible en el plano.');return;}
  const details={guests:party,start:request.elements.start.value,name:request.elements.name.value.trim()};
- if(isWeb())details.table=table.id;else details.email=request.elements.email.value.trim();
+ if(isWeb()){
+  details.table=table.id;
+  if(cfg.contact_fields===true){
+   const phone=request.elements.phone.value.trim(),email=request.elements.email.value.trim();
+   if(phone&&(!/^\+?[0-9 ()-]{7,32}$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))){
+    toggle(false);say('Revisa el teléfono: debe tener entre 7 y 15 dígitos.');return;
+   }
+   if(email&&(email.length>160||!/^[-A-Za-z0-9._+%]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(email))){
+    toggle(false);say('Revisa el correo electrónico.');return;
+   }
+   if(phone)details.phone=phone;
+   if(email)details.contact_email=email;
+  }
+ }else details.email=request.elements.email.value.trim();
  if(!details.name){toggle(false);say('Ingresa tu nombre para enviar la solicitud.');return;}
  // Keep only the latest ambiguous attempt in memory. Never persist contact details.
  const signature=JSON.stringify(isWeb()?details:{...details,email:details.email.toLowerCase()});
