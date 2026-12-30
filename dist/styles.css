@@ -517,3 +517,27 @@
 #campaignPreview{padding:18px;border:1px solid #d4e2df;border-radius:14px;background:white;color:#182e39}
 #campaignPreview p{overflow-wrap:anywhere}
 @media(max-width:750px){#campaigns .grid.two{grid-template-columns:minmax(0,1fr)}#campaigns input,#campaigns textarea,#campaigns select{font-size:16px}}
+
+/* Weekly service hours */
+#weeklyEditor>summary{font-weight:700;padding:14px 0;cursor:pointer}
+#bookingHours fieldset{min-width:0;border:0;margin:0;padding:0}
+#bookingHours .hours-day{padding:14px 0;border-top:1px solid var(--line)}
+#bookingHours .hours-head,#bookingHours .hours-shift{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#bookingHours .hours-head select{flex:1 1 220px;min-width:0;margin:0;max-width:360px}
+#bookingHours .hours-check{display:flex;gap:9px;align-items:center;min-height:42px;margin:0;cursor:pointer}
+#bookingHours .hours-check input{margin:0;flex:none}
+#bookingHours .hours-head .hours-check{min-width:120px;font-weight:650}
+#bookingHours .hours-shift{align-items:flex-end;margin:8px 0}
+#bookingHours .hours-shift label:not(.hours-check){flex:1 1 110px;min-width:0;max-width:160px;margin:0}
+#bookingHours .hours-shift input[type=time]{min-width:0;width:100%;padding:9px 7px;min-height:42px}
+#bookingHours .hours-shift button{min-height:42px}
+#bookingHours button[type=submit]{margin-top:15px}
+#bookingHours .hours-feedback{overflow-wrap:anywhere}
+#reservations [data-request-id]>p,#reservations .booking-agenda small{overflow-wrap:anywhere}
+@media(max-width:540px){
+ #bookingHours .hours-head select{max-width:none}
+ #bookingHours .hours-shift{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #bookingHours .hours-shift .hours-check{grid-column:1;grid-row:1}
+ #bookingHours .hours-shift button{grid-column:2;grid-row:1;justify-self:end}
+ #bookingHours .hours-shift label:not(.hours-check){max-width:none}
+}

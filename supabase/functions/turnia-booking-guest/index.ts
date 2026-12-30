@@ -41,13 +41,15 @@ Deno.serve(async(req:Request)=>{
   if(!lookup&&(!uuid(b.request_id)||!uuid(b.table)||typeof b.name!=="string"||!b.name.trim()||b.name.length>100||
     b.privacy_ack!==true||b.notice?.purpose!=="booking"||b.notice.code!==b.code.toLowerCase()||typeof b.notice.text!=="string"||!b.notice.text.trim()||
     typeof b.start!=="string"||!validDate(b.start.slice(0,10))||!/^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.start.slice(10))||"email" in b))return reply(400);
+  if(!lookup&&b.phone!==undefined&&(typeof b.phone!=="string"||b.phone.length>32||!/^\+?[0-9 ()-]{7,32}$/.test(b.phone)||!/^\d{7,15}$/.test(b.phone.replace(/\D/g,""))))return reply(400);
+  if(!lookup&&b.contact_email!==undefined&&(typeof b.contact_email!=="string"||b.contact_email.length>160||!/^[-A-Za-z0-9._+%]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(b.contact_email)))return reply(400);
   const checked=await verifyTurnstile(secret,b.captcha,origin,lookup?"booking_slots":"booking_request");
   if(checked!==200)return reply(checked);
   if(lookup){
    const result=await rpc("turnia_booking_web_slots",{p_code:b.code,p_date:b.date,p_guests:b.guests});
    return result?reply(200,result):reply(404);
   }
-  const result=await rpc("turnia_booking_web_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_guests:b.guests,p_start:b.start,p_table:b.table,p_notice:b.notice});
+  const result=await rpc("turnia_booking_web_request",{p_code:b.code,p_request:b.request_id,p_name:b.name,p_guests:b.guests,p_start:b.start,p_table:b.table,p_notice:b.notice,...(b.phone||b.contact_email?{p_phone:b.phone??null,p_contact_email:b.contact_email??null}:{})});
   return result===true?reply(202,{received:true,confirmed:false}):reply(409,{received:false});
  }
  if(env("TURNIA_BOOKING_REQUESTS_READY")!=="true")return reply(503);
