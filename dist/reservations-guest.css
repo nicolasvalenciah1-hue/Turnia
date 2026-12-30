@@ -8,3 +8,7 @@
 #bookingReview:not(:empty){background:#f6f5ec;padding:15px;border-radius:12px;font-weight:600;line-height:1.5}
 .reservation-guest .booking-check input{width:20px;height:20px;vertical-align:middle;accent-color:#176c5d}
 .reservation-guest #bookingGuestNotice{line-height:1.5;scroll-margin:16px}
+#bookingDemo{background:#f6f5ec;padding:16px;border-radius:12px;line-height:1.5}
+#bookingDemo p{margin:6px 0}
+#bookingUnavailable{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#bookingUnavailable a,#bookingDemo a{display:inline-block;padding:10px 0}
