@@ -7,26 +7,15 @@
  const isBar=c=>barPrefix.test(c.name.trim());
  const visible=c=>c.visible!==false&&(c.items||[]).some(i=>i.visible!==false);
  const categories=()=>doc.categories.filter(c=>!grouped||Boolean(c.bar)===(section==='bar'));
- const sectionName=()=>section==='bar'?'Barra':'Comida';
  function navigation(){
   const cats=categories(),nav=$('menuCategories');
   if(!cats.some(c=>c.id===category))category='';
   $('menuSections').hidden=!grouped;
   $('menuSections').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===section)));
   $('menuSearchLabel').textContent=grouped?'Buscar en '+(section==='bar'?'la barra':'comida'):'Buscar en la carta';
-  nav.classList.toggle('menu-directory',grouped);
-  if(!grouped){
-   nav.innerHTML='<button type="button" data-menu-category="">Toda la carta</button>'+cats.map(c=>`<button type="button" data-menu-category="${M.escape(c.id)}">${M.escape(c.name)}</button>`).join('');
-   return;
-  }
-  if(category){
-   nav.innerHTML='<button type="button" class="menu-back" data-menu-category="">← Volver a '+sectionName()+'</button>';
-  }else{
-   nav.innerHTML=cats.map(c=>{
-    const n=c.items.filter(i=>i.visible!==false).length;
-    return `<button type="button" data-menu-category="${M.escape(c.id)}"><span>${M.escape(c.name)}</span><small>${n}</small></button>`;
-   }).join('');
-  }
+  // For split menus the section is the only navigation: all dishes appear inline.
+  nav.hidden=grouped;
+  nav.innerHTML=grouped?'':'<button type="button" data-menu-category="">Toda la carta</button>'+cats.map(c=>`<button type="button" data-menu-category="${M.escape(c.id)}">${M.escape(c.name)}</button>`).join('');
  }
 
  let bookingVersion=0;
@@ -41,13 +30,9 @@
  function draw(){
   if(!doc)return;
   const search=$('menuSearch').value,availableOnly=$('availableOnly').checked;
-  const overview=grouped&&!category&&!search.trim()&&!availableOnly;
-  const cats=categories();
   const root=$('publicMenuItems');
-  $('menuCategories').hidden=grouped&&!overview&&!category;
-  if(overview)root.replaceChildren();
-  else M.render(root,{...doc,categories:cats},{search,category,availableOnly});
-  const count=overview?cats.reduce((total,c)=>total+c.items.filter(i=>i.visible!==false).length,0):root.querySelectorAll('.menu-dish').length;
+  M.render(root,{...doc,categories:categories()},{search,category,availableOnly});
+  const count=root.querySelectorAll('.menu-dish').length;
   $('menuMatches').textContent=count+(count===1?' producto':' productos');
   $('menuClear').hidden=!(search.trim()||category||availableOnly);
  }
@@ -87,18 +72,19 @@
    $('menuRetry').hidden=e.message==='invalid-code';
   }finally{clearTimeout(timer);if(version===request)$('menuRefresh').disabled=false;}
  }
- function setCategory(value){category=value;if(grouped)navigation();$('menuCategories').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.menuCategory===category)));draw();}
+ function setCategory(value){category=value;$('menuCategories').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.menuCategory===category)));draw();}
  $('menuSections').onclick=e=>{
   const b=e.target.closest('[data-section]');if(!b||!grouped||!doc)return;
-  section=b.dataset.section;$('menuSearch').value='';$('availableOnly').checked=false;setCategory('');
+  if(section===b.dataset.section)return;
+  const tabs=$('menuSections');
+  section=b.dataset.section;$('menuSearch').value='';$('availableOnly').checked=false;
+  category='';navigation();setCategory('');
+  // When changing tabs from deep in the list, show the first products again.
+  if(tabs.getBoundingClientRect().top<=0)$('menuFilters').scrollIntoView?.({block:'start'});
  };
  $('menuCategories').onclick=e=>{
   const b=e.target.closest('[data-menu-category]');if(!b)return;
-  setCategory(b.dataset.menuCategory);
-  if(grouped){
-   if(category){const h=$('publicMenuItems').querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});$('menuCategories').scrollIntoView?.({block:'start'});}}
-   else{const button=$('menuCategories').querySelector('button');if(button)button.focus();}
-  }
+  if(!grouped)setCategory(b.dataset.menuCategory);
  };
  $('menuSearch').oninput=draw;$('menuRetry').onclick=load;$('menuRefresh').onclick=load;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoaded>60000)void load();});
