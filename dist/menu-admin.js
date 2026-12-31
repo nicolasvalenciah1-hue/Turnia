@@ -82,7 +82,7 @@
    root.classList.add('menu-admin');
    root.innerHTML=`<div class="page-heading"><div><p class="eyebrow">TU RESTAURANTE, A LA VISTA</p><h1>Carta digital</h1><p class="muted">Prepara tu carta y compártela con un solo QR.</p></div><span id="menuEditorState" class="menu-status-chip"></span></div>
    <p id="menuAdminStatus" class="notice menu-form-status" role="status" aria-live="polite"></p>
-   ${context.owner?'<details class="panel menu-inbox" id="menuInbox"></details>':""}
+   ${context.owner?'<details class="panel menu-inbox" id="menuClub"></details><details class="panel menu-inbox" id="menuInbox"></details>':""}
    <div class="menu-editor-layout"><div><fieldset><div class="panel"><h2>La identidad de tu carta</h2>
    <label for="menuName">Nombre público del restaurante</label><input id="menuName" data-menu-field="name" value="${esc(doc.name)}" maxlength="80" required>
    <label for="menuIntro" class="spaced">Mensaje de bienvenida</label><textarea id="menuIntro" data-menu-field="intro" maxlength="500" rows="2" placeholder="Unas palabras para recibir a tus clientes">${esc(doc.intro)}</textarea>
@@ -106,6 +106,7 @@
     </div><div id="menuCardPreview" hidden></div></fieldset>`:'<p class="state-text">Guarda el primer borrador para obtener tu enlace y QR permanentes.</p>'}
    <p class="menu-publish-note">El mismo QR sigue funcionando al cambiar productos, precios o el nombre de la carta.</p></aside></div>
    <section id="menuDraftPreview" class="menu-preview spaced" hidden aria-label="Vista previa privada"><p class="menu-eyebrow">VISTA PREVIA DEL BORRADOR</p><header id="menuPreviewHeader" class="menu-hero"></header><div id="menuPreviewItems"></div></section>`;
+   const club=root.querySelector('#menuClub');if(club)window.TurniaMenuClub?.mount(club,{rpc,rid:context.rid,onSessionError});
    const inbox=root.querySelector('#menuInbox');if(inbox)window.TurniaMenuInbox?.mount(inbox,{rpc,rid:context.rid,onSessionError});
    if(publicURL()&&window.qrcode){const qr=makeQR(publicURL());root.querySelector('#menuQR').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'QR de tu carta digital'});}
    message(status,tone);flags();

@@ -17,8 +17,10 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return reply(405);
  const secret=env("TURNSTILE_SECRET_KEY"), role=env("SUPABASE_SERVICE_ROLE_KEY"), base=env("SUPABASE_URL");
  if(new URL(req.url).search==="?check=turnstile")return checkOnly(req,cors,secret,origin,"check_club");
+ const club=new URL(req.url).search==="?club=join";
+ // A local club entry is not an email subscription. The marketing path retains its gate.
  // Hard operational gate: don't collect real contacts until confirmation delivery is operational.
- if(env("TURNIA_MARKETING_CONFIRMATION_READY")!=="true"||!secret||!role||!base)return reply(503);
+ if((!club&&env("TURNIA_MARKETING_CONFIRMATION_READY")!=="true")||!secret||!role||!base)return reply(503);
  try{
   if(!req.headers.get("content-type")?.startsWith("application/json"))return reply(415);
   if(Number(req.headers.get("content-length")||0)>8192)return reply(413);
@@ -28,6 +30,21 @@ Deno.serve(async(req:Request)=>{
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
   let b;
   try{b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return reply(400);}
+  if(club){
+   if(!b||typeof b.code!=="string"||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(b.code)||
+    typeof b.name!=="string"||b.name.length>100||typeof b.email!=="string"||b.email.length>254||
+    (!b.name.trim()&&!b.email.trim())||(b.email.trim()&&!/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(b.email.trim()))||
+    b.consent!==true||b.notice?.purpose!=="club"||b.notice.code!==b.code.toLowerCase()||b.notice.version!=="club-1"||
+    typeof b.notice.text!=="string"||!b.notice.text.trim())return reply(400);
+   if(!((b.month===null&&b.day===null)||(Number.isInteger(b.month)&&Number.isInteger(b.day)&&b.month>=1&&b.month<=12&&b.day>=1&&b.day<=[31,29,31,30,31,30,31,31,30,31,30,31][b.month-1])))return reply(400);
+   const checked=await verifyTurnstile(secret,b.captcha,origin,"club_join");
+   if(checked!==200)return reply(checked);
+   const result=await fetch(base+"/rest/v1/rpc/turnia_menu_club_join",{method:"POST",headers:{apikey:role,Authorization:"Bearer "+role,"Content-Type":"application/json"},
+    body:JSON.stringify({p_code:b.code,p_name:b.name.trim(),p_email:b.email.trim(),p_month:b.month,p_day:b.day,p_consent:true,p_notice:b.notice}),signal:AbortSignal.timeout(8000)});
+   if(result.status===412||result.status===429)return reply(result.status);
+   if(!result.ok)return reply(503);
+   return reply(await result.json()===true?202:400);
+  }
   if(!b||typeof b!=="object"||typeof b.code!=="string"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.code||""))||
    typeof b.name!=="string"||b.name.trim().length<1||b.name.length>100||
    typeof b.email!=="string"||b.email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()))||
