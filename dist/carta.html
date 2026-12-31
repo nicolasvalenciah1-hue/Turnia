@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ef"><meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow"><title>Carta digital · Turnia</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=7">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=8">
 </head>
 <body class="public-menu">
 <div class="menu-topline"><span>BUENOS MOMENTOS, BUENA MESA.</span><span class="menu-powered">carta con <b>turnia</b></span></div>
@@ -31,6 +31,26 @@
  <p id="marketingStatus" role="status" aria-live="polite"></p>
 </section>
 <button id="marketingReopen" type="button" class="menu-retry" hidden>Unirme al club de beneficios</button>
+<section id="menuFeedback" hidden aria-label="Opinión sobre tu visita">
+ <div class="feedback-actions">
+  <button id="feedbackOpen" type="button" aria-controls="feedbackForm" aria-expanded="false">Buzón privado</button>
+  <a id="feedbackGoogle" hidden target="_blank" rel="noopener noreferrer">Deja tu reseña en Google <span aria-hidden="true">↗</span></a>
+ </div>
+ <form id="feedbackForm" hidden>
+  <fieldset id="feedbackFields">
+   <legend>¿Qué quieres compartir?</legend>
+   <div class="feedback-options">
+    <label><input type="radio" name="kind" value="suggestion" checked> Sugerencia</label>
+    <label><input type="radio" name="kind" value="thanks"> Agradecimiento</label>
+   </div>
+   <label for="feedbackMessage">Tu mensaje</label>
+   <textarea id="feedbackMessage" required maxlength="1000" rows="4" placeholder="Cuéntanos cómo fue tu visita."></textarea>
+   <p class="feedback-hint">Solo el propietario del local podrá leerlo en Turnia. No incluyas datos personales.</p>
+   <button id="feedbackSend" type="submit">Enviar mensaje</button>
+  </fieldset>
+ </form>
+ <p id="feedbackStatus" role="status" aria-live="polite"></p>
+</section>
 <div id="menuSections" hidden>
  <span id="menuSectionTitle">Sección</span>
  <div role="group" aria-labelledby="menuSectionTitle">
@@ -52,6 +72,6 @@
 <footer class="menu-footer">Una buena elección empieza aquí. <a href="./">Turnia · Cada turno cuenta</a></footer>
 </main>
 <noscript>Activa JavaScript para consultar los productos y precios de esta carta.</noscript>
-<script src="menu-common.js?v=3"></script><script src="guest-verification.js?v=1"></script>
-<script src="marketing-guest.js?v=7"></script><script src="carta.js?v=secciones1"></script>
+<script src="menu-common.js?v=4"></script><script src="guest-verification.js?v=1"></script>
+<script src="marketing-guest.js?v=7"></script><script src="menu-feedback.js?v=1"></script><script src="carta.js?v=secciones1"></script>
 </body></html>

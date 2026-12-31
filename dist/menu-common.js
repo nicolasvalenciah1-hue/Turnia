@@ -35,5 +35,9 @@
   root.innerHTML=`<div class="menu-brand-mark">${logo?`<img src="${escape(logo)}" alt="Logo de ${escape(doc.name)}" referrerpolicy="no-referrer">`:'<span aria-hidden="true">✦</span>'}</div><p class="menu-eyebrow">A LA MESA</p><h1>${escape(doc.name)}</h1>${doc.intro?`<p class="menu-intro">${escape(doc.intro)}</p>`:''}<span class="menu-currency">Precios en pesos chilenos</span>`;
   root.querySelector('img')?.addEventListener('error',e=>e.target.remove(),{once:true});
  }
- window.TurniaMenu={escape,imageURL,imageBase,money,blank,render,header};
+ const reviewURL=value=>{
+  const url=typeof value==='string'?value.trim():'';
+  return url.length<=512&&/^https:\/(?:\/(?:g\.page\/(?:r\/)?[A-Za-z0-9_-]+\/review\/?|search\.google\.com\/local\/writereview\?placeid=[A-Za-z0-9_-]+|maps\.app\.goo\.gl\/[A-Za-z0-9_-]+|(?:www\.)?google\.com\/maps\/place\/[^\s?#]+))(?:[?&][A-Za-z0-9._%=&+-]+)?$/.test(url)?url:'';
+ };
+ window.TurniaMenu={reviewURL,escape,imageURL,imageBase,money,blank,render,header};
 })();

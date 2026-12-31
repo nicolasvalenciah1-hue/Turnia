@@ -67,3 +67,36 @@
  .public-menu .menu-directory{grid-template-columns:minmax(0,1fr);gap:6px}
  .public-menu .menu-directory button{min-height:49px;padding:9px 14px}
 }
+
+/* Guest feedback stays separate from the public review and the marketing form. */
+#menuFeedback{margin:0 auto 20px;border-bottom:1px solid #dcded7;padding:0 0 12px}
+#menuFeedback [hidden],.menu-inbox [hidden]{display:none}
+.feedback-actions,.feedback-options,.inbox-actions,.inbox-heading{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.feedback-actions{justify-content:center;gap:0 22px}
+.feedback-actions button,.feedback-actions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#274735;font-size:14px;font-weight:600;cursor:pointer;background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+.feedback-actions a{color:#783347}
+#feedbackForm{padding:18px;max-width:570px;margin:10px auto 2px;border:1px solid #dbded5;background:#fff;border-radius:14px}
+#feedbackForm fieldset{padding:0;margin:0;min-width:0;border:0}
+#feedbackForm legend{font-weight:650;padding:0}
+.feedback-options{justify-content:flex-start;gap:0 16px;margin:3px 0 6px}
+.feedback-options label{display:flex;align-items:center;min-height:44px;gap:6px;cursor:pointer}
+.feedback-options input{width:17px;height:17px;margin:0;accent-color:#254433}
+#feedbackMessage{display:block;width:100%;margin-top:6px;border:1px solid #aab7ab;border-radius:10px;font:inherit;font-size:16px;padding:10px;resize:vertical;min-height:96px}
+.feedback-hint{color:#536056;font-size:13px;line-height:1.5}
+#feedbackSend{width:100%;min-height:46px;border-radius:10px;border:0;color:white;background:#253e30;font:inherit;font-weight:600;cursor:pointer}
+#feedbackStatus{margin:8px 0 0;text-align:center;color:#254433}
+#feedbackStatus:empty,.inbox-status:empty{display:none}
+.menu-admin .menu-inbox{margin:0 0 18px;padding:0 18px;min-width:0;overflow-wrap:anywhere}
+.menu-inbox summary{font-weight:650;cursor:pointer;padding:16px 0}
+.inbox-body{padding:0 0 18px}
+.inbox-link{margin-bottom:20px;border-top:1px solid #dfe5e5;padding-top:14px}
+.inbox-link p,.inbox-list time{font-size:14px;line-height:1.5;color:#53646b;margin:5px 0 10px}
+.inbox-link input{width:100%;min-width:0;font-size:16px}
+.inbox-actions{justify-content:flex-start;margin-top:12px}
+.inbox-actions a{font-weight:600;text-underline-offset:4px}
+.inbox-heading h2,.inbox-heading time{margin:0}
+.inbox-list article{border-top:1px solid #dfe5e5;padding:14px 0}
+.inbox-list p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.inbox-list{margin-top:14px;max-height:460px;overflow:auto}
+.menu-inbox button,.menu-inbox a{min-height:42px;display:inline-flex;align-items:center}
+.menu-inbox a[hidden],.menu-inbox button[hidden]{display:none}
