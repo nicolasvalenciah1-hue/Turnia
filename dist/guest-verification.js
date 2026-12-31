@@ -26,7 +26,8 @@
   let version=0,widget,timeout,disposed=false;
   const status=document.createElement('p'),retry=document.createElement('button');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  retry.type='button';retry.textContent='Reintentar verificación';retry.hidden=true;
+  const label=(node,key)=>{if(window.TurniaLang)window.TurniaLang.set(node,key);else node.textContent=key;};
+  retry.type='button';label(retry,'Reintentar verificación');retry.hidden=true;
   retry.className='menu-retry';retry.dataset.verify=action;
   host.after(status,retry);
   function release(){
@@ -35,7 +36,7 @@
    host.replaceChildren();
   }
   function show(message,canRetry){
-   status.hidden=!message;status.textContent=message;retry.hidden=!canRetry;
+   status.hidden=!message;label(status,message);retry.hidden=!canRetry;
   }
   async function start(){
    if(disposed)return;
@@ -51,6 +52,7 @@
     if(disposed||version!==v)return;
     timeout=setTimeout(()=>fail('La verificación tardó demasiado.'),90000);
     widget=window.turnstile.render('#'+id,{
+     ...(window.TurniaLang?{language:window.TurniaLang.locale==='es'?'es':window.TurniaLang.localeName()}:{}),
      sitekey,action,size:host.clientWidth<305?'compact':'normal',retry:'never',
      'refresh-expired':'manual','refresh-timeout':'manual',
      callback:value=>{
