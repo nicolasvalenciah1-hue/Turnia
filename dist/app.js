@@ -207,7 +207,7 @@ function updatePermissions() {
   $('marketingNav').classList.toggle('hide',!marketingContext.allowed);
   syncMarketingHub(tab);
   for(const module of marketingModules) module?.setContext(marketingContext);
-  menuEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
+  menuEditor?.setContext({rid,owner:currentRestaurant()?.role==='owner',userId:user?.id,name:currentRestaurant()?.name,allowed:canEdit()&&!teamSpace});
   $('reservationsNav')?.classList.toggle('hide',(!canEdit()&&!canUseReception())||teamSpace||(personalOnly()&&!canUseReception()));
   reservationsEditor?.setContext({rid,userId:user?.id,name:currentRestaurant()?.name,allowed:(canEdit()&&!personalOnly()||canUseReception())&&!teamSpace,manage:canEdit()});
   scheduleEditor?.setContext({rid,userId:user?.id,allowed:canEdit()&&!teamSpace&&!personalOnly()});

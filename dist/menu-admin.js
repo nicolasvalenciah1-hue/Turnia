@@ -53,7 +53,7 @@
  }
  function create({root,rpc,storage,errorText=e=>e.message,onSessionError=()=>{}}){
   let context={allowed:false},generation=0,loaded=false,busy=false,dirty=false,doc=null,state=null,status='',tone='';
-  const key=c=>[c.rid,c.userId,c.allowed].join('|');
+  const key=c=>[c.rid,c.userId,c.allowed,c.owner].join('|');
   const current=(version,rid)=>generation===version&&context.allowed&&context.rid===rid;
   const publicURL=()=>{if(!state?.public_code)return '';const u=new URL('carta.html',location.href);u.searchParams.set('c',state.public_code);return u.href;};
   function reset(){generation++;loaded=false;busy=false;dirty=false;doc=null;state=null;status='';root.innerHTML='';}
@@ -82,6 +82,7 @@
    root.classList.add('menu-admin');
    root.innerHTML=`<div class="page-heading"><div><p class="eyebrow">TU RESTAURANTE, A LA VISTA</p><h1>Carta digital</h1><p class="muted">Prepara tu carta y compártela con un solo QR.</p></div><span id="menuEditorState" class="menu-status-chip"></span></div>
    <p id="menuAdminStatus" class="notice menu-form-status" role="status" aria-live="polite"></p>
+   ${context.owner?'<details class="panel menu-inbox" id="menuInbox"></details>':""}
    <div class="menu-editor-layout"><div><fieldset><div class="panel"><h2>La identidad de tu carta</h2>
    <label for="menuName">Nombre público del restaurante</label><input id="menuName" data-menu-field="name" value="${esc(doc.name)}" maxlength="80" required>
    <label for="menuIntro" class="spaced">Mensaje de bienvenida</label><textarea id="menuIntro" data-menu-field="intro" maxlength="500" rows="2" placeholder="Unas palabras para recibir a tus clientes">${esc(doc.intro)}</textarea>
@@ -105,6 +106,7 @@
     </div><div id="menuCardPreview" hidden></div></fieldset>`:'<p class="state-text">Guarda el primer borrador para obtener tu enlace y QR permanentes.</p>'}
    <p class="menu-publish-note">El mismo QR sigue funcionando al cambiar productos, precios o el nombre de la carta.</p></aside></div>
    <section id="menuDraftPreview" class="menu-preview spaced" hidden aria-label="Vista previa privada"><p class="menu-eyebrow">VISTA PREVIA DEL BORRADOR</p><header id="menuPreviewHeader" class="menu-hero"></header><div id="menuPreviewItems"></div></section>`;
+   const inbox=root.querySelector('#menuInbox');if(inbox)window.TurniaMenuInbox?.mount(inbox,{rpc,rid:context.rid,onSessionError});
    if(publicURL()&&window.qrcode){const qr=makeQR(publicURL());root.querySelector('#menuQR').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true,alt:'QR de tu carta digital'});}
    message(status,tone);flags();
   }
