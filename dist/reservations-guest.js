@@ -15,7 +15,7 @@
  let selectedDate='',duration=null,slots=[],choices={},table=null;
  const isWeb=()=>cfg?.mode==='web';
  const byTime=()=>choices[request.elements.start.value]||[];
- const roomMarks={bar:'Barra',kitchen:'Cocina',door:'Entrada',wc:'Baños',cash:'Caja',exit:'Salida',stairs:'Escalera',plant:'Planta',wall:'Muro'};
+ const symbols=window.TurniaPlanSymbols;
  function drawFloor(){
   if(!isWeb())return;
   const target=$('bookingMaps');target.replaceChildren();table=null;
@@ -42,10 +42,21 @@
       for(const other of target.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===tile));
       table=t;$('bookingTableChoice').textContent=room.name+' · '+t.name+' · '+t.capacity+' plazas';review();
      };
-    }else {tile.className='guest-mark';tile.textContent=roomMarks[mark]||'';}
+    }else{
+     if(!symbols?.known(mark))continue;
+     const label=symbols.marks[mark][0];
+     tile.className='guest-mark tp-'+mark;tile.title=label;
+     tile.setAttribute('role','img');tile.setAttribute('aria-label',label);
+     tile.innerHTML=symbols.icon(mark);
+    }
     grid.append(tile);
    }
    target.append(grid);
+   const key=symbols?.legend(Object.values(marks));
+   if(key){
+    const legend=document.createElement('div');legend.className='guest-symbol-key';
+    legend.setAttribute('aria-label','Elementos del salón');legend.innerHTML=key;target.append(legend);
+   }
   }
   $('bookingFloor').hidden=false;$('bookingTableChoice').textContent='Selecciona una mesa disponible.';
  }

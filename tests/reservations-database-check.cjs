@@ -27,6 +27,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
   '20261223133000_confirmation_notice.sql',
   '20261228220446_restaurant_opening_review.sql',
   '20261229131000_room_plans.sql',
+  '20261231145407_room_plan_fixtures.sql',
   '20261229192000_booking_link_preview.sql',
   '20261230033730_booking_web_receipts.sql',
   '20261230155030_booking_guest_contact_and_hours.sql'
@@ -266,7 +267,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  const testDay=await call("select to_char((now() at time zone 'America/Santiago')::date+3,'YYYY-MM-DD') result");
  await identity(other);await db.exec('set role authenticated');
  await db.query('select turnia_booking_hours_save($1,true,$2)',[r2,JSON.stringify(week)]);
- await db.query('select turnia_plan_save($1,$2,0,$3,$4)',[r2,room2,{cols:3,rows:3,marks:{1:'door'}},JSON.stringify([{id:table2,revision:0,shape:'round',slot:5}])]);
+ await db.query('select turnia_plan_save($1,$2,0,$3,$4)',[r2,room2,{cols:3,rows:3,marks:{1:'door',2:'pillar',3:'window'}},JSON.stringify([{id:table2,revision:0,shape:'round',slot:5}])]);
  await db.exec('reset role');
  await db.query("update propina_private.turnia_booking_settings set requests_enabled=true,receipt_until=now()+interval '1 hour',privacy_url='https://example.test/notice', captcha_site_key='test' where restaurant_id=$1",[r2]);
  const webCode=await call("select request_code result from propina_private.turnia_booking_settings where restaurant_id=$1",[r2]);
@@ -277,7 +278,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  assert.equal(await call('select turnia_booking_link_for_menu($1) result',[otherCode]),webCode);
  await assert.rejects(webCfg,/permission denied/);await assert.rejects(receipt,/permission denied/);
  await db.exec('reset role');await db.exec('set role service_role');
- const pilot=await webCfg();assert.equal(pilot.mode,'web');assert.equal(pilot.rooms[0].tables[0].id,table2);
+ const pilot=await webCfg();assert.equal(pilot.mode,'web');assert.equal(pilot.rooms[0].plan.marks[2],'pillar');assert.equal(pilot.rooms[0].plan.marks[3],'window');assert.equal(pilot.rooms[0].tables[0].id,table2);
  assert.equal(await call('select turnia_booking_guest_config($1) result',[webCode]),null);
  const submitTicket=(id,tid=table2,consent=pilot.notice,at='19:00')=>call('select turnia_booking_web_request($1,$2,$3,4,$4,$5,$6) result',[webCode,id,'Prueba web',testDay+'T'+at,tid,consent]);
  assert.equal(pilot.contact_fields,true);

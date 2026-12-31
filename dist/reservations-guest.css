@@ -26,3 +26,14 @@
 #bookingReceipt #bookingCopy{background:#f1f4f0;color:#176c5d;margin-top:0}
 #bookingReceiptDetails{font-weight:600}
 @media(max-width:380px){.guest-plan{padding:5px;gap:4px}.guest-plan .guest-mark,.guest-plan .guest-table small{font-size:10px}}
+
+.guest-plan .guest-mark svg{width:clamp(20px,7vw,33px);height:auto;max-width:86%}
+.guest-plan .tp-plant,.guest-plan .tp-door,.guest-plan .tp-exit{background:#dbece2;color:#266145}
+.guest-plan .tp-window,.guest-plan .tp-wc{background:#e2edf8;color:#315572}
+.guest-plan .tp-wall,.guest-plan .tp-pillar,.guest-plan .tp-stairs{background:#dbe1e4;color:#41525e}
+.guest-symbol-key{display:flex;flex-wrap:wrap;gap:7px 14px;margin:12px 0 18px;line-height:1.3}
+.guest-symbol-key .plan-key-item{display:inline-flex;gap:5px;align-items:center;color:#354a40;font-size:13px}
+.guest-symbol-key svg{width:18px;height:18px;flex:none}
+.guest-symbol-key .tp-plant svg,.guest-symbol-key .tp-door svg,.guest-symbol-key .tp-exit svg{color:#266145}
+.guest-symbol-key .tp-kitchen svg,.guest-symbol-key .tp-bar svg,.guest-symbol-key .tp-cash svg{color:#82471e}
+.guest-symbol-key .tp-window svg,.guest-symbol-key .tp-wc svg{color:#315572}

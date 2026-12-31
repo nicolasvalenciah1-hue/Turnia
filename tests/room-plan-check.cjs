@@ -10,6 +10,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await db.exec(fs.readFileSync('supabase/migrations/20261214130000_booking_notifications.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261216213000_booking_request_retries.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261229131000_room_plans.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261231145407_room_plan_fixtures.sql','utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);}
  const identity=u=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
@@ -24,12 +25,12 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await identity(owner);await db.exec('set role authenticated');
  const room1=await room(r1,null,'Salón'),table1=await table(r1,null,room1,'Mesa 1',4);
  const t2=await table(r1,null,room1,'Mesa 2',2);
- const layout={cols:6,rows:4,marks:{1:'door',8:'bar',9:'wc'}};
+ const layout={cols:6,rows:4,marks:{1:'door',8:'bar',9:'wc',10:'pillar',11:'window'}};
  const tables=[{id:table1,slot:2,revision:0,shape:'square'},{id:t2,slot:3,revision:0,shape:'round'}];
  const write=(doc=layout,list=tables,rev=0)=>call('select turnia_plan_save($1,$2,$3,$4,$5) result',[r1,room1,rev,doc,JSON.stringify(list)]);
  const invalid=(doc,list)=>assert.rejects(()=>write(doc,list));
  await invalid({...layout,cols:20});await invalid({...layout,marks:{1:'x'}});
- await invalid({...layout,marks:{3:'door'}});await invalid(layout,tables.slice(0,1));
+ await invalid({...layout,marks:{3:'pillar'}});await invalid(layout,tables.slice(0,1));
  await invalid(layout,tables.map(x=>({...x,slot:2})));
  await invalid(layout,tables.map(x=>({...x,id:table1})));
  await invalid(layout,[tables[0],{...tables[1],id:table2}]);
