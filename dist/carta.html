@@ -4,73 +4,77 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ef"><meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow"><title>Carta digital · Turnia</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=10">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="menu.css?v=11">
 </head>
 <body class="public-menu">
-<div class="menu-topline"><span>BUENOS MOMENTOS, BUENA MESA.</span><span class="menu-powered">carta con <b>turnia</b></span></div>
+<div class="menu-topline"><span data-tr="BUENOS MOMENTOS, BUENA MESA.">BUENOS MOMENTOS, BUENA MESA.</span><label class="menu-language"><span aria-hidden="true">🌐</span><select id="menuLanguage" aria-label="Idioma / Language / Idioma">
+ <option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="pt-BR" value="pt">Português</option>
+</select></label></div>
 <main class="menu-page">
 <p id="menuStatus" class="menu-state" role="status" aria-live="polite">Estamos preparando la carta…</p>
-<button id="menuRetry" type="button" class="menu-retry" hidden>Volver a cargar</button>
+<button id="menuRetry" type="button" class="menu-retry" hidden data-tr="Volver a cargar">Volver a cargar</button>
 <div id="publicMenu" hidden>
 <header id="publicMenuHeader" class="menu-hero"></header>
-<p id="menuBookingLink" hidden><a href="#" id="menuBookingAnchor" class="menu-reserve-link">Solicitar una reserva</a></p>
+<p id="menuLanguageNote" class="menu-state" hidden data-tr="Algunos textos están en español.">Algunos textos están en español.</p>
+<p id="menuBookingLink" hidden><a href="#" id="menuBookingAnchor" class="menu-reserve-link" data-tr="Solicitar una reserva">Solicitar una reserva</a></p>
 <section id="marketingClub" class="marketing-club" hidden aria-labelledby="marketingTitle">
- <button id="marketingSkip" type="button" class="menu-retry">Ver carta sin registrarme</button>
+ <button id="marketingSkip" type="button" class="menu-retry" data-tr="Ver carta sin registrarme">Ver carta sin registrarme</button>
  <h2 id="marketingTitle">Acceder al club</h2>
  <p id="marketingIntro">La inscripción es opcional.</p>
  <form id="marketingForm">
-  <label>Nombre<input id="marketingName" name="name" autocomplete="given-name" maxlength="100"></label>
-  <label>Correo electrónico<input id="marketingEmail" name="email" type="email" autocomplete="email" maxlength="254"></label>
-  <fieldset><legend>Fecha de nacimiento (opcional)</legend><p class="birthday-tip">Solo día y mes, sin año.</p><div class="marketing-birthday"><label>Día<input id="marketingDay" type="number" min="1" max="31" inputmode="numeric"></label><label>Mes<select id="marketingMonth"><option value="">Mes</option></select></label></div></fieldset>
+  <label><span data-tr="Nombre">Nombre</span><input id="marketingName" name="name" autocomplete="given-name" maxlength="100"></label>
+  <label><span data-tr="Correo electrónico">Correo electrónico</span><input id="marketingEmail" name="email" type="email" autocomplete="email" maxlength="254"></label>
+  <fieldset><legend data-tr="Fecha de nacimiento (opcional)">Fecha de nacimiento (opcional)</legend><p class="birthday-tip" data-tr="Solo día y mes, sin año.">Solo día y mes, sin año.</p><div class="marketing-birthday"><label><span data-tr="Día">Día</span><input id="marketingDay" type="number" min="1" max="31" inputmode="numeric"></label><label><span data-tr="Mes">Mes</span><select id="marketingMonth"><option value="">Mes</option></select></label></div></fieldset>
   <label class="marketing-consent"><input id="marketingConsent" autocomplete="off" type="checkbox" required><span id="marketingConsentText"></span></label>
-  <p><a id="marketingPrivacy" target="_blank" rel="noopener noreferrer">Uso de tus datos</a></p>
+  <p><a id="marketingPrivacy" target="_blank" rel="noopener noreferrer" data-tr="Uso de tus datos">Uso de tus datos</a></p>
   <div id="marketingCaptcha"></div>
-  <button id="marketingSubmit" type="submit" disabled>Unirme al club</button>
+  <button id="marketingSubmit" type="submit" disabled data-tr="Unirme al club">Unirme al club</button>
  </form>
  <p id="marketingStatus" role="status" aria-live="polite"></p>
 </section>
-<button id="marketingReopen" type="button" class="menu-retry" hidden>Acceder al club</button>
-<section id="menuFeedback" hidden aria-label="Opinión sobre tu visita">
+<button id="marketingReopen" type="button" class="menu-retry" hidden data-tr="Acceder al club">Acceder al club</button>
+<section id="menuFeedback" hidden aria-label="Opinión sobre tu visita" data-tr-label="Opinión sobre tu visita">
  <div class="feedback-actions">
-  <button id="feedbackOpen" type="button" aria-controls="feedbackForm" aria-expanded="false">Buzón privado</button>
-  <a id="feedbackGoogle" hidden target="_blank" rel="noopener noreferrer">Deja tu reseña en Google <span aria-hidden="true">↗</span></a>
+  <button id="feedbackOpen" type="button" aria-controls="feedbackForm" aria-expanded="false" data-tr="Buzón privado">Buzón privado</button>
+  <a id="feedbackGoogle" hidden target="_blank" rel="noopener noreferrer"><span data-tr="Deja tu reseña en Google">Deja tu reseña en Google</span> <span aria-hidden="true">↗</span></a>
  </div>
  <form id="feedbackForm" hidden>
   <fieldset id="feedbackFields">
-   <legend>¿Qué quieres compartir?</legend>
+   <legend data-tr="¿Qué quieres compartir?">¿Qué quieres compartir?</legend>
    <div class="feedback-options">
-    <label><input type="radio" name="kind" value="suggestion" checked> Sugerencia</label>
-    <label><input type="radio" name="kind" value="thanks"> Agradecimiento</label>
+    <label><input type="radio" name="kind" value="suggestion" checked> <span data-tr="Sugerencia">Sugerencia</span></label>
+    <label><input type="radio" name="kind" value="thanks"> <span data-tr="Agradecimiento">Agradecimiento</span></label>
    </div>
-   <label for="feedbackMessage">Tu mensaje</label>
-   <textarea id="feedbackMessage" required maxlength="1000" rows="4" placeholder="Cuéntanos cómo fue tu visita."></textarea>
-   <p class="feedback-hint">Solo el propietario del local podrá leerlo en Turnia. No incluyas datos personales.</p>
-   <button id="feedbackSend" type="submit">Enviar mensaje</button>
+   <label for="feedbackMessage"><span data-tr="Tu mensaje">Tu mensaje</span></label>
+   <textarea id="feedbackMessage" required maxlength="1000" rows="4" placeholder="Cuéntanos cómo fue tu visita." data-tr-placeholder="Cuéntanos cómo fue tu visita."></textarea>
+   <p class="feedback-hint" data-tr="Solo el propietario del local podrá leerlo en Turnia. No incluyas datos personales.">Solo el propietario del local podrá leerlo en Turnia. No incluyas datos personales.</p>
+   <button id="feedbackSend" type="submit" data-tr="Enviar mensaje">Enviar mensaje</button>
   </fieldset>
  </form>
  <p id="feedbackStatus" role="status" aria-live="polite"></p>
 </section>
 <div id="menuSections" hidden>
- <span id="menuSectionTitle">Sección</span>
+ <span id="menuSectionTitle" data-tr="Sección">Sección</span>
  <div role="group" aria-labelledby="menuSectionTitle">
-  <button type="button" data-section="food" aria-pressed="true">Comida</button>
-  <button type="button" data-section="bar" aria-pressed="false">Barra</button>
+  <button type="button" data-section="food" aria-pressed="true" data-tr="Comida">Comida</button>
+  <button type="button" data-section="bar" aria-pressed="false" data-tr="Barra">Barra</button>
  </div>
 </div>
-<div id="menuFilters" tabindex="-1" class="menu-filter-bar"><label class="menu-search-label" for="menuSearch"><span id="menuSearchLabel">Buscar en la carta</span><input id="menuSearch" autocomplete="off" type="search" placeholder="¿Qué te gustaría probar?" maxlength="100"></label><button id="menuRefresh" type="button" class="menu-retry">Actualizar</button></div>
+<div id="menuFilters" tabindex="-1" class="menu-filter-bar"><label class="menu-search-label" for="menuSearch"><span id="menuSearchLabel" data-tr="Buscar en la carta">Buscar en la carta</span><input id="menuSearch" autocomplete="off" type="search" placeholder="¿Qué te gustaría probar?" data-tr-placeholder="¿Qué te gustaría probar?" maxlength="100"></label><button id="menuRefresh" type="button" class="menu-retry" data-tr="Actualizar">Actualizar</button></div>
 <div class="menu-refine">
- <label><input id="availableOnly" autocomplete="off" type="checkbox"> Solo disponibles</label>
+ <label><input id="availableOnly" autocomplete="off" type="checkbox"> <span data-tr="Solo disponibles">Solo disponibles</span></label>
  <span id="menuMatches" role="status" aria-live="polite"></span>
- <button id="menuClear" class="menu-retry" type="button" hidden>Limpiar filtros</button>
+ <button id="menuClear" class="menu-retry" type="button" hidden data-tr="Limpiar filtros">Limpiar filtros</button>
 </div>
-<nav id="menuCategories" class="menu-pills" aria-label="Categorías de la carta"></nav>
+<nav id="menuCategories" class="menu-pills" aria-label="Categorías de la carta" data-tr-label="Categorías de la carta"></nav>
 <div id="publicMenuItems" class="menu-items"></div>
 <p id="publicMenuFooter" class="menu-footer-note"></p>
-<p class="menu-allergy-note">Si tienes alergias o restricciones alimentarias, consulta al equipo antes de pedir.</p>
+<p class="menu-allergy-note" data-tr="Si tienes alergias o restricciones alimentarias, consulta al equipo antes de pedir.">Si tienes alergias o restricciones alimentarias, consulta al equipo antes de pedir.</p>
 </div>
-<footer class="menu-footer">Una buena elección empieza aquí. <a href="./">Turnia · Cada turno cuenta</a></footer>
+<footer class="menu-footer"><span data-tr="Una buena elección empieza aquí.">Una buena elección empieza aquí.</span> <a href="./">Turnia · <span data-tr="Cada turno cuenta">Cada turno cuenta</span></a></footer>
 </main>
 <noscript>Activa JavaScript para consultar los productos y precios de esta carta.</noscript>
-<script src="menu-common.js?v=4"></script><script src="guest-verification.js?v=1"></script>
-<script src="marketing-guest.js?v=8"></script><script src="menu-feedback.js?v=1"></script><script src="carta.js?v=lista2"></script>
+<script src="menu-phrases.js?v=1"></script><script src="menu-language.js?v=1"></script>
+<script src="menu-common.js?v=5"></script><script src="guest-verification.js?v=2"></script>
+<script src="marketing-guest.js?v=9"></script><script src="menu-feedback.js?v=2"></script><script src="carta.js?v=idiomas1"></script>
 </body></html>

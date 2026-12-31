@@ -1,5 +1,7 @@
 'use strict';
 (()=>{
+ const L=window.TurniaLang;
+ const label=(node,key)=>{if(L)L.set(node,key);else node.textContent=key;};
  const $=id=>document.getElementById(id),code=new URL(location.href).searchParams.get('c');
  const box=$('menuFeedback'),form=$('feedbackForm'),open=$('feedbackOpen'),link=$('feedbackGoogle'),message=$('feedbackMessage'),status=$('feedbackStatus');
  const api=async (action,body)=>{
@@ -12,11 +14,11 @@
  let generation=0,token='',sending=false;
  function show(active){
   form.hidden=!active;open.setAttribute('aria-expanded',String(active));
-  open.textContent=active?'Cerrar buzón':'Buzón privado';
+  label(open,active?'Cerrar buzón':'Buzón privado');
  }
  function clear(){
   generation++;open.disabled=false;box.hidden=true;link.hidden=true;link.removeAttribute('href');
-  form.reset();show(false);status.textContent='';token='';sending=false;$('feedbackFields').disabled=false;
+  form.reset();show(false);label(status,'');token='';sending=false;$('feedbackFields').disabled=false;
  }
  window.addEventListener('turnia:menu-unavailable',clear);
  window.addEventListener('turnia:menu-ready',async()=>{
@@ -31,23 +33,23 @@
    link.hidden=!url;
   }catch{/* A temporary inbox outage must not hide the menu or reservations. */}
  });
- open.addEventListener('click',()=>{show(form.hidden);status.textContent='';if(!form.hidden)message.focus();});
- form.addEventListener('input',()=>{token='';status.textContent='';});
+ open.addEventListener('click',()=>{show(form.hidden);label(status,'');if(!form.hidden)message.focus();});
+ form.addEventListener('input',()=>{token='';label(status,'');});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(sending)return;
   const text=message.value.trim();
-  if(!text){status.textContent='Escribe un mensaje antes de enviarlo.';message.focus();return;}
+  if(!text){label(status,'Escribe un mensaje antes de enviarlo.');message.focus();return;}
   const kind=form.querySelector('input:checked').value;
   const version=generation;sending=true;$('feedbackFields').disabled=true;open.disabled=true;
-  status.textContent='Enviando…';
+  label(status,'Enviando…');
   try{
    token=token||crypto.randomUUID();
    if(await api('send',{p_kind:kind,p_message:text,p_request:token})!==true)throw Error('not-saved');
    if(version!==generation)return;
    form.reset();token='';show(false);
-   status.textContent='Gracias. Tu mensaje llegó al propietario del local.';
+   label(status,'Gracias. Tu mensaje llegó al propietario del local.');
    open.focus();
-  }catch{if(version===generation)status.textContent='No pudimos confirmar el envío. Vuelve a intentarlo en un minuto.';}
+  }catch{if(version===generation)label(status,'No pudimos confirmar el envío. Vuelve a intentarlo en un minuto.');}
   finally{if(version===generation){sending=false;$('feedbackFields').disabled=false;open.disabled=false;}}
  });
 })();

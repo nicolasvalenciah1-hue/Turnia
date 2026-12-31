@@ -104,3 +104,11 @@
 #marketingReopen{margin:0 auto 16px;max-width:100%;overflow-wrap:anywhere}
 #marketingReopen:not([hidden]){display:block}
 #marketingStatus:empty{display:none}
+.public-menu .menu-topline{align-items:center;gap:8px;padding:10px 5%}
+.menu-language{display:flex;align-items:center;gap:5px;font-size:14px;letter-spacing:normal;flex:none}
+.menu-language select{font:inherit;font-weight:600;color:#243d30;background:#fff;border:1px solid #bac6b8;border-radius:10px;padding:7px 9px;min-height:44px;cursor:pointer}
+.menu-language select:focus-visible{outline:3px solid #a14c36;outline-offset:2px}
+.public-menu .menu-dish-heading h3,.public-menu .menu-dish-heading h4{overflow-wrap:anywhere;min-width:0}
+.public-menu .menu-dish-heading strong{flex-shrink:0;white-space:nowrap}
+.public-menu #menuLanguageNote{font-size:14px;color:#485849;margin:0 0 18px}
+@media(max-width:380px){.menu-language span{display:none}}
