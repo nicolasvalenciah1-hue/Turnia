@@ -100,3 +100,12 @@
 .inbox-list{margin-top:14px;max-height:460px;overflow:auto}
 .menu-inbox button,.menu-inbox a{min-height:42px;display:inline-flex;align-items:center}
 .menu-inbox a[hidden],.menu-inbox button[hidden]{display:none}
+.marketing-club #marketingSkip{margin-bottom:18px}
+.marketing-club #marketingTitle{font-size:clamp(23px,5.5vw,28px);line-height:1.16}
+.marketing-club #marketingIntro{margin:0 0 16px;color:#445448}
+.marketing-club input:not([type=checkbox]),.marketing-club select{font-size:16px;min-width:0}
+.marketing-club .marketing-consent{font-size:14px}
+.marketing-club .marketing-birthday{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+#marketingReopen{margin:0 auto 16px;max-width:100%;overflow-wrap:anywhere}
+#marketingReopen:not([hidden]){display:block}
+#marketingStatus:empty{display:none}

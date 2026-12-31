@@ -114,7 +114,7 @@ async function app({role='owner', platform=true, restaurant=true, loggedIn=true,
   w.supabase={createClient:()=>sb};
   w.confirm=()=>true; w.URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:mock';};w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){};
-  for(const file of ['vendor/qrcode.js','menu-common.js','menu-inbox.js','menu-admin.js','apertura.js','marketing-staff.js','marketing-admin.js','marketing-review.js','marketing-rules.js','marketing-coupons.js','marketing-stats.js','marketing-campaigns.js','reservations-staff.js','reservations-admin.js','reservations-schedule.js','reservations-operations.js'])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
+  for(const file of ['vendor/qrcode.js','menu-common.js','menu-inbox.js','menu-club.js','menu-admin.js','apertura.js','marketing-staff.js','marketing-admin.js','marketing-review.js','marketing-rules.js','marketing-coupons.js','marketing-stats.js','marketing-campaigns.js','reservations-staff.js','reservations-admin.js','reservations-schedule.js','reservations-operations.js'])w.eval(fs.readFileSync(__dirname+'/../dist/'+file,'utf8'));
   w.eval(fs.readFileSync(__dirname+'/../dist/special-tips.js','utf8')); w.eval(weeklyExcelCode); w.eval(code.replaceAll('location.replace(', 'window.__navigate(')); await flush();
   return {w,d,calls,errors,dom,authChange,sb,user,context,navigations,blob:()=>capturedBlob};
 }

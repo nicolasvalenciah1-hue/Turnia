@@ -8,24 +8,40 @@
  function sync(){ $('marketingSubmit').disabled=busy||!cfg||!token||!$('marketingConsent').checked; }
  function close(){club.hidden=true;$('marketingReopen').hidden=!cfg||complete;}
  function removeCaptcha(){widget?.remove();widget=null;token='';sync();}
+ const local=()=>cfg?.notice?.purpose==='club';
+ function verify(){
+  if(!widget&&cfg)widget=window.TurniaVerification.create('marketingCaptcha',cfg.captcha_site_key,local()?'club_join':'marketing_signup',t=>{token=t;sync();});
+ }
  function open(){
   if(!cfg||complete)return;
   club.hidden=false;$('marketingReopen').hidden=true;
-  if(!widget)widget=window.TurniaVerification.create('marketingCaptcha',cfg.captcha_site_key,'marketing_signup',t=>{token=t;sync();});
+  if(!local()||$('marketingConsent').checked)verify();
  }
- function clear(){identity='';cfg=null;token='';complete=false;form.hidden=false;$('marketingSkip').textContent='Continuar sin registrarme';$('marketingPrivacy').removeAttribute('href');$('marketingConsentText').textContent='';removeCaptcha();form.reset();status.textContent='';close();sync();}
+ function clear(){identity='';cfg=null;token='';complete=false;form.hidden=false;$('marketingSkip').textContent='Ver carta sin registrarme';$('marketingPrivacy').removeAttribute('href');$('marketingConsentText').textContent='';removeCaptcha();form.reset();status.textContent='';close();sync();}
  async function ready(e){
   const n=++version;
   try{
-   const response=await fetch(base+'/rest/v1/rpc/turnia_marketing_config',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_code:code}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
-   if(!response.ok)throw Error('config');const next=await response.json();if(n!==version)return;
+   const config=endpoint=>fetch(base+'/rest/v1/rpc/'+endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_code:code}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
+   let response=await config('turnia_marketing_config');
+   if(!response.ok)throw Error('config');let next=await response.json();if(n!==version)return;
+   let purpose='marketing';
+   if(next===null){
+    response=await config('turnia_menu_club_config');
+    if(!response.ok)throw Error('config');next=await response.json();if(n!==version)return;
+    purpose='club';
+   }
    if(!next||typeof next.consent_version!=='string'||!next.consent_version.trim()||typeof next.captcha_site_key!=='string'||!next.captcha_site_key){clear();return;}
    const notice=next.notice;
-   if(notice?.purpose!=='marketing'||notice.restaurant!==String(e.detail.name)||notice.code!==code.toLowerCase()||
+   if(notice?.purpose!==purpose||notice.restaurant!==String(e.detail.name)||notice.code!==code.toLowerCase()||
       notice.url!==next.privacy_url||notice.version!==next.consent_version||typeof notice.text!=='string'||!notice.text.trim()){clear();return;}
    const url=new URL(next.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw Error('privacy');
    if(cfg&&(identity!==String(e.detail.name)||cfg.consent_version!==next.consent_version||cfg.captcha_site_key!==next.captcha_site_key||cfg.privacy_url!==next.privacy_url||cfg.notice.text!==notice.text))clear();
    if(!cfg){cfg=next;clearConsent();}identity=String(e.detail.name);
+   const title='Acceder al club '+identity;
+   $('marketingTitle').textContent=title;
+   $('marketingReopen').textContent=title;
+   $('marketingIntro').textContent=local()?'Es opcional. Deja tu nombre, tu correo o ambos.':'Regístrate para recibir novedades y beneficios del restaurante.';
+   $('marketingName').required=$('marketingEmail').required=!local();
    $('marketingConsentText').textContent=notice.text;
    $('marketingPrivacy').href=url.href;
    if(!complete){if(skipped)close();else void open();}sync();
@@ -37,10 +53,10 @@
  function clearConsent(){ $('marketingConsent').checked=false;sync(); }
  window.addEventListener('pagehide',()=>{clearConsent();removeCaptcha();});
  window.addEventListener('pageshow',e=>{if(e.persisted){clearConsent();if(!club.hidden)open();}});
- $('marketingConsent').onchange=sync;
+ $('marketingConsent').onchange=()=>{if(local()&&$('marketingConsent').checked)verify();sync();};
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||club.hidden||complete||!cfg||!token||!form.reportValidity()||!$('marketingConsent').checked)return;
-  if(!$('marketingName').value.trim()){status.textContent='Indica tu nombre para unirte al club.';$('marketingName').focus();return;}
+  if(!$('marketingName').value.trim()&&(!local()||!$('marketingEmail').value.trim())){status.textContent=local()?'Escribe tu nombre o correo, o sigue sin registrarte.':'Indica tu nombre para unirte al club.';$('marketingName').focus();return;}
   const day=$('marketingDay').value,month=$('marketingMonth').value;
   const d=day?Number(day):null,m=month?Number(month):null;
   if((d===null)!==(m===null)||(m!==null&&(!Number.isInteger(d)||!Number.isInteger(m)||m<1||m>12||d<1||d>[31,29,31,30,31,30,31,31,30,31,30,31][m-1]))){status.textContent='Ingresa un cumpleaños válido o deja ambos campos vacíos.';return;}
@@ -49,7 +65,8 @@
   fields.forEach(el=>el.disabled=true);
   busy=true;sync();status.textContent='Procesando solicitud…';
   try{
-   const response=await fetch(base+'/functions/v1/turnia-marketing-signup',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code,name:$('marketingName').value.trim(),email:$('marketingEmail').value.trim(),month:m,day:d,consent:true,notice:cfg.notice,version:cfg.consent_version,captcha:token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const response=await fetch(base+'/functions/v1/turnia-marketing-signup'+(local()?'?club=join':''),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code,name:$('marketingName').value.trim(),email:$('marketingEmail').value.trim(),month:m,day:d,consent:true,notice:cfg.notice,version:cfg.consent_version,captcha:token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(response.status===429&&cfg===active){status.textContent='Intenta de nuevo en un minuto o sigue a la carta.';return;}
    if(response.status===412&&cfg===active){
     clearConsent();form.reset();form.hidden=true;complete=true;$('marketingSkip').textContent='Continuar viendo la carta';
     status.textContent='El aviso de privacidad cambió. Recarga la carta para revisarlo antes de inscribirte.';
@@ -57,7 +74,7 @@
    }
    if(response.status!==202||(await response.json())?.ok!==true)throw Error('signup');
    if(cfg!==active)return;
-   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent='Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;if(!club.hidden)status.focus();else close();
+   complete=true;form.reset();form.hidden=true;$('marketingSkip').textContent='Continuar viendo la carta';status.textContent=local()?'Tu inscripción quedó registrada. Ya puedes ver la carta.':'Solicitud recibida. Si corresponde, recibirás un correo para confirmar. Si ya tienes un enlace vigente, puedes usarlo. Revisa también spam.';status.tabIndex=-1;if(!club.hidden)status.focus();else close();
   }catch{if(cfg===active)status.textContent='No pudimos procesar la solicitud. Intenta nuevamente o continúa viendo la carta.';}
   finally{fields.forEach(el=>el.disabled=false);busy=false;if(cfg===active){if(complete||club.hidden)removeCaptcha();else widget?.reset();}sync();}
  };
