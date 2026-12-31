@@ -126,3 +126,14 @@ body:has(.tp-dialog[open]){overflow:hidden}
 .booking-rehearsal [data-selection]{font-weight:600;margin:14px 0}
 .booking-rehearsal [data-edit]{margin-top:8px}
 body:has(.booking-rehearsal[open]){overflow:hidden}
+
+/* Keep the floor clear; names are in the legend and accessible labels. */
+.tp .tp-site svg{width:clamp(22px,40cqw,42px);height:clamp(22px,40cqw,42px)}
+.tp .tp-site.tp-kitchen,.tp .tp-site.tp-bar,.tp .tp-site.tp-cash{background:#f8ead7;color:#82471e}
+.tp .tp-site.tp-window,.tp .tp-site.tp-wc{background:#e2edf8;color:#315572}
+.tp .tp-site.tp-pillar{background:#d9dfe4;color:#435763}
+.tp .tp-symbol-key{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px}
+.tp .plan-key-item{display:inline-flex;gap:5px;align-items:center;padding:0;background:none;color:#435769;font-size:13px}
+.tp .plan-key-item svg{width:18px;height:18px;flex:none}
+.tp .plan-key-item.tp-plant svg,.tp .plan-key-item.tp-door svg,.tp .plan-key-item.tp-exit svg{color:#266145}
+.tp .tp-palette button{font-size:12px}

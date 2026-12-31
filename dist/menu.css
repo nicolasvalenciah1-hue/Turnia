@@ -47,3 +47,23 @@
 .menu-admin #menuCardPreview canvas{display:block;max-width:270px;width:100%;height:auto;border-radius:4px;box-shadow:0 3px 16px #153c351a}
 .menu-admin .menu-share:has(#menuCardPreview:not([hidden])){position:static}
 .menu-admin .menu-share button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Public menu sections — show a compact directory instead of the full list. */
+#menuSections{border-top:1px solid #dedfd5;padding:18px 0 0}
+#menuSectionTitle{display:block;font-size:13px;color:#475748;font-weight:600;margin-bottom:7px}
+#menuSections [role=group]{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#e7e9df;border-radius:14px}
+#menuSections button{border:0;border-radius:11px;background:transparent;font:inherit;font-weight:650;color:#405045;min-height:46px;cursor:pointer}
+#menuSections button[aria-pressed=true]{background:#253e30;color:white;box-shadow:0 2px 3px #13291d12}
+#menuSections:not([hidden])+#menuFilters{border-top:0;padding-top:16px}
+.public-menu .menu-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:4px 0 18px;overflow:visible}
+.public-menu .menu-directory button{border-radius:12px;min-height:58px;max-width:none;padding:13px 16px;background:#fff;border:1px solid #dedfd5;text-align:left;color:#253e30;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.public-menu .menu-directory button:hover{border-color:#55725c;background:#fbfcf8}
+.public-menu .menu-directory button small{font-size:13px;font-weight:500;color:#526356;font-variant-numeric:tabular-nums;flex:none}
+.public-menu .menu-directory button small:after{content:'›';font-size:20px;line-height:1;vertical-align:-1px;margin-left:10px}
+.public-menu .menu-directory .menu-back{grid-column:1/-1;justify-self:start;background:transparent;border:0;min-height:44px;padding:6px 4px;font-size:14px}
+.public-menu #menuSections button:focus-visible,.public-menu .menu-directory button:focus-visible{outline:3px solid #a14c36;outline-offset:1px}
+.public-menu .menu-category-heading h2[tabindex]:focus{outline:none;scroll-margin-top:16px}
+@media(max-width:640px){
+ .public-menu .menu-directory{grid-template-columns:minmax(0,1fr);gap:6px}
+ .public-menu .menu-directory button{min-height:49px;padding:9px 14px}
+}
