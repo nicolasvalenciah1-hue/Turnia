@@ -5,3 +5,7 @@ node_modules/
 .DS_Store
 *.log
 supabase/.temp/
+*.dump
+*.dump.age
+.pgpass
+.pg_service.conf
