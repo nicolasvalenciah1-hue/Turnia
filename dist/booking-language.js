@@ -2,6 +2,14 @@
 (()=>{
  const select=document.getElementById('bookingLanguage');
  const dictionary=new Map([
+ ['Elegir por mí','Choose for me','Escolher por mim'],
+ ['O toca el número de una mesa en el plano.','Or tap a table number on the map.','Ou toque no número de uma mesa no mapa.'],
+ ['Disponible','Available','Disponível'],['No disponible','Unavailable','Indisponível'],
+ ['Cambiar mesa','Change table','Alterar mesa'],['Tus datos','Your details','Seus dados'],
+ ['Mesa elegida','Selected table','Mesa escolhida'],['Mesa ','Table ','Mesa '],
+ ['Cambiar horario','Change time','Alterar horário'],
+ ['Fecha y personas','Date and party size','Data e pessoas'],
+ ['No hay mesas para este horario. Elige otro.','No tables available. Choose another time.','Não há mesas disponíveis. Escolha outro horário.'],
  ['Turnia · Solicitar reserva','Turnia · Request a reservation','Turnia · Solicitar reserva'],
  ['TURNIA RESERVAS','TURNIA RESERVATIONS','TURNIA RESERVAS'],
  ['Solicita tu reserva','Request a reservation','Solicite sua reserva'],

@@ -20,10 +20,23 @@
  const isWeb=()=>cfg?.mode==='web';
  const byTime=()=>choices[request.elements.start.value]||[];
  const symbols=window.TurniaPlanSymbols;
+ const tableName=t=>/^\d+$/.test(t.name)?tr('Mesa ')+t.name:t.name;
+ function showDetails(chosen){
+  $('tablePicker').hidden=chosen;
+  $('chosenTable').hidden=!chosen;
+  $('guestDetails').hidden=!chosen;
+  $('guestHeading').hidden=!chosen;
+  bind($('bookingFloorTitle'),chosen?'Mesa elegida':'Elige tu mesa');
+ }
+ $('changeTable').onclick=()=>{
+  if(busy)return;
+  clearPrivacy();drawFloor();review();$('suggestTable').focus();
+ };
  function drawFloor(){
   if(!isWeb())return;
   const target=$('bookingMaps');target.replaceChildren();table=null;
-  const ids=byTime();
+  const ids=byTime(),available=[];
+  showDetails(false);
   for(const room of cfg.rooms){
    const {cols,rows,marks}=room.plan;
    if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<3||cols>12||rows<3||rows*cols>144)continue;
@@ -39,12 +52,16 @@
      tile.type='button';tile.className='guest-table'+(t.shape==='round'?' guest-round':'');
      tile.disabled=!ids.includes(t.id);tile.dataset.unavailable=tile.disabled?'yes':'no';tile.setAttribute('aria-pressed','false');
      bind(tile,()=>t.name+', '+t.capacity+tr(' plazas')+(tile.dataset.unavailable==='yes'?tr(', no disponible'):''),'ariaLabel');
-     tile.textContent=t.name.replace(/^Prueba /,'');
+     tile.textContent=t.name.replace(/^Prueba /,'');tile.title=tableName(t)+' · '+t.capacity+tr(' plazas');
+     if(!tile.disabled)available.push({tile,t});
      const seats=document.createElement('small');bind(seats,()=>t.capacity+tr(' pers.'));tile.append(seats);
      tile.onclick=()=>{
       if(busy||!byTime().includes(t.id))return;
       for(const other of target.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===tile));
-      table=t;bind($('bookingTableChoice'),()=>tr(room.name)+' · '+t.name+' · '+t.capacity+tr(' plazas'));review();
+      table=t;bind($('bookingTableChoice'),()=>tableName(t)+' · '+tr(room.name)+' · '+t.capacity+tr(' plazas'));
+      showDetails(true);review();
+      $('chosenTable').focus({preventScroll:true});
+      $('bookingFloorTitle').scrollIntoView?.({block:'start'});
      };
     }else{
      if(!symbols?.known(mark))continue;
@@ -62,7 +79,11 @@
     bind(legend,'Elementos del salón','ariaLabel');legend.innerHTML=key;for(const item of legend.querySelectorAll('.plan-key-item'))bind(item.lastChild,item.lastChild.nodeValue,'nodeValue');target.append(legend);
    }
   }
-  $('bookingFloor').hidden=false;bind($('bookingTableChoice'),'Selecciona una mesa disponible.');
+  available.sort((a,b)=>a.t.capacity-b.t.capacity||a.t.name.localeCompare(b.t.name,'es',{numeric:true}));
+  $('suggestTable').hidden=!available.length;
+  $('suggestTable').onclick=()=>available[0]?.tile.click();
+  bind($('bookingFloorInfo'),available.length?'O toca el número de una mesa en el plano.':'No hay mesas para este horario. Elige otro.');
+  $('bookingFloor').hidden=false;
  }
  async function receipt(id){
   content.hidden=true;request.hidden=true;searchWidget?.remove();requestWidget?.remove();
@@ -82,9 +103,9 @@
   const chosen=request.elements.start.value;
   bind($('bookingReview'),()=>slots.includes(chosen)?
    tr('Solicitud para ')+party+(party===1?tr(' persona'):tr(' personas'))+' · '+selectedDate.split('-').reverse().join('/')+tr(' a las ')+chosen.slice(11)+
-   (duration?' · '+duration+' min':'')+(table?' · '+table.name:'')+(demo?tr(' · Ejemplo sin reserva.'):tr('. Falta la confirmación del restaurante.')):'');
+   (duration?' · '+duration+' min':'')+(table?' · '+tableName(table):'')+(demo?tr(' · Ejemplo sin reserva.'):tr('. Falta la confirmación del restaurante.')):'');
  }
- request.elements.start.onchange=()=>{drawFloor();review();};
+ request.elements.start.onchange=()=>{clearPrivacy();drawFloor();review();};
  function clearPrivacy(){if(!demo)request.elements.privacy.checked=false;}
  window.addEventListener('pagehide',clearPrivacy);
  window.addEventListener('pageshow',e=>{
@@ -104,11 +125,14 @@
   $('bookingDemo').hidden=false;$('bookingLiveLink').href=link(liveUrl);
   bind($('bookingName'),'Prueba de reserva');$('bookingIntro').hidden=true;
   bind(document.querySelector('title'),'Simulación de reserva · Turnia');
-  $('bookingPersonal').remove();
+  $('bookingPersonal').remove();$('suggestTable').remove();$('changeTable').remove();
   bind(request.querySelector('button[type=submit]'),'Simular solicitud');
  }else{
  try{cfg=await api('config');}catch(e){if(!['503','404'].includes(e.message))throw e;cfg=await api('web_config');if(!isWeb()||!Array.isArray(cfg.rooms)||!cfg.rooms.length)throw Error('invalid');}
  if(isWeb()){
+  search.classList.add('guest-first');
+  const heading=document.createElement('h2');bind(heading,'Fecha y personas');search.prepend(heading);
+  request.classList.add('guest-steps');
   if(cfg.contact_fields===true){
    $('bookingPhoneLabel').hidden=false;request.elements.phone.disabled=false;
    $('emailOptional').hidden=false;request.elements.email.required=false;request.elements.email.maxLength=160;
@@ -157,7 +181,7 @@
  bind(selected,()=>dateLabel()+' · '+party+(party===1?tr(' persona'):tr(' personas'))+tr('. Elige un horario. La mesa aún no está confirmada.'));
  say(demo?'Elige un horario de ejemplo.':'Elige un horario y completa tu solicitud.',false);selected.focus();
  }catch{request.hidden=true;requestId=null;say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';searchWidget?.reset();toggle(false);}});
- request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||(!demo&&(!requestId||!requestToken))){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
+ request.addEventListener('submit',async e=>{e.preventDefault();if(isWeb()&&!table){$('suggestTable').focus();return;}if(busy||!request.reportValidity()||(!demo&&(!requestId||!requestToken))){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
  if(selectedDate!==search.elements.date.value||party!==Number(search.elements.guests.value)||!slots.includes(request.elements.start.value)){
   toggle(false);resetRequest();say('Vuelve a buscar horarios para comprobar tu selección.');return;
  }

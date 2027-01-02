@@ -129,6 +129,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  ref('[name=email]').value='cliente@example.test';ref('[name=phone]').value='+56 9 1234 5678';
  ref('#bookingGuestSearch button').click();await tick();
  assert.equal(ref('.guest-mark').getAttribute('aria-label'),'Barra');assert(ref('.guest-mark svg'));assert.equal(ref('.guest-mark').textContent,'');assert.match(ref('.guest-symbol-key').textContent,/Barra/);assert.equal(client.document.querySelectorAll('.guest-mark svg').length,5);assert.equal(ref('.guest-mark.tp-pillar').title,'Pilar');assert.equal(ref('.guest-mark.tp-plant').title,'Planta');assert(!ref('.guest-mark.tp-__proto__'));assert.equal(ref('.guest-table:disabled').textContent,'Mesa 22 pers.');
+ assert(ref("#guestDetails").hidden);ref("#suggestTable").click();assert(!ref("#guestDetails").hidden);ref("#changeTable").click();assert(ref("#guestDetails").hidden);
  ref('.guest-table').click();assert.match(ref('#bookingReview').textContent,/Mesa 1/);
  const selectLang=lang=>{ref('#bookingLanguage').value=lang;ref('#bookingLanguage').dispatchEvent(new client.Event('change'));};
  const before=post.length;

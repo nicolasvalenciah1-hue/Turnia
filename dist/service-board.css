@@ -29,3 +29,60 @@
 .shift-board form label,.shift-board form input,.shift-board form button{margin:0}
 .shift-wait{margin-bottom:12px;color:#165650}
 [data-arrival]:not(:empty){display:block;color:#90470b}
+#bookingNav:empty,#deskCalendar[hidden],
+#reservations:not([data-desk=hours]) #reservationsSchedule,
+#reservations:not([data-desk=wait]):not([data-desk=reports]) #reservationsOperations,
+#reservations[data-desk=reports] #reservationsOperations>div:first-child,
+#reservations[data-desk=wait] #reservationsOperations>div:not(:first-child),
+#reservations:not([data-desk=web]) :is(.desk-web,#bookingMail),
+#reservations:not([data-desk=links]) .res-link,
+#reservations:not([data-desk=rooms]) .desk-rooms,
+#reservations:not([data-desk=floor]) #bookingFloor,
+#reservations:not([data-desk=day]) :is(.desk-day,.booking-summary,.desk-draft),
+#reservations:not([data-desk=day]):not([data-desk=floor]):not([data-desk=web]) .booking-service{display:none!important}
+#bookingNav{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#fff;border:1px solid #dce6e9;border-radius:14px;margin-bottom:20px}
+#bookingNav button,.desk-tools button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 13px;border:none;box-shadow:none;color:#405965;background:transparent;border-radius:9px;margin:0;width:auto}
+#bookingNav button:hover,.desk-tools button:hover{background:#e8f3f2}
+#bookingNav [aria-pressed=true],.desk-tools [aria-pressed=true]{background:#106d68;color:white}
+#reservationsAgenda .page-heading h1{font-size:24px;margin:0}
+#reservationsAgenda .page-heading .eyebrow{display:none}
+#reservationsAgenda .page-heading p{margin:4px 0}
+#reservationsAgenda .notice:empty{display:none}
+#deskCalendar{padding:clamp(8px,2vw,22px);min-width:0}
+.desk-tools,.desk-tools>div{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:space-between}
+.desk-tools>div{background:#f3f7f8;padding:3px;border-radius:12px}
+.desk-tools h2{font-size:18px;margin:0 6px;text-transform:capitalize}
+.desk-tools button[data-cal=next],.desk-tools button[data-cal=prev]{font-size:22px;line-height:1}
+#deskCalendar p{color:#4a6472;font-size:14px}
+.desk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid #dae4e6;border-radius:12px;overflow:hidden;background:#dae4e6}
+.desk-grid>b{padding:10px 2px;font-size:13px;text-align:center;background:#f4f8f8;color:#4b616e}
+.desk-grid button{display:flex;align-items:flex-start;flex-direction:column;gap:4px;border:0;min-width:0;width:100%;margin:0;border-radius:0;box-shadow:none;padding:9px;background:#fff;color:#173642;min-height:92px;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
+.desk-grid button[aria-current=date]{box-shadow:inset 0 0 0 2px #17817c;background:#f1faf8}
+.desk-grid button:hover,.desk-grid button:focus-visible{background:#e7f5f3;outline:2px solid #176c68;outline-offset:-2px}
+.desk-grid button span,.desk-status{background:#def2eb;color:#126252;border-radius:6px;padding:4px 6px;font-size:12px;font-weight:650}
+.desk-grid small{font-size:12px;color:#4e6571;font-weight:500}
+.desk-grid em{font-style:normal}
+.status-pending{background:#fff0cf;color:#875500}
+.status-cancelled,.status-no_show{background:#ffe8e4;color:#922c26}
+.status-seated{background:#e1edff;color:#144e95}
+.status-completed{background:#eef1f5;color:#42596a}
+@media(min-width:1250px){
+ #reservations[data-desk]:not(.hide){display:grid;grid-template-columns:166px minmax(0,1fr);gap:0 20px;align-items:start}
+ #bookingNav{flex-direction:column;position:sticky;top:16px;grid-row:1/6;grid-column:1}
+ #bookingNav button{text-align:left}
+ #reservations[data-desk]>div{grid-column:2;min-width:0}
+}
+@media(max-width:970px){
+ .desk-grid button{align-items:center;padding:6px 1px;min-height:75px}
+ .desk-grid em{display:none}
+ .desk-grid button span{padding:2px 5px}
+ .desk-tools{gap:8px}
+ #deskCalendar{padding:7px}
+ #bookingNav button{font-size:13px;padding:6px 9px}
+}
+.desk-key{display:none}
+@media(max-width:970px){
+ .desk-key{display:flex;align-items:center;gap:10px;font-size:12px;margin:10px 0}
+ .desk-key span{background:#def2eb;color:#126252;font-weight:600;padding:4px;border-radius:6px}
+}
+#reservations[data-desk=web] .booking-service>:not([data-booking=reload]){display:none}
