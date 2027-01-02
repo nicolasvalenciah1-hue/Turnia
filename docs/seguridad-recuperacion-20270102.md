@@ -28,10 +28,12 @@ El script scripts/backup-turnia.sh requiere Linux, age 1.2 o superior, pg_dump y
 
 Crear la clave una sola vez. El script cifra el volcado antes de escribirlo, comprueba que se puede descifrar y que el índice incluye las tablas de reservas. Solo cubre public, propina_private, turnia_* y el historial de migraciones. No incluye cuentas de Auth, archivos de Storage, secretos, tareas de cron ni configuración de servicios. Mantener respaldo independiente de esos componentes. No guardar copias en Git ni publicarlas en Render.
 
-Programar solo en un equipo autorizado después de validar la primera copia. Comprobar cada ejecución y conservar copias cifradas en almacenamiento separado. Para ensayar la recuperación usar una instancia aislada que tenga los roles, extensiones, Auth y Storage necesarios, sin envíos ni cobros activos. Revisar el archivo antes de aplicar. No restaurar encima de producción.
+Programar solo en un equipo autorizado después de validar la primera copia. Comprobar cada ejecución y conservar copias cifradas en almacenamiento separado. Para ensayar la recuperación usar una instancia aislada que tenga los roles, extensiones, Auth y Storage necesarios, sin envíos ni cobros activos. La base de ensayo debe incluir los usuarios ficticios o recuperados de Auth y sus claves referenciadas antes de restaurar las tablas que dependen de ellos. Si el esquema public ya existe vacío, omitir solo su creación con la lista de abajo. Si no existe, conservar esa entrada. Revisar la lista, los propietarios y los permisos antes de aplicar. No restaurar encima de producción.
 
     set -o pipefail
-    age -d -i "$TURNIA_AGE_IDENTITY" "$ARCHIVO" | pg_restore --list
-    age -d -i "$TURNIA_AGE_IDENTITY" "$ARCHIVO" | pg_restore --exit-on-error --single-transaction --dbname=service=turnia_ensayo
+    lista=$(mktemp)
+    age -d -i "$TURNIA_AGE_IDENTITY" "$ARCHIVO" | pg_restore --list | sed '/ SCHEMA - public /d' > "$lista"
+    less "$lista"
+    age -d -i "$TURNIA_AGE_IDENTITY" "$ARCHIVO" | pg_restore -L "$lista" --exit-on-error --single-transaction --dbname=service=turnia_ensayo
 
 Validar recuentos, políticas, titulares, permisos, agenda y acceso entre restaurantes antes de dar por recuperada una copia. Al cierre de la revisión solo se probó el respaldo con datos sintéticos. No hay una conexión de exportación ni destino privado externo configurados en este entorno.
