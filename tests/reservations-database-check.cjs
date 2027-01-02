@@ -30,7 +30,8 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
   '20261231145407_room_plan_fixtures.sql',
   '20261229192000_booking_link_preview.sql',
   '20261230033730_booking_web_receipts.sql',
-  '20261230155030_booking_guest_contact_and_hours.sql'
+  '20261230155030_booking_guest_contact_and_hours.sql',
+  '20270102161757_turnia_floor_service.sql'
  ]) await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const owner=uuid(),other=uuid(),r1=uuid(),r2=uuid();
  for(const [r,u] of [[r1,owner],[r2,other]]){await db.query('insert into auth.users values($1,$2)',[u,new Date().toISOString()]);await db.query('insert into public.propina_restaurants(id,owner_id,name) values($1,$2,$3)',[r,u,'Local de prueba']);await db.query("insert into public.propina_access(user_id,restaurant_id,role,read_scope) values($1,$2,'owner','shared')",[u,r]);}
@@ -56,6 +57,12 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await assert.rejects(()=>table(r1,null,room2,'Intrusa',4),/Salón no disponible/);
  const doc={table_id:table1,guest_name:'Cliente prueba',guest_contact:'test@example.test',party_size:4,local_start:day+'T19:00',duration_minutes:90,source:'manual',status:'confirmed',note:'Prueba'};
  const req=uuid(),b=await save(r1,null,0,req,doc);
+ const board=(r,g=null)=>call("select turnia_service_board($1,$2) result",[r,g]);
+ await assert.rejects(()=>board(r2,20),/Sin permiso/);
+ await db.exec("begin");assert.equal((await board(r1,20)).grace,20);
+ await db.exec("reset role");await db.query("update propina_private.turnia_bookings set starts_at=now()-interval '19 minutes', ends_at=now()+interval '71 minutes' where id=$1",[b.id]);await db.exec("set role authenticated");
+ assert.equal((await board(r1)).tables[0].state,"held");await db.exec("savepoint guard");await assert.rejects(()=>status(r1,b.id,1,"no_show"),/tolerancia/);await db.exec("rollback to guard");
+ await board(r1,19);await status(r1,b.id,1,"no_show");assert.equal((await board(r1)).tables[0].state,"free");await db.exec("rollback");
  assert.equal((await save(r1,null,0,req,doc)).id,b.id);
  assert.equal((await agenda(r1)).bookings.length,1);
  await assert.rejects(()=>save(r1,null,0,uuid(),{...doc,party_size:5}),/capacidad/);

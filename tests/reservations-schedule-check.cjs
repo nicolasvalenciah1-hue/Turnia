@@ -19,6 +19,7 @@ const flush=()=>new Promise(r=>setTimeout(r,20));
  assert.equal(calls.filter(c=>c.name==='turnia_booking_hours_save').length,1);assert.match(root.querySelector('.hours-feedback').textContent,/Lunes/);
  submit('bookingSpecial');await flush();assert(calls.some(c=>c.name==='turnia_booking_special_save'&&c.args.p_windows.length===0));
  f=root.querySelector('#bookingFind');f.elements.guests.value='4';submit('bookingFind');await flush();assert.match(root.textContent,/19:00/);assert.equal(root.querySelector('img'),null);
+ assert.equal(root.querySelectorAll(".slot-row b").length,1);assert.equal(root.querySelector(".slot-times button").getAttribute("aria-pressed"),"true");
  editor.setContext({rid:'b',userId:'worker',allowed:false});assert.equal(root.textContent,'');dom.window.close();
  console.log('PASS reservation schedule UI: split service, special closures, search and workspace isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});
