@@ -40,3 +40,27 @@
 
 .reservation-guest #bookingLanguage{width:auto;max-width:100%;margin:0 0 12px auto;min-height:44px;padding:8px 12px;background:white;color:#213b31;font-weight:600}
 .reservation-guest{overflow-wrap:anywhere}
+.reservation-guest{--ink:#173e37;--sea:#116857;box-shadow:0 8px 40px #193c3110}
+.reservation-guest h1{letter-spacing:-.035em;color:var(--ink)}
+.guest-first h2,.guest-steps h2{font-size:1.18rem;display:flex;align-items:center;gap:10px;scroll-margin-top:20px}
+.guest-first h2:before,.guest-steps h2:before{content:"1";display:grid;place-items:center;background:#dff2ea;color:#115949;width:30px;height:30px;border-radius:50%;font-size:15px}
+.guest-steps #bookingFloorTitle:before{content:"2"}
+.guest-steps #guestHeading:before{content:"3"}
+.guest-steps #bookingSelection,.guest-steps #bookingReview{background:#eff6f3;padding:14px;line-height:1.55;border-radius:12px;color:var(--ink)}
+.guest-steps #suggestTable{margin:10px 0 0;background:var(--sea);border-radius:12px;cursor:pointer}
+.table-key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.table-key span{display:flex;align-items:center;gap:6px}
+.table-key span:before{content:"";width:13px;height:13px;background:#e2f5ed;border:2px solid #23856d;border-radius:5px}
+.table-key span+span:before{background:#e2e6e5;border:2px dashed #8d9894}
+#bookingMaps h3{font-size:16px;margin:18px 0 10px}
+.guest-plan{background:#fafbf9;border:1px solid #d5e1db;grid-auto-rows:minmax(42px,auto);gap:5px;padding:7px;border-radius:16px;overflow-x:auto;grid-template-columns:repeat(var(--cols),minmax(31px,1fr))}
+.guest-plan .guest-table,.guest-plan .guest-mark{min-height:42px;box-sizing:border-box}
+.guest-plan .guest-table{background:#e2f5ed;border:1.5px solid #23856d;color:#105d4b;font-size:16px;font-weight:750;cursor:pointer;box-shadow:0 2px 0 #c2dfd5}
+.guest-plan .guest-table small{display:none}
+.guest-plan .guest-table:disabled{background:#e2e6e5;border:1px dashed #8d9894;box-shadow:none;color:#57635f}
+.guest-plan .guest-table:enabled:hover,.guest-plan .guest-table:focus-visible{color:white;background:var(--sea)}
+#chosenTable{border:1px solid #badace;border-radius:12px;padding:12px 14px;background:#edf8f3}
+#bookingTableChoice{margin:0;color:var(--ink)}
+#changeTable{width:auto;margin:6px 0 0;padding:8px 0;background:none;color:var(--sea);text-decoration:underline;font-size:14px}
+@media(max-width:360px){.guest-plan{padding:4px;gap:3px}}
+@media(min-width:480px){.guest-plan{gap:9px;padding:14px;grid-auto-rows:minmax(54px,auto)}}
