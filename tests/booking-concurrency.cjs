@@ -32,7 +32,8 @@ const {Client}=require('pg'),assert=require('node:assert/strict'),fs=require('no
   '20261231145407_room_plan_fixtures.sql',
   '20261229192000_booking_link_preview.sql',
   '20261230033730_booking_web_receipts.sql',
-  '20261230155030_booking_guest_contact_and_hours.sql'
+  '20261230155030_booking_guest_contact_and_hours.sql',
+  '20270102161757_turnia_floor_service.sql'
  ]) await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
 
  const owner=uuid(),rid=uuid(),code=uuid();
