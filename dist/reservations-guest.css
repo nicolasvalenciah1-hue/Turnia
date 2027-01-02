@@ -37,3 +37,6 @@
 .guest-symbol-key .tp-plant svg,.guest-symbol-key .tp-door svg,.guest-symbol-key .tp-exit svg{color:#266145}
 .guest-symbol-key .tp-kitchen svg,.guest-symbol-key .tp-bar svg,.guest-symbol-key .tp-cash svg{color:#82471e}
 .guest-symbol-key .tp-window svg,.guest-symbol-key .tp-wc svg{color:#315572}
+
+.reservation-guest #bookingLanguage{width:auto;max-width:100%;margin:0 0 12px auto;min-height:44px;padding:8px 12px;background:white;color:#213b31;font-weight:600}
+.reservation-guest{overflow-wrap:anywhere}

@@ -80,10 +80,12 @@
   'Reintentar verificación':['Retry verification','Tentar verificar novamente']
  };
  const selector=document.getElementById('menuLanguage');
- let locale='es';
+ const initial=new URL(location.href).searchParams.get('lang');
+ let locale=['en','pt'].includes(initial)?initial:'es';
+ selector.value=locale;
  const text=key=>locale==='es'?key:translations[key]?.[locale==='en'?0:1]||key;
- const phrase=key=>window.TurniaPhrases?.get(key)?.[locale]||key;
- const known=key=>!key||locale==='es'||!!window.TurniaPhrases?.has(key)||!!window.TurniaProperNames?.has(key);
+ const phrase=key=>window.TurniaPhrases?.get(key)?.[locale]||window.TurniaAuto?.get(key,locale)||key;
+ const known=key=>!key||locale==='es'||!!window.TurniaPhrases?.has(key)||!!window.TurniaProperNames?.has(key)||!!window.TurniaAuto?.get(key,locale);
  const set=(node,key)=>{
   node.dataset.tr=key;
   node.textContent=text(key);
@@ -103,6 +105,9 @@
  window.TurniaLang={text,phrase,known,set,localeName,get locale(){return locale;}};
  selector.addEventListener('change',()=>{
   locale=['en','pt'].includes(selector.value)?selector.value:'es';
-  update();
+  const url=new URL(location.href);
+  if(locale==='es')url.searchParams.delete('lang');else url.searchParams.set('lang',locale);
+  history.replaceState(history.state,'',url);update();
  });
+ if(locale!=='es')update();
 })();
