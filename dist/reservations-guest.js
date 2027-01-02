@@ -1,6 +1,10 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),code=new URL(location.href).searchParams.get('c');
+ const L=window.TurniaLang;
+ const tr=k=>L?.text(k)??k;
+ const bind=L?.bind??((el,val,attr='textContent')=>{el[attr]=typeof val==='function'?val():val;});
+ const link=url=>L?.link(url)??url;
  const demo=new URL(location.href).searchParams.get('demo')==='1';
  const validCode=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code||'');
  const liveUrl='reservar.html?c='+encodeURIComponent(code);
@@ -10,7 +14,7 @@
  const key='sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP';
  const resend=$('bookingGuestResend');let resendToken='',resendWidget,lastRequest=null,unresolved=null;
  let cfg,searchToken='',requestToken='',searchWidget,requestWidget,requestId,party=0,busy=false;
- const say=(t,reveal=true)=>{notice.textContent=t;if(reveal)notice.focus();};
+ const say=(t,reveal=true)=>{bind(notice,t);if(reveal)notice.focus();};
  const api=async(action,args={})=>{const r=await fetch(endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action,code,...args}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(String(r.status));return r.json();};
  let selectedDate='',duration=null,slots=[],choices={},table=null;
  const isWeb=()=>cfg?.mode==='web';
@@ -23,7 +27,7 @@
   for(const room of cfg.rooms){
    const {cols,rows,marks}=room.plan;
    if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<3||cols>12||rows<3||rows*cols>144)continue;
-   const title=document.createElement('h3');title.textContent=room.name;target.append(title);
+   const title=document.createElement('h3');bind(title,()=>tr(room.name));target.append(title);
    const grid=document.createElement('div');grid.className='guest-plan';grid.style.setProperty('--cols',cols);
    const lookup=new Map(room.tables.map(t=>[t.slot,t]));
    for(let pos=1;pos<=rows*cols;pos++){
@@ -34,19 +38,19 @@
     if(t){
      tile.type='button';tile.className='guest-table'+(t.shape==='round'?' guest-round':'');
      tile.disabled=!ids.includes(t.id);tile.dataset.unavailable=tile.disabled?'yes':'no';tile.setAttribute('aria-pressed','false');
-     tile.setAttribute('aria-label',t.name+', '+t.capacity+' plazas'+(tile.disabled?', no disponible':''));
+     bind(tile,()=>t.name+', '+t.capacity+tr(' plazas')+(tile.dataset.unavailable==='yes'?tr(', no disponible'):''),'ariaLabel');
      tile.textContent=t.name.replace(/^Prueba /,'');
-     const seats=document.createElement('small');seats.textContent=t.capacity+' pers.';tile.append(seats);
+     const seats=document.createElement('small');bind(seats,()=>t.capacity+tr(' pers.'));tile.append(seats);
      tile.onclick=()=>{
       if(busy||!byTime().includes(t.id))return;
       for(const other of target.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===tile));
-      table=t;$('bookingTableChoice').textContent=room.name+' · '+t.name+' · '+t.capacity+' plazas';review();
+      table=t;bind($('bookingTableChoice'),()=>tr(room.name)+' · '+t.name+' · '+t.capacity+tr(' plazas'));review();
      };
     }else{
      if(!symbols?.known(mark))continue;
      const label=symbols.marks[mark][0];
-     tile.className='guest-mark tp-'+mark;tile.title=label;
-     tile.setAttribute('role','img');tile.setAttribute('aria-label',label);
+     tile.className='guest-mark tp-'+mark;bind(tile,label,'title');
+     tile.setAttribute('role','img');bind(tile,label,'ariaLabel');
      tile.innerHTML=symbols.icon(mark);
     }
     grid.append(tile);
@@ -55,30 +59,30 @@
    const key=symbols?.legend(Object.values(marks));
    if(key){
     const legend=document.createElement('div');legend.className='guest-symbol-key';
-    legend.setAttribute('aria-label','Elementos del salón');legend.innerHTML=key;target.append(legend);
+    bind(legend,'Elementos del salón','ariaLabel');legend.innerHTML=key;for(const item of legend.querySelectorAll('.plan-key-item'))bind(item.lastChild,item.lastChild.nodeValue,'nodeValue');target.append(legend);
    }
   }
-  $('bookingFloor').hidden=false;$('bookingTableChoice').textContent='Selecciona una mesa disponible.';
+  $('bookingFloor').hidden=false;bind($('bookingTableChoice'),'Selecciona una mesa disponible.');
  }
  async function receipt(id){
   content.hidden=true;request.hidden=true;searchWidget?.remove();requestWidget?.remove();
   $('bookingIntro').hidden=true;$('bookingReceipt').hidden=false;
-  $('bookingAgain').href=liveUrl;
+  $('bookingAgain').href=link(liveUrl);
   const states={pending:'Solicitud pendiente de confirmación',confirmed:'Mesa confirmada',declined:'Solicitud rechazada',cancelled:'Reserva cancelada',expired:'Solicitud vencida',seated:'Mesa ocupada',completed:'Reserva finalizada',no_show:'Inasistencia registrada'};
   const check=$('bookingCheck');check.disabled=true;
   $('bookingCopy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);say('Enlace copiado.');}catch{say('Copia el enlace desde la barra de direcciones del navegador.');}};
   check.onclick=()=>void receipt(id);
   try{const r=await api('web_status',{request_id:id});if(!states[r?.status])throw Error('status');
-   $('bookingName').textContent=r.name;$('bookingState').textContent=states[r.status];
-   $('bookingReceiptDetails').textContent=r.start.slice(0,10).split('-').reverse().join('/')+' · '+r.start.slice(11)+' · '+r.guests+(r.guests===1?' persona':' personas')+' · '+r.table;
+   $('bookingName').textContent=r.name;bind($('bookingState'),states[r.status]);
+   bind($('bookingReceiptDetails'),()=>r.start.slice(0,10).split('-').reverse().join('/')+' · '+r.start.slice(11)+' · '+r.guests+(r.guests===1?tr(' persona'):tr(' personas'))+' · '+r.table);
    say(r.status==='pending'?'El restaurante recibió tu solicitud. Vuelve a consultar aquí antes de asistir.':'Estado actualizado.',false);
   }catch{say('No se pudo consultar el estado. Revisa el enlace o vuelve a intentarlo.');}finally{check.disabled=false;}
  }
  function review(){
   const chosen=request.elements.start.value;
-  $('bookingReview').textContent=slots.includes(chosen)?
-   'Solicitud para '+party+(party===1?' persona':' personas')+' · '+selectedDate.split('-').reverse().join('/')+' a las '+chosen.slice(11)+
-   (duration?' · '+duration+' min':'')+(table?' · '+table.name:'')+(demo?' · Ejemplo sin reserva.':'. Falta la confirmación del restaurante.'):'';
+  bind($('bookingReview'),()=>slots.includes(chosen)?
+   tr('Solicitud para ')+party+(party===1?tr(' persona'):tr(' personas'))+' · '+selectedDate.split('-').reverse().join('/')+tr(' a las ')+chosen.slice(11)+
+   (duration?' · '+duration+' min':'')+(table?' · '+table.name:'')+(demo?tr(' · Ejemplo sin reserva.'):tr('. Falta la confirmación del restaurante.')):'');
  }
  request.elements.start.onchange=()=>{drawFloor();review();};
  function clearPrivacy(){if(!demo)request.elements.privacy.checked=false;}
@@ -89,7 +93,7 @@
   if(!content.hidden){searchWidget?.reset();if(!request.hidden)requestWidget?.reset();}
   if(!resend.hidden)resendWidget?.reset();
  });
- function resetRequest(){clearPrivacy();table=null;choices={};$('bookingMaps').replaceChildren();$('bookingFloor').hidden=true;slots=[];selectedDate='';$('bookingReview').textContent='';request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();requestWidget?.remove();requestWidget=undefined;}
+ function resetRequest(){clearPrivacy();table=null;choices={};$('bookingMaps').replaceChildren();$('bookingFloor').hidden=true;slots=[];selectedDate='';bind($('bookingReview'),'');request.hidden=true;requestToken='';requestId=null;request.elements.start.replaceChildren();requestWidget?.remove();requestWidget=undefined;}
  function toggle(v){busy=v;for(const form of [search,request])for(const el of form.querySelectorAll('input,select,button'))el.disabled=v||(el.classList.contains('guest-table')&&el.dataset.unavailable==='yes');}
  async function init(){
  try{if(!validCode)throw Error('invalid');
@@ -97,11 +101,11 @@
  if(demo){
   // Explicit, local-only example. Never use live availability, credentials or guest data.
   cfg={duration_minutes:90,advance_days:30};
-  $('bookingDemo').hidden=false;$('bookingLiveLink').href=liveUrl;
-  $('bookingName').textContent='Prueba de reserva';$('bookingIntro').hidden=true;
-  document.title='Simulación de reserva · Turnia';
+  $('bookingDemo').hidden=false;$('bookingLiveLink').href=link(liveUrl);
+  bind($('bookingName'),'Prueba de reserva');$('bookingIntro').hidden=true;
+  bind(document.querySelector('title'),'Simulación de reserva · Turnia');
   $('bookingPersonal').remove();
-  request.querySelector('button[type=submit]').textContent='Simular solicitud';
+  bind(request.querySelector('button[type=submit]'),'Simular solicitud');
  }else{
  try{cfg=await api('config');}catch(e){if(!['503','404'].includes(e.message))throw e;cfg=await api('web_config');if(!isWeb()||!Array.isArray(cfg.rooms)||!cfg.rooms.length)throw Error('invalid');}
  if(isWeb()){
@@ -109,16 +113,16 @@
    $('bookingPhoneLabel').hidden=false;request.elements.phone.disabled=false;
    $('emailOptional').hidden=false;request.elements.email.required=false;request.elements.email.maxLength=160;
   }else $('bookingEmailLabel').remove();
-  $('bookingIntro').textContent='Selecciona una mesa y guarda el enlace para comprobar la confirmación. No se enviará un correo.';
-  $('bookingMenuAnchor').textContent='Volver a la carta';
+  bind($('bookingIntro'),'Selecciona una mesa y guarda el enlace para comprobar la confirmación. No se enviará un correo.');
+  bind($('bookingMenuAnchor'),'Volver a la carta');
  }
  const n=cfg.notice;
  if(n?.purpose!=='booking'||n.code!==code.toLowerCase()||n.restaurant!==cfg.name||n.url!==cfg.privacy_url||
     typeof n.version!=='string'||!n.version.trim()||typeof n.text!=='string'||!n.text.trim())throw Error('notice');
- $('bookingConsentText').textContent=n.text;
+ if(L)L.consent($('bookingConsentText'),n);else $('bookingConsentText').textContent=n.text;
  const privacy=new URL(cfg.privacy_url);if(privacy.protocol!=='https:'||privacy.username||privacy.password)throw Error('privacy');
  $('bookingName').textContent=cfg.name;$('bookingPrivacy').href=privacy.href;
- if(typeof cfg.menu_code==='string'&&/^[0-9a-f-]{36}$/i.test(cfg.menu_code)){$('bookingMenuAnchor').href='carta.html?c='+encodeURIComponent(cfg.menu_code);$('bookingMenuLink').hidden=false;}
+ if(typeof cfg.menu_code==='string'&&/^[0-9a-f-]{36}$/i.test(cfg.menu_code)){$('bookingMenuAnchor').href=link('carta.html?c='+encodeURIComponent(cfg.menu_code));$('bookingMenuLink').hidden=false;}
  }
  const parts=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const date=['year','month','day'].map(type=>parts.find(p=>p.type===type).value).join('-');
@@ -128,7 +132,7 @@
  content.hidden=false;say('Selecciona la fecha y el número de personas.',false);
  }catch{content.hidden=true;
  if(validCode&&!demo){
-  $('bookingRetry').href=liveUrl;$('bookingDemoLink').href=liveUrl+'&demo=1';$('bookingUnavailable').hidden=false;
+  $('bookingRetry').href=link(liveUrl);$('bookingDemoLink').href=link(liveUrl+'&demo=1');$('bookingUnavailable').hidden=false;
  }
  say(demo?'No se pudo iniciar la simulación.':'Las solicitudes de reserva no están disponibles. Contacta directamente al restaurante.');}
  }
@@ -149,8 +153,8 @@
  request.hidden=false;drawFloor();review();if(!demo)requestId=crypto.randomUUID();
  if(!demo&&requestWidget===undefined)requestWidget=window.TurniaVerification.create('bookingRequestCaptcha',cfg.captcha_site_key,'booking_request',t=>requestToken=t);
  const selected=$('bookingSelection');
- const label=new Intl.DateTimeFormat('es-CL',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(search.elements.date.value+'T12:00:00Z'));
- selected.textContent=label+' · '+party+(party===1?' persona':' personas')+'. Elige un horario. La mesa aún no está confirmada.';
+ const selectedDay=selectedDate;const dateLabel=()=>new Intl.DateTimeFormat(L?.localeName()||'es-CL',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(selectedDay+'T12:00:00Z'));
+ bind(selected,()=>dateLabel()+' · '+party+(party===1?tr(' persona'):tr(' personas'))+tr('. Elige un horario. La mesa aún no está confirmada.'));
  say(demo?'Elige un horario de ejemplo.':'Elige un horario y completa tu solicitud.',false);selected.focus();
  }catch{request.hidden=true;requestId=null;say('No pudimos consultar los horarios. Intenta nuevamente.');}finally{searchToken='';searchWidget?.reset();toggle(false);}});
  request.addEventListener('submit',async e=>{e.preventDefault();if(busy||!request.reportValidity()||(!demo&&(!requestId||!requestToken))){say('Completa los datos y la verificación de seguridad.');return;}toggle(true);
@@ -160,7 +164,7 @@
  if(demo){
   const label=$('bookingReview').textContent;
   resetRequest();toggle(false);
-  say('Simulación terminada. '+label+' No se envió ninguna solicitud. Puedes probar otra fecha.');
+  say(()=>tr('Simulación terminada. ')+label+tr(' No se envió ninguna solicitud. Puedes probar otra fecha.'));
   return;
  }
   if(isWeb()&&(!table||!byTime().includes(table.id))){toggle(false);say('Selecciona una mesa disponible en el plano.');return;}
@@ -193,11 +197,11 @@
  if(r.received!==true||r.confirmed!==false)throw Error('invalid');
  if(isWeb()){
   unresolved=null;const id=requestId;request.reset();search.reset();
-  history.replaceState(null,'',liveUrl+'#'+id);await receipt(id);return;
+  history.replaceState(null,'',link(liveUrl+'#'+id));await receipt(id);return;
  }
  unresolved=null;lastRequest={request_id:requestId,email:details.email};request.reset();search.reset();content.hidden=true;request.hidden=true;requestWidget?.remove();searchWidget?.remove();resend.hidden=false;
  try{resendWidget=window.TurniaVerification.create('bookingResendCaptcha',cfg.captcha_site_key,'booking_resend',t=>resendToken=t);}catch{resend.hidden=true;}
- say('Solicitud recibida para '+party+(party===1?' persona':' personas')+' el '+selectedDate.split('-').reverse().join('/')+' a las '+details.start.slice(11)+'. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.');}
+ say(()=>tr('Solicitud recibida para ')+party+(party===1?tr(' persona'):tr(' personas'))+tr(' el ')+selectedDate.split('-').reverse().join('/')+tr(' a las ')+details.start.slice(11)+tr('. Revisa tu correo y verifica la solicitud. Después, espera la confirmación del restaurante antes de asistir.'));}
  catch(error){
   if(error.message==='412'){
    unresolved=null;resetRequest();request.reset();content.hidden=true;

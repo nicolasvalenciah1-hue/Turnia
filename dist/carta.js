@@ -10,12 +10,27 @@
  const isBar=c=>barPrefix.test(c.name.trim());
  const visible=c=>c.visible!==false&&(c.items||[]).some(i=>i.visible!==false);
  const categories=()=>doc.categories.filter(c=>!grouped||Boolean(c.bar)===(section==='bar'));
+ const catalog=()=>[doc.intro,doc.footer,...doc.categories.flatMap(c=>[c.name,...(c.subcategories||[]).map(s=>s.name),...c.items.flatMap(i=>[i.name,i.description])])];
+ const languageSuffix=()=>L&&L.locale!=='es'?'&lang='+L.locale:'';
+ function translateCatalog(){
+  const status=$('menuTranslationStatus'),source=doc;
+  if(!window.TurniaAuto||!L||!status)return;
+  status.hidden=true;
+  const lang=L.locale,keys=catalog();
+  void window.TurniaAuto.translate(keys,lang,busy=>{
+   if(source!==doc||lang!==L.locale)return;
+   const used=keys.some(k=>window.TurniaAuto.get(k,lang));
+   status.hidden=!busy&&!used;
+   status.textContent=lang==='en'?(busy?'Translating on this device…':'Some items are automatically translated. Check ingredients with staff.'):(busy?'Traduzindo neste dispositivo…':'Alguns itens têm tradução automática. Confirme os ingredientes com a equipe.');
+   if(!busy&&used){present();navigation();setCategory(category);}
+  });
+ }
  function present(){
   document.title=doc.name+' · '+text('Carta');
   M.header($('publicMenuHeader'),doc);
   $('publicMenuFooter').textContent=phrase(doc.footer||'');
   const note=$('menuLanguageNote');
-  if(note)note.hidden=!L||L.locale==='es'||[doc.intro,doc.footer,...doc.categories.flatMap(c=>[c.name,...(c.subcategories||[]).map(s=>s.name),...c.items.flatMap(i=>[i.name,i.description])])].every(L.known);
+  if(note)note.hidden=!L||L.locale==='es'||catalog().every(L.known);
  }
  function navigation(){
   const cats=categories(),nav=$('menuCategories');
@@ -33,7 +48,7 @@
  async function loadBooking(){hideBooking();const v=bookingVersion;if(!$('menuBookingLink')||!$('menuBookingAnchor'))return;
  try{const r=await fetch('https://kfaolqnrqlypoyzkejlt.supabase.co/rest/v1/rpc/turnia_booking_link_for_menu',{method:'POST',headers:{apikey:'sb_publishable_uT_FeTqwfX8AhkUtgmo--Q_bemTQkwP','Content-Type':'application/json'},body:JSON.stringify({p_code:code}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)});
  const b=await r.json();if(v!==bookingVersion||!r.ok||typeof b!=='string'||!/^[0-9a-f-]{36}$/i.test(b))return;
- $('menuBookingAnchor').href='reservar.html?c='+encodeURIComponent(b);$('menuBookingLink').hidden=false;
+ $('menuBookingAnchor').href='reservar.html?c='+encodeURIComponent(b)+languageSuffix();$('menuBookingLink').hidden=false;
  }catch{/* Booking remains unavailable. */}}
  window.addEventListener('turnia:menu-ready',()=>void loadBooking());window.addEventListener('turnia:menu-unavailable',hideBooking);
 
@@ -75,7 +90,7 @@
     doc={...data,categories:cats.map(c=>isBar(c)?{...c,bar:true,name:c.name.trim().replace(barPrefix,'').trim()||'Barra'}:c)};
    }else{doc={...data,categories:cats};section='food';}
    present();navigation();
-   setCategory(category);$('publicMenu').hidden=false;$('menuStatus').hidden=true;
+   setCategory(category);translateCatalog();$('publicMenu').hidden=false;$('menuStatus').hidden=true;
   }catch(e){if(version!==request)return;doc=null;window.dispatchEvent(new Event('turnia:menu-unavailable'));$('publicMenu').hidden=true;
    label($('menuStatus'),e.message==='invalid-code'?'El enlace de esta carta no es válido. Escanea nuevamente el QR del restaurante.':'No pudimos actualizar la carta. Revisa tu conexión y vuelve a intentarlo.');
    $('menuRetry').hidden=e.message==='invalid-code';
@@ -96,7 +111,11 @@
   if(!grouped)setCategory(b.dataset.menuCategory);
  };
  window.addEventListener('turnia:language',()=>{
-  if(doc){present();navigation();setCategory(category);}
+  if(doc){
+   const a=$('menuBookingAnchor'),href=a?.getAttribute('href');
+   if(href?.startsWith('reservar.html?c='))a.setAttribute('href',href.split('&')[0]+languageSuffix());
+   present();navigation();setCategory(category);translateCatalog();
+  }
   else document.title=text('Carta digital')+' · Turnia';
  });
  $('menuSearch').oninput=draw;$('menuRetry').onclick=load;$('menuRefresh').onclick=load;
